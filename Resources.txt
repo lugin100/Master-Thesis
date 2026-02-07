@@ -1,0 +1,10 @@
+Book about GPs: https://gaussianprocess.org/gpml/chapters/RW.pdf
+
+GPs for PDE solving: https://arxiv.org/pdf/2212.12474
+
+Efficient implementation of GPs for PDE solving: https://arxiv.org/pdf/2406.05020
+										   Code: https://github.com/timweiland/gp-fvm
+
+Operator learning with GPs: https://arxiv.org/pdf/2409.04538
+
+Deep kernel learning: https://arxiv.org/pdf/1511.02222
