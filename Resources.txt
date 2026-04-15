@@ -7,4 +7,8 @@ Efficient implementation of GPs for PDE solving: https://arxiv.org/pdf/2406.0502
 
 Operator learning with GPs: https://arxiv.org/pdf/2409.04538
 
-Deep kernel learning: https://arxiv.org/pdf/1511.02222
+Deep Kernel Learning:
+	Introduction: https://arxiv.org/pdf/1511.02222
+	Scaling GPs (with DKL): https://arxiv.org/abs/1511.01870
+	DKL PyTorch implementation: https://docs.gpytorch.ai/en/latest/examples/06_PyTorch_NN_Integration_DKL/KISSGP_Deep_Kernel_Regression_CUDA.html
+	DKL Jax implementation: https://docs.jaxgaussianprocesses.com/_examples/deep_kernels/
