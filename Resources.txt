@@ -1,14 +1,22 @@
 Book about GPs: https://gaussianprocess.org/gpml/chapters/RW.pdf
 
-GPs for PDE solving: https://arxiv.org/pdf/2212.12474
+PDE Learning with GPs:
+	- linear PDEs, Hennig: https://arxiv.org/pdf/2212.12474 (Hennig)
+	 	-  Implementation: https://github.com/marvinpfoertner/linpde-gp
 
-Efficient implementation of GPs for PDE solving: https://arxiv.org/pdf/2406.05020
-										   Code: https://github.com/timweiland/gp-fvm
+    - efficient extension: https://arxiv.org/pdf/2406.05020
+		-  Implementation: https://github.com/timweiland/gp-fvm
+
+	- nonlinear PDEs, Bostanabad: https://arxiv.org/pdf/2401.03492
+
+Deep Kernel Learning:
+	- Introduction: https://arxiv.org/pdf/1511.02222
+	- Scaling GPs (with DKL): https://arxiv.org/abs/1511.01870
+	- PyTorch implementation: https://docs.gpytorch.ai/en/latest/examples/06_PyTorch_NN_Integration_DKL/KISSGP_Deep_Kernel_Regression_CUDA.html
+	- Jax implementation: https://docs.jaxgaussianprocesses.com/_examples/deep_kernels/
 
 Operator learning with GPs: https://arxiv.org/pdf/2409.04538
 
-Deep Kernel Learning:
-	Introduction: https://arxiv.org/pdf/1511.02222
-	Scaling GPs (with DKL): https://arxiv.org/abs/1511.01870
-	DKL PyTorch implementation: https://docs.gpytorch.ai/en/latest/examples/06_PyTorch_NN_Integration_DKL/KISSGP_Deep_Kernel_Regression_CUDA.html
-	DKL Jax implementation: https://docs.jaxgaussianprocesses.com/_examples/deep_kernels/
+Neural Operators for PDE Learning via linearized uncertainty push-forward: https://arxiv.org/pdf/2406.05072
+
+PDE Parameter inference via PML: https://arxiv.org/pdf/1701.02440
