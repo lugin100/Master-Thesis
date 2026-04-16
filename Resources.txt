@@ -15,8 +15,10 @@ Deep Kernel Learning:
 	- PyTorch implementation: https://docs.gpytorch.ai/en/latest/examples/06_PyTorch_NN_Integration_DKL/KISSGP_Deep_Kernel_Regression_CUDA.html
 	- Jax implementation: https://docs.jaxgaussianprocesses.com/_examples/deep_kernels/
 
-Operator learning with GPs: https://arxiv.org/pdf/2409.04538
+PDE Parameter inference via PML: https://arxiv.org/pdf/1701.02440
+
+Operator Learning:
+	-  with GPs, Bostanabad: https://arxiv.org/pdf/2409.04538
+	- Mathematical overview: https://arxiv.org/pdf/2312.14688
 
 Neural Operators for PDE Learning via linearized uncertainty push-forward: https://arxiv.org/pdf/2406.05072
-
-PDE Parameter inference via PML: https://arxiv.org/pdf/1701.02440
