@@ -6,6 +6,14 @@ Regular meeting time?
 
 Is there a python implementation of DKL?
 
-Do I need to care about strong/weak formulation of PDEs?
+Is it correct that initial values are just a special case of solution function measurements?
 
-Should I concentrate on collocation points (without test/trial functions) or incorporate FVM etc.?
+
+Narrowing down the topic:
+	Do I need to care about strong/weak formulation of PDEs?
+
+	Do I restrict myself to linear PDEs?
+
+	Should I concentrate on collocation points (without test/trial functions) or incorporate FVM etc.?
+
+	=> Should I base my code on linpde-gp or GP-FVM?
