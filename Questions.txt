@@ -5,3 +5,7 @@ Thesis title?
 Regular meeting time?
 
 Is there a python implementation of DKL?
+
+Do I need to care about strong/weak formulation of PDEs?
+
+Should I concentrate on collocation points (without test/trial functions) or incorporate FVM etc.?
