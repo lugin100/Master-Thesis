@@ -8,6 +8,7 @@ Is there a python implementation of DKL?
 
 Is it correct that initial values are just a special case of solution function measurements?
 
+Which example PDE could be good?
 
 Narrowing down the topic:
 	Do I need to care about strong/weak formulation of PDEs?
