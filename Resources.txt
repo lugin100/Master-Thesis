@@ -1,7 +1,7 @@
 Book about GPs: https://gaussianprocess.org/gpml/chapters/RW.pdf
 
 PDE Learning with GPs:
-	- linear PDEs, Hennig: https://arxiv.org/pdf/2212.12474 (Hennig)
+	- linear PDEs, Hennig: https://arxiv.org/pdf/2212.12474
 	 	-  Implementation: https://github.com/marvinpfoertner/linpde-gp
 
     - efficient extension: https://arxiv.org/pdf/2406.05020
