@@ -30,3 +30,5 @@ Narrowing down the topic:
 Can I use a python implementation of DKL?
 
 Which example PDE could be good?
+
+Next steps?
