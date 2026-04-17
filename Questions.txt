@@ -1,20 +1,32 @@
-Should I find a second advisor or are they appointed to me?
+Own wording of topic: "Amortizing PDE learning with GP regression through deep kernel learning"
+Does that hit the fundamental idea?
 
 Thesis title?
 
+Should I find a second advisor or are they appointed to me?
+
 Regular meeting time?
 
-Is there a python implementation of DKL?
+Update affiliation with the group on the website?
 
 Is it correct that initial values are just a special case of solution function measurements?
 
-Which example PDE could be good?
+Inputs to network in DKL are points x in solution domain, not solution function values, boundary conditions, etc.?
 
 Narrowing down the topic:
-	Do I need to care about strong/weak formulation of PDEs?
 
 	Do I restrict myself to linear PDEs?
 
+	Do I need to care about strong/weak formulation of PDEs?
+
+	How much do I need to care about operator learning?
+
+	What about inverse problems? (https://arxiv.org/pdf/2212.12474 can handle them, should I be able to?)
+
 	Should I concentrate on collocation points (without test/trial functions) or incorporate FVM etc.?
 
-	=> Should I base my code on linpde-gp or GP-FVM?
+	=> Should I base my code on linpde-gp or GP-FVM, or standalone?
+
+Can I use a python implementation of DKL?
+
+Which example PDE could be good?
