@@ -1,34 +1,49 @@
 Own wording of topic: "Amortizing PDE learning with GP regression through deep kernel learning"
 Does that hit the fundamental idea?
+=> Yes, it does!
+
+Regular meeting time?
+=> Is set.
+
+Is it correct that initial values are just a special case of solution function measurements?
+=> Yes, exactly.
+
+Inputs to network in DKL are points x in solution domain, not solution function values, boundary conditions, etc.?
+=> No, kernel is split between points x from the solution domain and parameters a of the PDE, and only the part over the PDE parameters is learned deeply.
+
+Narrowing down the topic:
+
+	Do I restrict myself to linear PDEs?
+	=> Yes, but can extend to nonlinear if time left.
+
+	Do I need to care about strong/weak formulation of PDEs?
+	=> No, this is just "unimportant" mathematical background.
+
+	How much do I need to care about operator learning?
+	Not a lot, that is just a framework which my work can be represented in, 
+	but it doesn't automatically yield anythin useful.
+
+	What about inverse problems? (https://arxiv.org/pdf/2212.12474 can handle them, should I be able to?)
+	=> No, but can extend to inverse problems if time left.
+
+	Should I concentrate on collocation points (without test/trial functions) or incorporate FVM etc.?
+	=> Yes, but can extend if time left.
+
+Should I base my code on linpde-gp or GP-FVM, or stand-alone?
+=> Definitely not GP-FVM. Can try to base it on linpde-gp, but it is not certain that this works well. Maybe go stand-alone and copy some functionality from linpde-gp.
+
+Can I use a python implementation of DKL?
+=> Same as with linpde-gp: Can be useful, but might not be as easy. Maybe easier to develop stand-alone and copy functionality over.
+
+Which example PDE could be good?
+=> Simple wave or heat equation, nothing too fancy in the beginning.
+
+Next steps?
+=> Read into topic introduction, try to get a PDE solved with linpde-gp and understand its code.
+---------------------------------------------------
 
 Thesis title?
 
 Should I find a second advisor or are they appointed to me?
 
-Regular meeting time?
-
 Update affiliation with the group on the website?
-
-Is it correct that initial values are just a special case of solution function measurements?
-
-Inputs to network in DKL are points x in solution domain, not solution function values, boundary conditions, etc.?
-
-Narrowing down the topic:
-
-	Do I restrict myself to linear PDEs?
-
-	Do I need to care about strong/weak formulation of PDEs?
-
-	How much do I need to care about operator learning?
-
-	What about inverse problems? (https://arxiv.org/pdf/2212.12474 can handle them, should I be able to?)
-
-	Should I concentrate on collocation points (without test/trial functions) or incorporate FVM etc.?
-
-	=> Should I base my code on linpde-gp or GP-FVM, or standalone?
-
-Can I use a python implementation of DKL?
-
-Which example PDE could be good?
-
-Next steps?
