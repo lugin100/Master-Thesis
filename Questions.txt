@@ -1,3 +1,5 @@
+Meeting Tim 17.04
+-----------------
 Own wording of topic: "Amortizing PDE learning with GP regression through deep kernel learning"
 Does that hit the fundamental idea?
 => Yes, it does!
@@ -40,10 +42,21 @@ Which example PDE could be good?
 
 Next steps?
 => Read into topic introduction, try to get a PDE solved with linpde-gp and understand its code.
----------------------------------------------------
+
+Meeting Tim & Hennig 20.04
+--------------------------
 
 Thesis title?
+=> Does not need to be final to register the thesis.
 
 Should I find a second advisor or are they appointed to me?
+=> Find one myself. Ask Jakob Macke.
 
 Update affiliation with the group on the website?
+=> Will happen at some point, but slow due to missing administration.
+
+
+Meeting Tim 24.04
+-----------------
+
+What did Prof. Hennig mean when talking about the iterative/interchanging optimization?
