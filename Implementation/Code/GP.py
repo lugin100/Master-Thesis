@@ -1,5 +1,5 @@
 import jax.numpy as jnp
-from jax.scipy.linalg import cho_factor, cho_solve, qr
+from jax.scipy.linalg import cho_factor, cho_solve
 
 
 def solve_Gram_system(k_XX, k_AA, sigma, y):
@@ -9,6 +9,7 @@ def solve_Gram_system(k_XX, k_AA, sigma, y):
     return cho_solve(cho, y)
 
 
+"""
 def solve_Kronecker_Gram_system(k_XX, k_AA, sigma, y):
     Lambda_X, U_X = jnp.linalg.eigh(k_XX)
     Lambda_A, U_A = jnp.linalg.eigh(k_AA)
@@ -21,3 +22,19 @@ def solve_Kronecker_Gram_system(k_XX, k_AA, sigma, y):
     Q, R = qr(A.mT)
     L = R.mT
     return cho_solve((L, True), y)
+"""
+
+
+def solve_Kronecker_Gram_system(k_XX, k_AA, sigma, y):
+    Lambda_X, U_X = jnp.linalg.eigh(k_XX)
+    Lambda_A, U_A = jnp.linalg.eigh(k_AA)
+    n, m = k_XX.shape[0], k_AA.shape[0]
+    Y = jnp.reshape(y, (m, n), order="F")
+    res = (U_A.mT @ Y @ U_X).flatten(order="F")
+
+    Lambda = jnp.kron(Lambda_X, Lambda_A)
+    res = res / (Lambda + sigma)
+
+    res = (U_A @ jnp.reshape(res, (m, n), order="F") @ U_X.mT).flatten(order="F")
+
+    return res
