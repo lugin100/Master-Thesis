@@ -60,3 +60,15 @@ Meeting Tim 24.04
 -----------------
 
 What did Prof. Hennig mean when talking about the iterative/interchanging optimization?
+
+When Hennig said we should choose a nonlinear example, did he mean one where the solution depends in a non-linear way on the initial configuration, or did he mean a nonlinear PDE?
+
+What are potential weaknesses of our approach?
+
+Is \Sigma = sigma^2 \times I ?
+
+Do I learn sigma_x and sigma_a?
+
+Can I simplify the algebra by using that the QR-decomposition of an orthogonal matrix is trivial?
+
+Can I use the formula for the inverse of a Kronecker product to make the matrix inversion of K tilde even faster?
