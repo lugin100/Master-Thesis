@@ -69,6 +69,8 @@ Is \Sigma = sigma^2 \times I ?
 
 Do I learn sigma_x and sigma_a?
 
+What about my new way of efficiently computing the Gram linear system?
+
 Can I simplify the algebra by using that the QR-decomposition of an orthogonal matrix is trivial?
 
-Can I use the formula for the inverse of a Kronecker product to make the matrix inversion of K tilde even faster?
+Does it make sense to train using an index set over A? Then, it would not be possible evaluate for any initial condition that is not in the trainset!
