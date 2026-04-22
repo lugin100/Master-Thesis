@@ -1,6 +1,6 @@
 import jax.numpy as jnp
 import gpjax as gpx
-from Code.GP import solve_Kronecker_Gram_system
+from Implementation.GP import solve_Kronecker_Gram_system
 
 
 def test_solve_Kronecker_Gram_system():
