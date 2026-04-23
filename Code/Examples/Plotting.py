@@ -12,8 +12,6 @@ def plot_trajectory_animation(
     if S_train is not None and y_train is not None:
         y_train = y_train.reshape((-1, len(S_train)))
         sparse_factor = truth.shape[0] / y_train.shape[0]
-        print(S.shape)
-        print(y_train.shape)
         points = ax.scatter(S_train, y_train[0, :], label="Training data")
     if pred is not None:
         (line2,) = ax.plot(S, pred[0, :], label="Posterior mean")
@@ -22,7 +20,7 @@ def plot_trajectory_animation(
             S,
             pred[0, :] - std[0, :],
             pred[0, :] + std[0, :],
-            label="Posterior std",
+            label="Posterior Uncertainty",
             alpha=0.6,
         )
 
@@ -47,8 +45,9 @@ def plot_trajectory_animation(
             line2.set_ydata(pred[frame, :])
             output.append(line2)
         if std is not None:
+            deviation = 2 * std[frame, :]
             dummy = ax.fill_between(
-                S, pred[frame, :] - std[frame, :], pred[frame, :] + std[frame, :]
+                S, pred[frame, :] - deviation, pred[frame, :] + deviation
             )
             dp = dummy.get_paths()[0]
             dummy.remove()
