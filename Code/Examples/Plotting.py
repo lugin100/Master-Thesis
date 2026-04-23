@@ -10,7 +10,7 @@ def plot_trajectory_animation(
     fig, ax = plt.subplots()
     (line1,) = ax.plot(S, truth[0, :], label="True Solution")
     if S_train is not None and y_train is not None:
-        y_train = y_train.reshape((-1, len(S_train)), order="F")
+        y_train = y_train.reshape((-1, len(S_train)))
         sparse_factor = truth.shape[0] / y_train.shape[0]
         print(S.shape)
         print(y_train.shape)
