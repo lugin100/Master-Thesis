@@ -4,19 +4,26 @@ from IPython.display import HTML
 import jax.numpy as jnp
 
 
-def plot_trajectory_animation(grid, truth, S=None, y_train=None, pred=None, std=None):
+def plot_trajectory_animation(
+    S, truth, S_train=None, y_train=None, pred=None, std=None
+):
     fig, ax = plt.subplots()
-    (line1,) = ax.plot(grid, truth[0, :], label="True Solution")
-    if S is not None and y_train is not None:
-        y_train = y_train.reshape((10, 10))
+    (line1,) = ax.plot(S, truth[0, :], label="True Solution")
+    if S_train is not None and y_train is not None:
+        y_train = y_train.reshape((-1, len(S_train)), order="F")
         sparse_factor = truth.shape[0] / y_train.shape[0]
-        print(sparse_factor)
-        points = ax.scatter(S, y_train[0, :], label="Training data")
+        print(S.shape)
+        print(y_train.shape)
+        points = ax.scatter(S_train, y_train[0, :], label="Training data")
     if pred is not None:
-        (line2,) = ax.plot(grid, pred[0, :], label="Posterior mean")
+        (line2,) = ax.plot(S, pred[0, :], label="Posterior mean")
     if std is not None:
         fill = ax.fill_between(
-            grid, pred[0, :] - std[0, :], pred[0, :] + std[0, :], label="Posterior std"
+            S,
+            pred[0, :] - std[0, :],
+            pred[0, :] + std[0, :],
+            label="Posterior std",
+            alpha=0.6,
         )
 
     ax.set_xlabel("x")
@@ -30,7 +37,7 @@ def plot_trajectory_animation(grid, truth, S=None, y_train=None, pred=None, std=
         if S is not None and y_train is not None:
             if frame % sparse_factor == 0:
                 train_index = int(frame / sparse_factor)
-                new = jnp.column_stack((S, y_train[train_index, :]))
+                new = jnp.column_stack((S_train, y_train[train_index, :]))
                 points.set_offsets(new)
                 points.set_alpha(1.0)
                 output.append(points)
@@ -41,7 +48,7 @@ def plot_trajectory_animation(grid, truth, S=None, y_train=None, pred=None, std=
             output.append(line2)
         if std is not None:
             dummy = ax.fill_between(
-                grid, pred[frame, :] - std[frame, :], pred[frame, :] + std[frame, :]
+                S, pred[frame, :] - std[frame, :], pred[frame, :] + std[frame, :]
             )
             dp = dummy.get_paths()[0]
             dummy.remove()
@@ -50,6 +57,6 @@ def plot_trajectory_animation(grid, truth, S=None, y_train=None, pred=None, std=
         return output
 
     frames = truth.shape[0]
-    animation = FuncAnimation(fig, update, frames=frames, interval=100, blit=True)
+    animation = FuncAnimation(fig, update, frames=frames, interval=200, blit=True)
     plt.close()
     return HTML(animation.to_jshtml())
