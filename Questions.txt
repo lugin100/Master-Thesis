@@ -60,17 +60,36 @@ Meeting Tim 24.04
 -----------------
 
 Is \Sigma = sigma^2 \times I ?
+-> Yes, in theory, because uncertainty is homeoscedastic, However, we assume sigma=0, making this even simpler.
 
 Do I learn sigma_x and sigma_a?
+-> There is no difference between sigma_x and sigma_a. There is just the observation noise of the numerical solution. We assume it to be 0, so no learning.
 
 What about my new way of efficiently computing the Gram linear system?
+-> Looks good, but cannot be used to obtain the Cholesky decomposition. Therefore, it can probably not be used to solve the second conditioning step.
+But it is promising to speed up parameter optimization.
 
 Can I simplify the algebra by using that the QR-decomposition of an orthogonal matrix is trivial?
+-> The QR decomposition of U didn't really make sense, because \sqrt\Lambda remains. Instead, do QR decomposition on U \sqrt\Lambda, which is not orthogonal.
 
 Does it make sense to train using an index set over A? Then, it would not be possible evaluate for any initial condition that is not in the trainset! (-> impossible to generalize)
+-> No it does not. One needs the actual data of the values in A, but also a sequence over them. That's why they have some ID. In practice, one could deep kernel learn this via an embedding.
 
-What did Prof. Hennig mean when talking about the iterative/interchanging optimization?
+What did Prof. Hennig mean when talking about the iteractive/interchanging optimization?
+-> Probably that the training data is provided by another GP conditioned on physical data. Then, both must be optimized simultaneously, which is hard. Therefore, one would optimize iteratively. However, we use data from numerical simulations.
 
 When Prof. Hennig said we should choose a nonlinear example, did he mean one where the solution depends in a non-linear way on the initial configuration, or did he mean a nonlinear PDE?
+-> Definitely the first one, but also the second one. Could try a non-linear PDE as a bonus.
+Ask for expectations in 2nd meeting with Hennig.
 
 What are potential weaknesses of our approach?
+-> Computational complexity especially when a lot of physical information is given.
+   Uncertainty calibration?
+   Assumption of zero noise training data.
+
+What does trhe notation Lk(Z) mean?
+-> Lk(Z) = (y \mapsto L[x \mapsto k(x,y)])(Z)
+
+
+Meeting Tim 01.05
+-----------------
