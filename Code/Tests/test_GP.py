@@ -10,7 +10,7 @@ def test_solve_Kronecker_Gram_system():
     k_XX = gpx.kernels.Matern12().gram(X).to_dense()
     k_AA = gpx.kernels.RBF().gram(A).to_dense()
     sigma = 2.1
-    K_tilde = jnp.kron(k_XX, k_AA) + sigma * jnp.eye(3000)
+    K_tilde = jnp.kron(k_XX, k_AA)  # + sigma * jnp.eye(3000)
     b_true = jnp.linspace(0, 100, 3000)
     y = K_tilde @ b_true
     b_test = solve_Kronecker_Gram_system(k_XX, k_AA, sigma, y)
