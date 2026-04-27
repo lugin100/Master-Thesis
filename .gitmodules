@@ -1,0 +1,3 @@
+[submodule "Code/GPJax"]
+	path = Code/GPJax
+	url = git@github.com:lugin100/GPJax.git
