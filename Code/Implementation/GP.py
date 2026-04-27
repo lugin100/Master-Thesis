@@ -1,6 +1,6 @@
 import jax
 import jax.numpy as jnp
-from jax.scipy.linalg import cho_factor, cho_solve, qr
+from jax.scipy.linalg import cho_factor, cho_solve
 
 jax.config.update("jax_enable_x64", True)  # Double precision
 
@@ -27,7 +27,7 @@ def solve_Kronecker_Gram_system(k_XX, k_AA, sigma, y):
     return cho_solve((L, True), y)
 """
 
-"""
+
 def solve_Kronecker_Gram_system(k_XX, k_AA, sigma, y):
     Lambda_X, U_X = jnp.linalg.eigh(k_XX)
     Lambda_A, U_A = jnp.linalg.eigh(k_AA)
@@ -41,9 +41,9 @@ def solve_Kronecker_Gram_system(k_XX, k_AA, sigma, y):
     res = (U_A @ jnp.reshape(res, (m, n), order="F") @ U_X.mT).flatten(order="F")
 
     return res
+
+
 """
-
-
 def solve_Kronecker_Gram_system(A, B, Sigma, y):
     Lambda_A, U_A = jnp.linalg.eigh(A)
     Lambda_B, U_B = jnp.linalg.eigh(B)
@@ -59,3 +59,4 @@ def solve_Kronecker_Gram_system(A, B, Sigma, y):
     L = L + 1e-1 * jnp.eye(L.shape[0])
     res = cho_solve((L, True), y)
     return res
+"""
