@@ -87,9 +87,11 @@ What are potential weaknesses of our approach?
    Uncertainty calibration?
    Assumption of zero noise training data.
 
-What does trhe notation Lk(Z) mean?
+What does the notation Lk(Z) mean?
 -> Lk(Z) = (y \mapsto L[x \mapsto k(x,y)])(Z)
 
 
 Meeting Tim 01.05
 -----------------
+
+Can DKL impact model calibration? For example when sampling far from training distribution, network predictions are more or less random, which could lead to low uncertainty estimate.
