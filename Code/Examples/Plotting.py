@@ -28,7 +28,7 @@ def plot_trajectory_animation(
             pred[0, :] - std[0, :],
             pred[0, :] + std[0, :],
             label="Posterior Uncertainty",
-            alpha=0.6,
+            alpha=0.4,
             color=c1,
         )
 
