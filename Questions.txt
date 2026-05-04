@@ -95,3 +95,5 @@ Meeting Tim 01.05
 -----------------
 
 Can DKL impact model calibration? For example when sampling far from training distribution, network predictions are more or less random, which could lead to low uncertainty estimate.
+
+What to do if Prof. Macke won't answer?
