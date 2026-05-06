@@ -97,3 +97,13 @@ Meeting Tim 01.05
 Can DKL impact model calibration? For example when sampling far from training distribution, network predictions are more or less random, which could lead to low uncertainty estimate.
 
 What to do if Prof. Macke won't answer?
+
+Can I iteratively condition by updating L and appending the training data?
+
+Is the condition_on_functional method principally correct?
+
+Do I apply the functional to the full kernel or just to kernel_A or kernel_B?
+
+Is there a method to solve a triangular system only with mvps? If not, worth it to implement myself?
+
+What are representer weights?
