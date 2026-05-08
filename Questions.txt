@@ -91,17 +91,27 @@ What does the notation Lk(Z) mean?
 -> Lk(Z) = (y \mapsto L[x \mapsto k(x,y)])(Z)
 
 
-Meeting Tim 01.05
+Meeting Tim 08.05
 -----------------
 
 What to do if Prof. Macke won't answer?
+-> Wait more, ask one of his PhD students.
 
 Can DKL impact model calibration? For example when sampling far from training distribution, network predictions are more or less random, which could lead to low uncertainty estimate.
+-> Yes, good point, calibration is probably not guaranteed with DKL. Maybe research on this exists? Pragmatic solution: It is probably fine, just check calibration for o.o.d. samples.
 
 Is there a method to solve a triangular system only with mvps? If not, worth it to implement myself?
+-> Even easier: If I want to solve a linear system where the matrix has Kronecker structure, I can cheaply invert the small matrices and then calculate the solution.
 
 Is the condition_on_functional maths correct?
+-> In theory, yes. For details, see next question.
 
 Can I define the functional on functions that take values just from \mathbb{B}, not \mathbb{A} \times \mathbb{B}? Could this lead to a speed-up through more Kronecker-exploitation?
+-> We want to let the user define the functional on functions over just \mathbb{B}. Then, we define our functional in the way that it applies to functions on \mathbb{A} \times \mathbb{B} by evaluating a at A_test and b via the given functional. This way, we only condition where we want to know the solution. Condition_on_functional must then be evaluated lazily then, because A_test is not known yet.
 
 What are representer weights?
+-> Gram-Matrix inverse * residual
+
+
+Meeting Tim 15.05
+-----------------
