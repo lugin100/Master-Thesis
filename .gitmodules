@@ -2,3 +2,7 @@
 	path = Code/GPJax
 	url = git@github.com:lugin100/GPJax.git
 	branch = separable-domains-feature
+[submodule "Writing/Template"]
+	path = Writing/Template
+	url = git@github.com:lugin100/tueaistylepack.git
+	branch = typst-template
