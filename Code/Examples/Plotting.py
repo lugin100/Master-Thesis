@@ -31,7 +31,7 @@ def plot_trajectory_animation(
             alpha=0.4,
             color=c1,
         )
-
+    ax.grid()
     ax.set_xlabel("x")
     ax.set_ylabel("u")
     fig.legend(loc="upper right")
