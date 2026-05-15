@@ -115,3 +115,15 @@ What are representer weights?
 
 Meeting Tim 15.05
 -----------------
+Progress: Implement condition_on_functional(), it should now work on all functionals that preserve PSDness.
+				Try to fix numerical stability. What I tried: Adding jitter (-> bad tradeoff), stable triangular solve with QR (helped a ton, but computational overhead), implementing block-wise triangular solve (faster, but not more stable)
+
+LkL is not psd -> Cannot compute Cholesky(S). What to do? I think this is not a problem of numerical stability.
+
+What to do against numerical instability?
+
+Is it bad that the functional's residuals are zero? (Because prior mean fulfills boundary conditions)
+
+Who should we ask in the Macke group?
+
+No meeting next week!
