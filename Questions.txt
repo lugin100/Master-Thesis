@@ -119,11 +119,19 @@ Progress: Implement condition_on_functional(), it should now work on all functio
 				Try to fix numerical stability. What I tried: Adding jitter (-> bad tradeoff), stable triangular solve with QR (helped a ton, but computational overhead), implementing block-wise triangular solve (faster, but not more stable)
 
 LkL is not psd -> Cannot compute Cholesky(S). What to do? I think this is not a problem of numerical stability.
+-> It is indeed not a problem of numerical instability, but also not the functional's fault. The reason this fails is because the kernel is non-differentiable, and the functional differentiates it. This is why it works for RBF. Solution: Register manual derivative of kernel functions, as done in LinPDE-GP.
 
 What to do against numerical instability?
+-> There's probably a bug in the implementation, numerical instability alone doen't explain the errors I am seeing.
 
 Is it bad that the functional's residuals are zero? (Because prior mean fulfills boundary conditions)
+-> No, this just means the prior is "good", and the posterior mean does not receive signal to update. But the uncertainty should decrease.
 
-Who should we ask in the Macke group?
+What would need to be changed in order to apply our method to nonlinear PDEs?
+-> Nothing, except that conditioning on the PDE equation directly would not work, because we can only condition on linear functionals. To do this, one would need to linearize the PDE.
+
+Who should we ask in the Macke group to get in touch with Macke?
+-> Maybe Stefan or Manuel. Tim will make the connection.
 
 No meeting next week!
+-> Alright.
