@@ -4,6 +4,9 @@ Things that I should mention in the report
 Motivation:
 	Amortized inference over PDE solutions
 
+Analogy:
+	Operator Learning: Map initial value to solution
+
 Plots:
 	- Learned solution example with highly nonlinear configuration dependence
 	- Errors for consecutive conditionings
