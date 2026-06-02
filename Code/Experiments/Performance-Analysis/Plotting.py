@@ -1,0 +1,44 @@
+from matplotlib import pyplot as plt
+import tueplots
+from tueplots import bundles
+
+params = bundles.beamer_moml()
+params.update(
+    {
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Roboto"],
+        "font.cursive": ["Roboto"],
+        "mathtext.fontset": "custom",
+        "mathtext.rm": "Roboto",
+        "mathtext.it": "Roboto:italic",
+        "mathtext.bf": "Roboto:bold",
+        "figure.dpi": 150,
+    }
+)
+plt.rcParams.update(params)
+c0 = tueplots.constants.color.palettes.tue_plot[1]
+c1 = tueplots.constants.color.palettes.tue_plot[0]
+
+
+def make_filename(title):
+    return "Plots/" + title.replace(" ", "-") + ".pdf"
+
+
+def plot_runtime(xs, ts, title=None, label=None, save=False):
+    plt.xscale("log")
+    plt.yscale("log")
+    plt.scatter(xs, ts, marker=".", label=label)
+    if title is not None:
+        plt.title(title)
+
+    plt.grid(visible=True)
+    plt.xlabel("Size")
+    plt.ylabel("Runtime [s]")
+    plt.legend()
+    if save:
+        title = plt.gca().get_title()
+        if not title:
+            raise ValueError(
+                "Need to pass a title in order to save the figure, because the title is used as filename."
+            )
+        plt.savefig(make_filename(title))
