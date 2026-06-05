@@ -141,3 +141,4 @@ Meeting Tim 01.06
 -----------------
 
 Which way to go forward? Condition functional on B at A_test or analytically condition only on B before conditioning on data?
+-> They are not mutually exclusive. Conditioning on A_test is not as principled, but very practical. This should be offered. Conditioning analytically only on B can be offered aditionally.
