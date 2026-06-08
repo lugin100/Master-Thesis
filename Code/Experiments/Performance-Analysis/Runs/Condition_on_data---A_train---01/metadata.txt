@@ -1,0 +1,5 @@
+Run name: Condition_on_data---A_train---01
+Description: Dependence of Condition_on_data runtime on A_train with B_train=10.
+Seed: 12376867
+Git Commit: 06e1076
+Reps: 30
