@@ -1,0 +1,5 @@
+Run name: Inference---A_test---01
+Description: Dependence of inference runtime on A_test with A_train=5, B_train=10, B_test=5.
+Seed: 81237937
+Git Commit: 0918f97
+Reps: 30

@@ -1,0 +1,5 @@
+Run name: Optimization---B_train---01
+Description: Dependence of optimization runtime on B_train with A_train=10.
+Seed: 78329173
+Git Commit: 0918f97
+Reps: 10
