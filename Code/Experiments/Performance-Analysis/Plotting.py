@@ -1,3 +1,4 @@
+import numpy as np
 from matplotlib import pyplot as plt
 import tueplots
 from tueplots import bundles
@@ -42,3 +43,10 @@ def plot_runtime(xs, ts, vs, title=None, label=None, save=False):
                 "Need to pass a title in order to save the figure, because the title is used as filename."
             )
         plt.savefig(make_filename(title))
+
+
+def plot_from_file(folder, title=None, label=None, save=False):
+    xs = np.load(folder + "/Ns.npy")
+    ts = np.load(folder + "/Ts.npy")
+    vs = np.load(folder + "/Vs.npy")
+    plot_runtime(xs, ts, vs, title=title, label=label, save=save)
