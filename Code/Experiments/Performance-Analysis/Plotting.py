@@ -1,5 +1,6 @@
 import numpy as np
 import os
+from pathlib import Path
 import subprocess
 from matplotlib import pyplot as plt
 import tueplots
@@ -79,8 +80,13 @@ def save_metadata(run_name, desc, seed, reps):
 
 
 def get_git_hash() -> str:
-    return (
+    original_dir = Path.cwd()
+    print(original_dir)
+    os.chdir("../../../Code/GPJax")
+    hash = (
         subprocess.check_output(["git", "rev-parse", "--short", "HEAD"])
         .decode("ascii")
         .strip()
     )
+    os.chdir(original_dir)
+    return hash
