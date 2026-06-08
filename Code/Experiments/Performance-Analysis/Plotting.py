@@ -24,10 +24,10 @@ def make_filename(title):
     return "Plots/" + title.replace(" ", "-") + ".pdf"
 
 
-def plot_runtime(xs, ts, title=None, label=None, save=False):
+def plot_runtime(xs, ts, vs, title=None, label=None, save=False):
     plt.xscale("log")
     plt.yscale("log")
-    plt.scatter(xs, ts, marker=".", label=label)
+    plt.errorbar(xs, ts, yerr=vs, fmt="x", label=label, capsize=1.5, alpha=0.8)
     if title is not None:
         plt.title(title)
 
