@@ -1,5 +1,6 @@
 import numpy as np
 import os
+import subprocess
 from matplotlib import pyplot as plt
 import tueplots
 from tueplots import bundles
@@ -46,15 +47,40 @@ def plot_runtime(xs, ts, vs, title=None, label=None, save=False):
         plt.savefig(make_filename(title))
 
 
-def plot_from_file(folder, title=None, label=None, save=False):
-    xs = np.load("Runs/" + folder + "/Ns.npy")
-    ts = np.load("Runs/" + folder + "/Ts.npy")
-    vs = np.load("Runs/" + folder + "/Vs.npy")
+def plot_from_file(run_name, title=None, label=None, save=False):
+    xs = np.load("Runs/" + run_name + "/Ns.npy")
+    ts = np.load("Runs/" + run_name + "/Ts.npy")
+    vs = np.load("Runs/" + run_name + "/Vs.npy")
     plot_runtime(xs, ts, vs, title=title, label=label, save=save)
 
 
-def write_to_file(folder, xs, ts, vs):
-    os.mkdir("Runs/" + folder)
-    np.save("Runs/" + folder + "/Ns", xs)
-    np.save("Runs/" + folder + "/Ts", ts)
-    np.save("Runs/" + folder + "/Vs", vs)
+def write_to_file(run_name, xs, ts, vs):
+    if not os.path.exists("Runs/" + run_name):
+        raise FileNotFoundError(
+            f"Cannot find run_name {run_name}. Call save_metadata first. This prevents creating data without metadata."
+        )
+    np.save("Runs/" + run_name + "/Ns", xs)
+    np.save("Runs/" + run_name + "/Ts", ts)
+    np.save("Runs/" + run_name + "/Vs", vs)
+
+
+def save_metadata(run_name, desc, seed, reps):
+    if os.path.exists("Runs/" + run_name):
+        raise ValueError(
+            f"Run {run_name} already exists. This prevents overriding existing runs."
+        )
+    os.mkdir("Runs/" + run_name)
+    with open("Runs/" + run_name + "/metadata.txt", "x", encoding="utf-8") as f:
+        f.write(f"Run name: {run_name}\n")
+        f.write(f"Description: {desc}\n")
+        f.write(f"Seed: {seed}\n")
+        f.write(f"Git Commit: {get_git_hash()}\n")
+        f.write(f"Reps: {reps}\n")
+
+
+def get_git_hash() -> str:
+    return (
+        subprocess.check_output(["git", "rev-parse", "--short", "HEAD"])
+        .decode("ascii")
+        .strip()
+    )
