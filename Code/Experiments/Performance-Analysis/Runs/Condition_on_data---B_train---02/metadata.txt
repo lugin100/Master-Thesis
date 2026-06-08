@@ -1,0 +1,5 @@
+Run name: Condition_on_data---B_train---02
+Description: Dependence of Condition_on_data runtime on B_train with A_train=10. Without materializing L_11 as dense matrix.
+Seed: 81390224
+Git Commit: f4f5387
+Reps: 30
