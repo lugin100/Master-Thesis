@@ -1,4 +1,5 @@
 import numpy as np
+import os
 from matplotlib import pyplot as plt
 import tueplots
 from tueplots import bundles
@@ -46,7 +47,14 @@ def plot_runtime(xs, ts, vs, title=None, label=None, save=False):
 
 
 def plot_from_file(folder, title=None, label=None, save=False):
-    xs = np.load(folder + "/Ns.npy")
-    ts = np.load(folder + "/Ts.npy")
-    vs = np.load(folder + "/Vs.npy")
+    xs = np.load("Runs/" + folder + "/Ns.npy")
+    ts = np.load("Runs/" + folder + "/Ts.npy")
+    vs = np.load("Runs/" + folder + "/Vs.npy")
     plot_runtime(xs, ts, vs, title=title, label=label, save=save)
+
+
+def write_to_file(folder, xs, ts, vs):
+    os.mkdir("Runs/" + folder)
+    np.save("Runs/" + folder + "/Ns", xs)
+    np.save("Runs/" + folder + "/Ts", ts)
+    np.save("Runs/" + folder + "/Vs", vs)
