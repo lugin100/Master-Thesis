@@ -3,3 +3,4 @@ Description: Dependence of inference runtime on B_train with A_train=10, A_test=
 Seed: 81390227
 Git Commit: 0918f97
 Reps: 30
+Computation on: 1080 Ti

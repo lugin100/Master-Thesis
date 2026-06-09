@@ -3,3 +3,4 @@ Description: Dependence of Condition_on_data runtime on B_train with A_train=10.
 Seed: 81390224
 Git Commit: f4f5387
 Reps: 30
+Computation on: 1080 Ti

@@ -65,7 +65,7 @@ def write_to_file(run_name, xs, ts, vs):
     np.save("Runs/" + run_name + "/Vs", vs)
 
 
-def save_metadata(run_name, desc, seed, reps):
+def save_metadata(run_name, desc, seed, reps, device):
     if os.path.exists("Runs/" + run_name):
         raise ValueError(
             f"Run {run_name} already exists. This prevents overriding existing runs."
@@ -77,6 +77,7 @@ def save_metadata(run_name, desc, seed, reps):
         f.write(f"Seed: {seed}\n")
         f.write(f"Git Commit: {get_git_hash()}\n")
         f.write(f"Reps: {reps}\n")
+        f.write(f"Computation on: {device}\n")
 
 
 def get_git_hash() -> str:

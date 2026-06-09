@@ -3,3 +3,4 @@ Description: Dependence of optimization runtime on A_train with B_train=10.
 Seed: 8917423
 Git Commit: 0918f97
 Reps: 10
+Computation on: 1080 Ti
