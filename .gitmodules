@@ -6,3 +6,7 @@
 	path = Writing/Template
 	url = git@github.com:lugin100/tueaistylepack.git
 	branch = typst-template
+[submodule "Code/lineax"]
+	path = Code/lineax
+	url = git@github.com:lugin100/lineax.git
+	branch = Kronecker-feature
