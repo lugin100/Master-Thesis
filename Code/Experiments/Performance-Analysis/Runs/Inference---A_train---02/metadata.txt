@@ -1,0 +1,6 @@
+Run name: Inference---A_train---02
+Description: Dependence of inference runtime on A_train with B_train=10, A_test=2, B_test=100. Optimization: Iterating over scipy.solve_triangular() with dense matrix.
+Seed: 71328122
+Git Commit: b327f4e
+Reps: 30
+Computation on: 1080 Ti

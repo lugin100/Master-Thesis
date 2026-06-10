@@ -1,0 +1,6 @@
+Run name: Inference---A_train---03
+Description: Dependence of inference runtime on A_train with B_train=10, A_test=2, B_test=100. Optimization: Custom solve_triangular without materialization.
+Seed: 71328122
+Git Commit: cc9c341
+Reps: 30
+Computation on: 1080 Ti
