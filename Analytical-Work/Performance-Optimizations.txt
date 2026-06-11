@@ -80,4 +80,6 @@ Ideas:
 
 	5. Compute Cholesky(S) via Cholesky(LkLZ) (which is efficient due to Kronecker structure) and Cholesky downdate with L_21
 
-	6. Implement solve_triangular such that it can use LinearOperators as mtrices, to prevent instantiation of full L_11 (see condition_on_data).
+	6. Implement solve_triangular such that it can use LinearOperators as matrices, to prevent instantiation of full L_11 (see condition_on_data).
+
+	7. Exploit Kronecker structure of L11 in solve_triangular to efficiently solve the linear system
