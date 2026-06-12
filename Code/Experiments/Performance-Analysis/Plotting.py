@@ -31,7 +31,9 @@ def make_filename(title):
 def plot_runtime(xs, ts, vs, title=None, label=None, save=False):
     plt.xscale("log")
     plt.yscale("log")
-    plt.errorbar(xs, ts, yerr=vs, fmt="x", label=label, capsize=1.5, alpha=0.8)
+    plt.errorbar(
+        xs, ts, yerr=vs, fmt=".", label=label, capsize=1.5, alpha=0.8, markersize=1.0
+    )
     if title is not None:
         plt.title(title)
 
@@ -82,7 +84,6 @@ def save_metadata(run_name, desc, seed, reps, device):
 
 def get_git_hash() -> str:
     original_dir = Path.cwd()
-    print(original_dir)
     os.chdir("../../../Code/GPJax")
     hash = (
         subprocess.check_output(["git", "rev-parse", "--short", "HEAD"])
