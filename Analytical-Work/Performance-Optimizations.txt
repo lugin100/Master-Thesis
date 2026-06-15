@@ -25,8 +25,8 @@ Current impl:
 	3. Compute data residual by computng prediction as Kronecker product of mean_A(A) and mean_B(B)
 
 Ideas:
-	K_AA, K_BB and data_residual are as good as it gets.
-	For L_11, try the following things: Do Cholesky of K_AA and K_BB directly instead of Eigh and QR. Also, store L_11 as KroneckerLinearOperator. This way, the whole matrix is never instantiated and mvps can be computed via the vec trick. L_11 is only ever used in solve_triangular, so this must accept an operator.
+	K_AA, K_BB and data_residual are as good as it gets. ✓
+	For L_11, try the following things: Do Cholesky of K_AA and K_BB directly instead of Eigh and QR. ✓ Also, store L_11 as KroneckerLinearOperator. This way, the whole matrix is never instantiated and mvps can be computed via the vec trick. L_11 is only ever used in solve_triangular, so this must accept an operator. ✓
 
 
 Condition_on_functional (at A_test)
@@ -38,7 +38,7 @@ Current impl:
 Ideas:
 	No computation here, so nothing to optimize.
 	functional and y_functional are used in predict() to calculate kLB, LkL and residual_functional. residual_functional depends on A_test, so cannot be moved here to make predict() faster.
-	Calculation of kLB and LkL could be moved here, but piecing those together during multiple successive condition_on_functional calls is probably more overhead and also more error-prone. So I stick with this implementation, where LkB and LkL are computed once in predict().
+	Calculation of kLB and LkL could be moved here, but piecing those together during multiple successive condition_on_functional calls is probably more overhead and also more error-prone. So I stick with this implementation, where LkB and LkL are computed once in predict(). ✓
 
 
 Condition_on_functional (for every A):
@@ -72,14 +72,14 @@ Current impl:
 	12. post_cov = prior_cov - K_test_conditions @ solve_block_triangular(L11, L21, L22, K_test_train^T, K_test_functional^T)
 
 Ideas:
-	1. Make solve_block_triangular return the two (unconcatenated) blocks. Then, K_test_conditions @ res and K-test_conditions @ X can be computed block-wise.
+	1. Make solve_block_triangular return the two (unconcatenated) blocks. Then, K_test_conditions @ res and K-test_conditions @ X can be computed block-wise. ✓
 	2. Implement K_test_train as KroneckerLinearOperator.
-		Then, the matrix products in the conditioning formulas can be computed via the vec trick.
-	3. Implement K_test_functional as KroneckerLinearOperator. Then, even more of the conditioning formulas can be computed with the vec-trick.
-	4. Prior_mean and prior_cov are fine as-is, because they need to be instantiated fully for the end-result anyway.
+		Then, the matrix products in the conditioning formulas can be computed via the vec trick. ✓
+	3. Implement K_test_functional as KroneckerLinearOperator. Then, even more of the conditioning formulas can be computed with the vec-trick. ✓
+	4. Prior_mean and prior_cov are fine as-is, because they need to be instantiated fully for the end-result anyway. ✓
 
 	5. Compute Cholesky(S) via Cholesky(LkLZ) (which is efficient due to Kronecker structure) and Cholesky downdate with L_21
 
-	6. Implement solve_triangular such that it can use LinearOperators as matrices, to prevent instantiation of full L_11 (see condition_on_data).
+	6. Implement solve_triangular such that it can use LinearOperators as matrices, to prevent instantiation of full L_11 (see condition_on_data). ✓
 
-	7. Exploit Kronecker structure of L11 in solve_triangular to efficiently solve the linear system
+	7. Exploit Kronecker structure of L11 in solve_triangular to efficiently solve the linear system. ✓
