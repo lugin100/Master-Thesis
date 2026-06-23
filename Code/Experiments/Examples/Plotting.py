@@ -7,6 +7,7 @@ from tueplots import bundles
 
 plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
 c0 = tueplots.constants.color.palettes.tue_plot[1]
 c1 = tueplots.constants.color.palettes.tue_plot[0]
 
@@ -66,3 +67,11 @@ def plot_trajectory_animation(
     animation = FuncAnimation(fig, update, frames=frames, interval=200, blit=True)
     plt.close()
     return HTML(animation.to_jshtml())
+
+
+def plot_training(loss):
+    plt.plot(loss)
+    plt.ylabel("NLL")
+    plt.xlabel("Iterations")
+    plt.grid()
+    plt.show()
