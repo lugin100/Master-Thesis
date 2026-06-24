@@ -1,5 +1,5 @@
 import numpy as np
-import gpxjax as gpx
+import gpjax as gpx
 from tqdm import tqdm
 
 
