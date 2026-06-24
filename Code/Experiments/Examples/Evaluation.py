@@ -1,5 +1,6 @@
 import numpy as np
 import gpxjax as gpx
+from tqdm import tqdm
 
 
 def inference(posterior_model, A_test, T_test, S_test, batch_size=None):
@@ -24,7 +25,7 @@ def inference(posterior_model, A_test, T_test, S_test, batch_size=None):
     else:
         results_list = []
         n_total = A_test.shape[0]
-        for i in range(0, n_total, batch_size):
+        for i in tqdm(range(0, n_total, batch_size)):
             end_index = min(i + batch_size, n_total)
             A_batch = A_test[i:end_index]
             batch_results_jax = posterior_model.predict(
