@@ -1,0 +1,6 @@
+Run name: Inference---B_train---06
+Description: Dependence of inference runtime on B_train with A_train=10, A_test=2, B_test=100. Optimization: Return_covarinace_type == diagonal.
+Seed: 81390227
+Git Commit: 883e88d
+Reps: 30
+Computation on: 1080 Ti
