@@ -36,30 +36,30 @@ def inference(
 
     # Batch along T_test
     with tqdm(total=len(range_A) * len(range_T)) as pbar:
-        for t_start in tqdm(range_T):
+        for t_start in range_T:
             t_end = min(t_start + b_T, n_T)
             T_batch = T_test[t_start:t_end]
 
             X_batch = gpx.cartesian_concatenation(T_batch, S_test)
 
             # Batch along A_test
-            for a_start in tqdm(range_A, leave=False):
+            for a_start in range_A:
                 a_end = min(a_start + b_A, n_A)
                 A_batch = A_test[a_start:a_end]
 
-                batch_results_jax = posterior_model.predict(
+                pred_dist = posterior_model.predict(
                     A_batch, X_batch, return_covariance_type="diagonal", jitter=1e-9
                 )
-                batch_results = np.array(batch_results_jax)
+                # Move to normal RAM
+                mean_batch = np.array(pred_dist.mean).reshape((-1, len(T_batch), n_S))
+                var_batch = np.array(pred_dist.variance).reshape(
+                    (-1, len(T_batch), n_S)
+                )
 
                 # Reshape and assign directly to the pre-allocated slices
-                # batch_results.mean shape: (n_A_batch, n_T_batch * n_S)
-                predictive_mean[a_start:a_end, t_start:t_end] = (
-                    batch_results.mean.reshape((-1, len(T_batch), n_S))
-                )
-                predictive_std[a_start:a_end, t_start:t_end] = np.sqrt(
-                    batch_results.variance
-                ).reshape((-1, len(T_batch), n_S))
+                predictive_mean[a_start:a_end, t_start:t_end] = mean_batch
+
+                predictive_std[a_start:a_end, t_start:t_end] = np.sqrt(var_batch)
                 pbar.update(1)
 
     return predictive_mean, predictive_std
