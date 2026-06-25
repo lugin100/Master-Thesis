@@ -1,6 +1,7 @@
 import numpy as np
 import gpxjax as gpx
 from tqdm import tqdm
+from scipy.stats import norm
 
 
 def inference(
@@ -57,3 +58,51 @@ def inference(
             ).reshape((-1, len(T_batch), n_S))
 
     return predictive_mean, predictive_std
+
+
+def RMSE(ground_truth, prediction, keepdims=()):
+    r"""Compute the RMSE between ground truth and predictions.
+
+    Args:
+        ground_truth: Array of shape (n_A, n_T, n_S)
+        prediction: Array of shape (n_A, n_T, n_S)
+        keepdims: Dimensions over which not to average
+
+    Returns:
+        Array of ground_truth.shape[keepdims]
+    """
+    squared_errors = (ground_truth - prediction) ** 2
+    mean_dims = [i for i in range(3) if i not in keepdims]
+    mean = np.mean(squared_errors, axis=mean_dims)
+    return np.sqrt(mean)
+
+
+def NLL(ground_truth, predicted_mean, predicted_std):
+    r"""Compute the negative log likelihood of the ground truth under the assumption
+        of the model's predicted normal distribution.
+
+    Args:
+        ground_truth: Array of correct values
+        predicted_mean: Array of predicted values
+        predicted_std: Array of predicted standard deviations
+
+    Note: All input arrays are flattened and expected to have the same number of elements
+
+    Returns:
+        The NLL: $\sum_i \frac{(\text{truth}_i - \text{mean}_i)^2}{2\text{std}^2} + \log(\sqrt{2\pi}\text{std})
+    """
+    gt = ground_truth.flatten()
+    mean = predicted_mean.flatten()
+    std = predicted_std.flatten()
+    return np.sum(((gt - mean) / std) ** 2) / 2 + np.log(np.sqrt(2 * np.pi) * std)
+
+
+def calibration_curve(ground_truth, predicted_mean, predicted_std):
+    conf_levels = np.linspace(0.50, 0.99, 50)
+
+    z_threshold = norm.ppf(0.5 + conf_levels / 2)
+    absolute_error = np.abs(ground_truth - predicted_mean)
+    std = np.clip(predicted_std, 1e-10, None)
+
+    coverage = np.array([np.mean(absolute_error / std <= z) for z in z_threshold])
+    return conf_levels, coverage
