@@ -69,6 +69,16 @@ def plot_trajectory_animation(
     return HTML(animation.to_jshtml())
 
 
+def plot_initial_conditions(S, ics, title):
+    plt.plot(S, ics.mT, c=c1)
+    plt.xlabel("S")
+    plt.ylabel("u")
+    plt.grid()
+    if title is not None:
+        plt.title(title)
+    plt.show()
+
+
 def plot_training(loss):
     plt.plot(loss)
     plt.ylabel("NLL")
