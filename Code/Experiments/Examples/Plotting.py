@@ -33,7 +33,7 @@ def plot_trajectory_animation(
             color=c1,
         )
     ax.grid()
-    ax.set_xlabel("x")
+    ax.set_xlabel("S")
     ax.set_ylabel("u")
     fig.legend(loc="upper right")
 
