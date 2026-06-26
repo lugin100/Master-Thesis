@@ -111,3 +111,14 @@ def calibration_curve(ground_truth, predicted_mean, predicted_std):
 
     coverage = np.array([np.mean(absolute_error / std <= z) for z in z_threshold])
     return conf_levels, coverage
+
+
+def CRPS(ground_truth, predicted_mean, predicted_std):
+    gt = ground_truth.flatten()
+    mean = predicted_mean.flatten()
+    std = predicted_std.flatten()
+    std = np.maximum(std, 1e-10)
+    z = (gt - mean) / std
+    phi = norm.pdf(z)
+    CRPS = std * (z * (2 * phi - 1) + 2 * phi - 1 / np.sqrt(np.pi))
+    return CRPS
