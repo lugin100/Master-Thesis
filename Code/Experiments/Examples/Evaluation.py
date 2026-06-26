@@ -3,6 +3,9 @@ import gpjax as gpx
 from tqdm import tqdm
 from scipy.stats import norm
 from matplotlib import pyplot as plt
+import tueplots
+
+c1 = tueplots.constants.color.palettes.tue_plot[0]
 
 
 def inference(
@@ -97,17 +100,20 @@ def plot_RMSE(ground_truth, prediction, T, S):
     ax_t = fig.add_subplot(gs[0, 1])  # Top right
     ax_s = fig.add_subplot(gs[1, 1])  # Bottom right
 
-    ax_a.boxplot(rmse_a)
-    ax_a.set_title("RMSE over configurations")
+    ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1))
+    ax_a.set_ylim(0, None)
+    ax_a.set_title("RMSE over configurations", weight="bold")
     ax_a.set_ylabel("RMSE")
 
     ax_t.plot(T, rmse_t)
-    ax_t.set_title("RMSE over time")
+    ax_t.set_title("RMSE over time", weight="bold")
+    ax_t.set_ylim(0, None)
     ax_t.set_xlabel("T")
     ax_t.set_ylabel("RMSE")
 
     ax_s.plot(S, rmse_s)
-    ax_s.set_title("RMSE over space")
+    ax_s.set_ylim(0, None)
+    ax_s.set_title("RMSE over space", weight="bold")
     ax_s.set_xlabel("S")
     ax_s.set_ylabel("RMSE")
 
@@ -143,6 +149,7 @@ def plot_calibration_curve(ground_truth, predicted_mean, predicted_std):
     std = np.clip(predicted_std, 1e-10, None)
 
     coverage = np.array([np.mean(absolute_error / std <= z) for z in z_threshold])
+    plt.title("Calibration curve", weight="bold")
     plt.plot(conf_levels, coverage, label="Model")
     plt.plot([0, 1], [0, 1], "k--", label="Perfect Calibration")
     plt.xlabel("Predicted Confidence Level")
