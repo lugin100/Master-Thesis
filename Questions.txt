@@ -161,3 +161,5 @@ Meeting Tim 29.06
 -----------------
 
 Can I use (something like) W&B with Jax/Equinox?
+
+How to tackle underconfidence in the model? (Should it not be calibrated automatically?)
