@@ -83,6 +83,38 @@ def RMSE(ground_truth, prediction, keepdims=()):
     return np.sqrt(mean)
 
 
+def plot_RMSE(ground_truth, prediction, T, S):
+    print("RMSE: ", RMSE(ground_truth, prediction))
+
+    rmse_t = RMSE(ground_truth, prediction, keepdims=[1])
+    rmse_s = RMSE(ground_truth, prediction, keepdims=[2])
+    rmse_a = RMSE(ground_truth, prediction, keepdims=[0])
+
+    fig = plt.figure(figsize=(10, 6))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.3)
+
+    ax_a = fig.add_subplot(gs[:, 0])  # Left: full figure height
+    ax_t = fig.add_subplot(gs[0, 1])  # Top right
+    ax_s = fig.add_subplot(gs[1, 1])  # Bottom right
+
+    ax_a.boxplot(rmse_a)
+    ax_a.set_title("RMSE over configurations")
+    ax_a.set_ylabel("RMSE")
+
+    ax_t.plot(T, rmse_t)
+    ax_t.set_title("RMSE over time")
+    ax_t.set_xlabel("T")
+    ax_t.set_ylabel("RMSE")
+
+    ax_s.plot(S, rmse_s)
+    ax_s.set_title("RMSE over space")
+    ax_s.set_xlabel("S")
+    ax_s.set_ylabel("RMSE")
+
+    fig.tight_layout()
+    plt.show()
+
+
 def NLL(ground_truth, predicted_mean, predicted_std):
     r"""Compute the negative log likelihood of the ground truth under the assumption
         of the model's predicted normal distribution.
