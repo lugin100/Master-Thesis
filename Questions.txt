@@ -156,3 +156,8 @@ Any input into the topic by Stefan?
 Professor Macke as second advisor?
 
 Information: Next two weeks I will focus on seminar presentation instead of thesis
+
+Meeting Tim 29.06
+-----------------
+
+Can I use (something like) W&B with Jax/Equinox?
