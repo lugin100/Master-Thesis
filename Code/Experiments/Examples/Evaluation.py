@@ -2,6 +2,7 @@ import numpy as np
 import gpjax as gpx
 from tqdm import tqdm
 from scipy.stats import norm
+from matplotlib import pyplot as plt
 
 
 def inference(
@@ -102,15 +103,21 @@ def NLL(ground_truth, predicted_mean, predicted_std):
     return np.sum(((gt - mean) / std) ** 2) / 2 + np.log(np.sqrt(2 * np.pi) * std)
 
 
-def calibration_curve(ground_truth, predicted_mean, predicted_std):
-    conf_levels = np.linspace(0.50, 0.99, 50)
+def plot_calibration_curve(ground_truth, predicted_mean, predicted_std):
+    conf_levels = np.linspace(0.01, 0.99, 50)
 
     z_threshold = norm.ppf(0.5 + conf_levels / 2)
     absolute_error = np.abs(ground_truth - predicted_mean)
     std = np.clip(predicted_std, 1e-10, None)
 
     coverage = np.array([np.mean(absolute_error / std <= z) for z in z_threshold])
-    return conf_levels, coverage
+    plt.plot(conf_levels, coverage, label="Model")
+    plt.plot([0, 1], [0, 1], "k--", label="Perfect Calibration")
+    plt.xlabel("Predicted Confidence Level")
+    plt.ylabel("Empirical Coverage")
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+    plt.show()
 
 
 def CRPS(ground_truth, predicted_mean, predicted_std):
