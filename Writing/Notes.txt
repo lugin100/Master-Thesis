@@ -25,3 +25,6 @@ Possible extensions:
 	- nonlinear PDEs
 	- inverse problems
 	- FVM
+
+Citations:
+	CRPS: https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf
