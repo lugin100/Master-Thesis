@@ -165,3 +165,5 @@ Can I use (something like) W&B with Jax/Equinox?
 How to tackle underconfidence in the model? (Should it not be calibrated automatically?)
 
 Shall I compare my approach with other operators? (FNO, PINN)
+
+Is it worthwile to implement BlockLinearOperators in lineax in order to clean up the inference code?
