@@ -23,3 +23,5 @@ Operator Learning:
 	- Mathematical overview: https://arxiv.org/pdf/2312.14688
 
 Neural Operators for PDE Learning via linearized uncertainty push-forward: https://arxiv.org/pdf/2406.05072
+
+Physics-informed Neural Operators: https://arxiv.org/pdf/2111.03794
