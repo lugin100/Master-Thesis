@@ -157,13 +157,24 @@ Professor Macke as second advisor?
 
 Information: Next two weeks I will focus on seminar presentation instead of thesis
 
+
 Meeting Tim 29.06
 -----------------
 
 Can I use (something like) W&B with Jax/Equinox?
+-> Probably yes, WandB has a framework-indpendent API.
+Also, Tim will ask other people what they use for productionizing equinox. For hyperparameter optimization sweeps, there are Bayesian optimization frameworks.
 
 How to tackle underconfidence in the model? (Should it not be calibrated automatically?)
+-> Model is only calibrated under the model's assumptions. Calibration can be bad if the test set is closer to the train set than the model is expecting.
+This is likely what is happening, but it is acceptable. Perfect calibration is not expected.
 
 Shall I compare my approach with other operators? (FNO, PINN)
+-> Yes, definitely. This would be a very worthwhile addition ot the discussion section. Comparison with some FNO or PINO is best. PINNs do not have amortization, so comparison is not apples-to-apples.
 
 Is it worthwile to implement BlockLinearOperators in lineax in order to clean up the inference code?
+-> Ultimately my own decision, if I want to spend the time. A clean implementation like that is a nice-to-have, not something that is expected for the thesis. So this would be more of a personal thing.
+
+
+Meeting Tim & Hennig 20.07
+--------------------------
