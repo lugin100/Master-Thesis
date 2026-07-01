@@ -52,7 +52,11 @@ def inference(
                 A_batch = A_test[a_start:a_end]
 
                 pred_dist = posterior_model.predict(
-                    A_batch, X_batch, return_covariance_type="diagonal", jitter=1e-9
+                    A_batch,
+                    X_batch,
+                    return_covariance_type="diagonal",
+                    jitter=1e-9,
+                    use_cached_functionals=True,
                 )
                 # Move to normal RAM
                 mean_batch = np.array(pred_dist.mean).reshape((-1, len(T_batch), n_S))
@@ -118,6 +122,22 @@ def plot_RMSE(ground_truth, prediction, T, S):
     ax_s.set_ylabel("RMSE")
 
     fig.tight_layout()
+    plt.show()
+
+
+def plot_difficulty_vs_error(trajectories_test, trajectories_train, mean):
+    test_ics = trajectories_test[:, 0, ::4][:, None, :]
+    train_ics = trajectories_train[:, 0, :][None, :, :]
+    rmse_test_train = RMSE(test_ics, train_ics, keepdims=(0, 1))
+    sample_difficulty = rmse_test_train.min(axis=1)
+    sample_RMSE = RMSE(trajectories_test, mean, keepdims=[0])
+    plt.tight_layout()
+    plt.scatter(sample_difficulty, sample_RMSE, marker="x")
+    plt.xlabel("Min RMSE between test IC and train ICs")
+    plt.ylabel("RMSE between test trajectory and prediction")
+    plt.xlim(0, None)
+    plt.ylim(0, None)
+    plt.grid()
     plt.show()
 
 
