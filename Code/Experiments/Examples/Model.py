@@ -7,6 +7,8 @@ from gpjax.mean_functions import Zero as zero_mean
 from gpjax.kernels import Matern32, DeepKernelFunction
 from gpjax import separable_gps
 
+jax.config.update("jax_enable_x64", True)  # Double precision
+
 
 class Network(eqx.Module):
     layer1: eqx.nn.Linear
@@ -34,13 +36,13 @@ def make_model(config):
         feature_space_dim=config["base_kernel_dim"],
         inner_dim=config["hidden_dim"],
     )
-    base_kernel = Matern32(active_dims=range(config["base_kernel_dim"]))
+    base_kernel = Matern32(active_dims=list(range(config["base_kernel_dim"])))
     kernel = DeepKernelFunction(base_kernel, mlp)
     meanf = zero_mean()
     configuration_prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
 
     # Spatiotemporal space
-    kernel = Matern32(active_dims=range(config["spatial_dim"] + 1))
+    kernel = Matern32(active_dims=list(range(config["spatial_dim"] + 1)))
     meanf = zero_mean()
     spatiotemporal_prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
 

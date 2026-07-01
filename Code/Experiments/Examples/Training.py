@@ -28,7 +28,7 @@ config = {
     # Training
     "optimization_seed": 37128235,
     "lr_peak": 0.1,
-    "lr_init": 0.001,
+    "lr_init": 0.0,
     "lr_end": 0.05,
     "warmup_steps": 30,
     "total_steps": 200,
@@ -36,7 +36,6 @@ config = {
 }
 
 prefix = f"Data/{config['example']}"
-
 
 run = wandb.init(
     entity="moml-luis",
@@ -71,13 +70,7 @@ def make_dataset(ics, T, S, traj):
 D = make_dataset(A_train, T_train, S_train, trajectories_train)
 
 ## Model Definition ##
-prior = make_model(
-    config["model_init_seed"],
-    config["configuration_dim"],
-    config["base_kernel_dim"],
-    config["hidden_dim"],
-    config["spatial_dim"],
-)
+prior = make_model(config)
 likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.0)
 
 
