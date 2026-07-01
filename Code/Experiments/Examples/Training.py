@@ -2,13 +2,10 @@ import jax
 from jax import numpy as jnp
 import wandb
 import gpjax as gpx
-from gpjax.mean_functions import Zero as zero_mean
-from gpjax.kernels import Matern32, DeepKernelFunction
-from gpjax import separable_gps
 import optax as ox
 import os
-import equinox as eqx
 from pathlib import Path
+from Model import make_model, save_model
 
 
 os.environ["TF_GPU_ALLOCATOR"] = "cuda_malloc_async"  # Reduce VRAM fragmentation
@@ -74,44 +71,13 @@ def make_dataset(ics, T, S, traj):
 D = make_dataset(A_train, T_train, S_train, trajectories_train)
 
 ## Model Definition ##
-
-
-class Network(eqx.Module):
-    layer1: eqx.nn.Linear
-    output_layer: eqx.nn.Linear
-
-    def __init__(
-        self, key: jax.Array, *, input_dim: int, inner_dim: int, feature_space_dim: int
-    ) -> None:
-        key1, key2 = jax.random.split(key)
-        self.layer1 = eqx.nn.Linear(input_dim, inner_dim, key=key1)
-        self.output_layer = eqx.nn.Linear(inner_dim, feature_space_dim, key=key2)
-
-    def __call__(self, x: jax.Array) -> jax.Array:
-        x = self.layer1(x)
-        x = jax.nn.relu(x)
-        x = self.output_layer(x)
-        return x
-
-
-# Configuration Space
-mlp = Network(
-    jax.random.key(config["model_init_seed"]),
-    input_dim=config["configuration_dim"],
-    feature_space_dim=config["base_kernel_dim"],
-    inner_dim=config["hidden_dim"],
+prior = make_model(
+    config["model_init_seed"],
+    config["configuration_dim"],
+    config["base_kernel_dim"],
+    config["hidden_dim"],
+    config["spatial_dim"],
 )
-base_kernel = Matern32(active_dims=range(config["base_kernel_dim"]))
-kernel = DeepKernelFunction(base_kernel, mlp)
-meanf = zero_mean()
-configuration_prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
-
-# Spatiotemporal space
-kernel = Matern32(active_dims=range(config["spatial_dim"] + 1))
-meanf = zero_mean()
-spatiotemporal_prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
-
-prior = separable_gps.SeparablePrior(configuration_prior, spatiotemporal_prior)
 likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.0)
 
 
@@ -148,11 +114,7 @@ for i, loss in enumerate(history):
     lr = schedule(i)
     wandb.log({"NLL": loss, "lr": lr, "step": i})
 
-# Save model checkpoint locally and to WandB
 checkpoint_path = Path(f"{prefix}/Checkpoints/{config['run_name']}.eqx")
-eqx.tree_serialise_leaves(checkpoint_path, opt_prior)
-artifact = wandb.Artifact(name=config["run_name"], type="model")
-artifact.add_file(local_path=checkpoint_path)
-artifact.save()
+save_model(checkpoint_path, config, opt_prior, config["run_name"])
 
 run.finish()
