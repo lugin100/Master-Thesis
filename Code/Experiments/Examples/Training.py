@@ -13,16 +13,16 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "test",
+    "run_name": "burgers-model-wider",
     # Train Data
     "example": "Burgers-Equation",
-    "n_A_train": 100,
+    "n_A_train": 1000,
     "train_data_seed": 13278923,
     "configuration_dim": 4,
     "spatial_dim": 1,
     # Model specification
     "hidden_dim": 32,
-    "base_kernel_dim": 4,
+    "base_kernel_dim": 8,
     "model_init_seed": 76893542,
     "iterations": 10,
     # Training
@@ -31,7 +31,7 @@ config = {
     "lr_init": 0.01,
     "lr_end": 0.05,
     "warmup_steps": 30,
-    "total_steps": 150,
+    "total_steps": 250,
     "batch_size": 50,
 }
 
