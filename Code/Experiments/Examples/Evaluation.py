@@ -90,54 +90,68 @@ def RMSE(ground_truth, prediction, keepdims=()):
     return np.sqrt(mean)
 
 
-def plot_RMSE(ground_truth, prediction, T, S):
-    print("RMSE: ", RMSE(ground_truth, prediction))
-
-    rmse_t = RMSE(ground_truth, prediction, keepdims=[1])
-    rmse_s = RMSE(ground_truth, prediction, keepdims=[2])
-    rmse_a = RMSE(ground_truth, prediction, keepdims=[0])
-
+def plot_RMSE(ground_truth, predictions, T, S, labels):
+    if not isinstance(predictions, list):
+        prediction = [predictions]
+    if not isinstance(labels, list):
+        labels = [labels]
     fig = plt.figure(figsize=(10, 6))
     gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.3)
 
     ax_a = fig.add_subplot(gs[:, 0])  # Left: full figure height
     ax_t = fig.add_subplot(gs[0, 1])  # Top right
     ax_s = fig.add_subplot(gs[1, 1])  # Bottom right
+    for prediction, label in zip(predictions, labels):
+        print("RMSE: ", RMSE(ground_truth, prediction))
+        rmse_t = RMSE(ground_truth, prediction, keepdims=[1])
+        rmse_s = RMSE(ground_truth, prediction, keepdims=[2])
+        rmse_a = RMSE(ground_truth, prediction, keepdims=[0])
+        ax_a.boxplot(
+            rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=label
+        )
+        ax_t.plot(T, rmse_t, label=label)
+        ax_s.plot(S, rmse_s, label=label)
 
-    ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1))
     ax_a.set_ylim(0, None)
     ax_a.set_title("RMSE over configurations", weight="bold")
     ax_a.set_ylabel("RMSE")
+    ax_a.legend()
 
-    ax_t.plot(T, rmse_t)
     ax_t.set_title("RMSE over time", weight="bold")
     ax_t.set_ylim(0, None)
     ax_t.set_xlabel("T")
     ax_t.set_ylabel("RMSE")
+    ax_t.legend()
 
-    ax_s.plot(S, rmse_s)
     ax_s.set_ylim(0, None)
     ax_s.set_title("RMSE over space", weight="bold")
     ax_s.set_xlabel("S")
     ax_s.set_ylabel("RMSE")
+    ax_s.legend()
 
     fig.tight_layout()
-    plt.show()
+    fig.show()
 
 
-def plot_difficulty_vs_error(trajectories_test, trajectories_train, mean):
+def plot_difficulty_vs_error(trajectories_test, trajectories_train, means, labels):
+    if not isinstance(means, list):
+        means = [means]
+    if not isinstance(labels, list):
+        labels = [labels]
     test_ics = trajectories_test[:, 0, ::4][:, None, :]
     train_ics = trajectories_train[:, 0, :][None, :, :]
     rmse_test_train = RMSE(test_ics, train_ics, keepdims=(0, 1))
     sample_difficulty = rmse_test_train.min(axis=1)
-    sample_RMSE = RMSE(trajectories_test, mean, keepdims=[0])
+    for mean, label in zip(means, labels):
+        sample_RMSE = RMSE(trajectories_test, mean, keepdims=[0])
+        plt.scatter(sample_difficulty, sample_RMSE, marker="x", label=label)
     plt.tight_layout()
-    plt.scatter(sample_difficulty, sample_RMSE, marker="x")
     plt.xlabel("Min RMSE between test IC and train ICs")
     plt.ylabel("RMSE between test trajectory and prediction")
     plt.xlim(0, None)
     plt.ylim(0, None)
-    plt.grid()
+    plt.grid(True, alpha=0.3)
+    plt.legend()
     plt.show()
 
 
@@ -161,16 +175,24 @@ def NLL(ground_truth, predicted_mean, predicted_std):
     return np.sum(((gt - mean) / std) ** 2) / 2 + np.log(np.sqrt(2 * np.pi) * std)
 
 
-def plot_calibration_curve(ground_truth, predicted_mean, predicted_std):
+def plot_calibration_curve(ground_truth, predicted_means, predicted_stds, labels):
+    if not isinstance(predicted_means, list):
+        predicted_means = [predicted_means]
+    if not isinstance(predicted_stds, list):
+        predicted_stds = [predicted_stds]
+    if not isinstance(labels, list):
+        labels = [labels]
     conf_levels = np.linspace(0.01, 0.99, 50)
 
     z_threshold = norm.ppf(0.5 + conf_levels / 2)
-    absolute_error = np.abs(ground_truth - predicted_mean)
-    std = np.clip(predicted_std, 1e-10, None)
 
-    coverage = np.array([np.mean(absolute_error / std <= z) for z in z_threshold])
+    for mean, std, label in zip(predicted_means, predicted_stds, labels):
+        absolute_error = np.abs(ground_truth - mean)
+        std = np.clip(std, 1e-10, None)
+
+        coverage = np.array([np.mean(absolute_error / std <= z) for z in z_threshold])
+        plt.plot(conf_levels, coverage, label=label)
     plt.title("Calibration curve", weight="bold")
-    plt.plot(conf_levels, coverage, label="Model")
     plt.plot([0, 1], [0, 1], "k--", label="Perfect Calibration")
     plt.xlabel("Predicted Confidence Level")
     plt.ylabel("Empirical Coverage")
