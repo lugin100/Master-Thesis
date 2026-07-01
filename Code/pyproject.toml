@@ -7,9 +7,10 @@ requires-python = ">=3.13"
 dependencies = [
     "exponax>=0.2.0",
     "gpjax",
-    "jax[cuda12]>=0.10.0",  # Needed for lineax
-    "numpyro==0.21.0",      # Needed for jax>=0.10.0
+    "jax[cuda12]>=0.10.0", # Needed for lineax
+    "numpyro==0.21.0", # Needed for jax>=0.10.0
     "tueplots>=0.2.4",
+    "wandb>=0.28.0",
 ]
 [tool.setuptools]
 packages = ["Implementation"]
