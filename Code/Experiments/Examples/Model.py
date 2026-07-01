@@ -64,5 +64,5 @@ def save_model(path, hyperparams, model, run_name):
 def load_model(path):
     with open(path, "rb") as f:
         config = json.loads(f.readline().decode())
-        model = make_model(**config)
+        model = make_model(config)
         return eqx.tree_deserialise_leaves(f, model)
