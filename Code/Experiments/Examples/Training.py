@@ -28,10 +28,10 @@ config = {
     # Training
     "optimization_seed": 37128235,
     "lr_peak": 0.1,
-    "lr_init": 0.0,
+    "lr_init": 0.01,
     "lr_end": 0.05,
     "warmup_steps": 30,
-    "total_steps": 200,
+    "total_steps": 150,
     "batch_size": 50,
 }
 
@@ -71,7 +71,7 @@ D = make_dataset(A_train, T_train, S_train, trajectories_train)
 
 ## Model Definition ##
 prior = make_model(config)
-likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.0)
+likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.01)
 
 
 ## Training ##
@@ -90,7 +90,7 @@ optimizer = ox.chain(
 
 
 def loss_fn(model, data):
-    return -gpx.objectives.separable_conjugate_mll(model, likelihood, data)
+    return -gpx.objectives.separable_conjugate_mll(model, likelihood, data) / data.n
 
 
 opt_prior, history = gpx.fit(
