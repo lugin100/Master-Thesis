@@ -22,9 +22,8 @@ config = {
     "spatial_dim": 1,
     # Model specification
     "hidden_dim": 32,
-    "base_kernel_dim": 8,
+    "base_kernel_dim": 4,
     "model_init_seed": 76893542,
-    "iterations": 10,
     # Training
     "optimization_seed": 37128235,
     "lr_peak": 0.1,
@@ -69,45 +68,58 @@ def make_dataset(ics, T, S, traj):
 
 D = make_dataset(A_train, T_train, S_train, trajectories_train)
 
-## Model Definition ##
-prior = make_model(config)
 likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.01)
-
-
-## Training ##
-
-schedule = ox.warmup_cosine_decay_schedule(
-    init_value=config["lr_init"],
-    peak_value=config["lr_peak"],
-    end_value=config["lr_end"],
-    warmup_steps=config["warmup_steps"],
-    decay_steps=config["total_steps"] - config["warmup_steps"],
-)
-optimizer = ox.chain(
-    ox.clip(1.0),
-    ox.adamw(learning_rate=schedule),
-)
 
 
 def loss_fn(model, data):
     return -gpx.objectives.separable_conjugate_mll(model, likelihood, data) / data.n
 
 
-opt_prior, history = gpx.fit(
-    model=prior,
-    objective=loss_fn,
-    train_data=D,
-    optim=optimizer,
-    num_iters=config["total_steps"],
-    batch_size=config["batch_size"],
-    key=jax.random.key(config["optimization_seed"]),
-)
-# Can only log after training because gpx.fit is black box that does not allow WandB logging
-for i, loss in enumerate(history):
-    lr = schedule(i)
-    wandb.log({"NLL": loss, "lr": lr, "step": i})
+def main():
+    with wandb.init(project="PIGO") as run:
+        ## Model Definition ##
+        prior = make_model(config)
 
-checkpoint_path = Path(f"{prefix}/Checkpoints/{config['run_name']}.eqx")
-save_model(checkpoint_path, config, opt_prior, config["run_name"])
+        ## Training ##
 
-run.finish()
+        schedule = ox.warmup_cosine_decay_schedule(
+            init_value=config["lr_init"],
+            peak_value=config["lr_peak"],
+            end_value=config["lr_end"],
+            warmup_steps=config["warmup_steps"],
+            decay_steps=config["total_steps"] - config["warmup_steps"],
+        )
+        optimizer = ox.chain(
+            ox.clip(1.0),
+            ox.adamw(learning_rate=schedule),
+        )
+
+        opt_prior, history = gpx.fit(
+            model=prior,
+            objective=loss_fn,
+            train_data=D,
+            optim=optimizer,
+            num_iters=config["total_steps"],
+            batch_size=config["batch_size"],
+            key=jax.random.key(config["optimization_seed"]),
+        )
+        # Can only log after training because gpx.fit is black box that does not allow WandB logging
+        for i, loss in enumerate(history):
+            lr = schedule(i)
+            wandb.log({"NLL": loss, "lr": lr, "step": i})
+
+        checkpoint_path = Path(f"{prefix}/Checkpoints/{config['run_name']}.eqx")
+        save_model(checkpoint_path, config, opt_prior, config["run_name"])
+
+        run.finish()
+
+
+sweep_config = {
+    "method": "grid",
+    "metric": {"goal": "minimize", "name": "NLL"},
+    "parameters": {"lr_peak": {"min": 0.1, "max": 0.7}},
+}
+
+sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
+
+wandb.agent(sweep_id, function=main, count=5)
