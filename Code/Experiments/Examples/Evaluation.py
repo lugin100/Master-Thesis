@@ -92,7 +92,7 @@ def RMSE(ground_truth, prediction, keepdims=()):
 
 def plot_RMSE(ground_truth, predictions, T, S, labels):
     if not isinstance(predictions, list):
-        prediction = [predictions]
+        predictions = [predictions]
     if not isinstance(labels, list):
         labels = [labels]
     fig = plt.figure(figsize=(10, 6))
@@ -101,28 +101,32 @@ def plot_RMSE(ground_truth, predictions, T, S, labels):
     ax_a = fig.add_subplot(gs[:, 0])  # Left: full figure height
     ax_t = fig.add_subplot(gs[0, 1])  # Top right
     ax_s = fig.add_subplot(gs[1, 1])  # Bottom right
-    for prediction, label in zip(predictions, labels):
-        print("RMSE: ", RMSE(ground_truth, prediction))
-        rmse_t = RMSE(ground_truth, prediction, keepdims=[1])
-        rmse_s = RMSE(ground_truth, prediction, keepdims=[2])
-        rmse_a = RMSE(ground_truth, prediction, keepdims=[0])
-        ax_a.boxplot(
-            rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=label
-        )
-        ax_t.plot(T, rmse_t, label=label)
-        ax_s.plot(S, rmse_s, label=label)
+    rmse_t = np.array(
+        [RMSE(ground_truth, prediction, keepdims=[1]) for prediction in predictions]
+    ).T
+    rmse_s = np.array(
+        [RMSE(ground_truth, prediction, keepdims=[2]) for prediction in predictions]
+    ).T
+    rmse_a = np.array(
+        [RMSE(ground_truth, prediction, keepdims=[0]) for prediction in predictions]
+    ).T
 
+    ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=labels)
+    # ax_a.set_xticks(range(len(predictions)))
+    ax_a.set_xticklabels(labels, rotation=45, ha="right")
     ax_a.set_ylim(0, None)
     ax_a.set_title("RMSE over configurations", weight="bold")
     ax_a.set_ylabel("RMSE")
     ax_a.legend()
 
+    ax_t.plot(T, rmse_t, label=labels)
     ax_t.set_title("RMSE over time", weight="bold")
     ax_t.set_ylim(0, None)
     ax_t.set_xlabel("T")
     ax_t.set_ylabel("RMSE")
     ax_t.legend()
 
+    ax_s.plot(S, rmse_s, label=labels)
     ax_s.set_ylim(0, None)
     ax_s.set_title("RMSE over space", weight="bold")
     ax_s.set_xlabel("S")
