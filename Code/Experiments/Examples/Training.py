@@ -13,10 +13,10 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "batch-size-sweep",
+    "run_name": "A_5000-baseline",
     # Train Data
     "example": "Burgers-Equation",
-    "n_A_train": 1000,
+    "n_A_train": 5000,
     "train_data_seed": 13278923,
     "configuration_dim": 4,
     "spatial_dim": 1,
@@ -26,11 +26,11 @@ config = {
     "model_init_seed": 76893542,
     # Training
     "optimization_seed": 37128235,
-    "lr_peak": 0.75,
+    "lr_peak": 0.6,
     "lr_init": 0.01,
-    "lr_end": 0.4,
-    "warmup_steps": 50,
-    "total_steps": 120,
+    "lr_end": 0.3,
+    "warmup_steps": 70,
+    "total_steps": 200,
     "batch_size": 64,
 }
 
@@ -109,12 +109,13 @@ def main():
         run.finish()
 
 
-sweep_config = {
-    "method": "bayes",
-    "metric": {"goal": "minimize", "name": "NLL"},
-    "parameters": {"batch_size": {"min": 69, "max": 128}},
-}
+# sweep_config = {
+#    "method": "bayes",
+#    "metric": {"goal": "minimize", "name": "NLL"},
+#    "parameters": {"batch_size": {"min": 69, "max": 128}},
+# }
 
-sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
+# sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
 
-wandb.agent(sweep_id, function=main, count=5)
+# wandb.agent(sweep_id, function=main, count=5)
+main()
