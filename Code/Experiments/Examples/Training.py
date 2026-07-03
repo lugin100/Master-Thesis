@@ -13,7 +13,7 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "burgers-model-wider",
+    "run_name": "lr-sweep",
     # Train Data
     "example": "Burgers-Equation",
     "n_A_train": 1000,
@@ -30,17 +30,17 @@ config = {
     "lr_init": 0.01,
     "lr_end": 0.05,
     "warmup_steps": 30,
-    "total_steps": 250,
+    "total_steps": 120,
     "batch_size": 50,
 }
 
 prefix = f"Data/{config['example']}"
 
-run = wandb.init(
-    entity="moml-luis",
-    project="PIGO",
-    config=config,
-)
+# run = wandb.init(
+#    entity="moml-luis",
+#    project="PIGO",
+#    config=config,
+# )
 
 ## Dataset ##
 
@@ -77,6 +77,7 @@ def loss_fn(model, data):
 
 def main():
     with wandb.init(project="PIGO") as run:
+        print(config["lr_peak"])
         ## Model Definition ##
         prior = make_model(config)
 
@@ -115,9 +116,9 @@ def main():
 
 
 sweep_config = {
-    "method": "grid",
+    "method": "bayes",
     "metric": {"goal": "minimize", "name": "NLL"},
-    "parameters": {"lr_peak": {"min": 0.1, "max": 0.7}},
+    "parameters": {"lr_peak": {"min": 0.1, "max": 1.0}},
 }
 
 sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
