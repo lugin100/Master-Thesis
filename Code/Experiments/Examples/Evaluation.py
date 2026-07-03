@@ -117,7 +117,6 @@ def plot_RMSE(ground_truth, predictions, T, S, labels):
     ax_a.set_ylim(0, None)
     ax_a.set_title("RMSE over configurations", weight="bold")
     ax_a.set_ylabel("RMSE")
-    ax_a.legend()
 
     ax_t.plot(T, rmse_t, label=labels)
     ax_t.set_title("RMSE over time", weight="bold")
