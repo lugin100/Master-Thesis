@@ -31,7 +31,7 @@ config = {
     "lr_end": 0.4,
     "warmup_steps": 50,
     "total_steps": 120,
-    "batch_size": 50,
+    "batch_size": 64,
 }
 
 prefix = f"Data/{config['example']}"
@@ -112,7 +112,7 @@ def main():
 sweep_config = {
     "method": "bayes",
     "metric": {"goal": "minimize", "name": "NLL"},
-    "parameters": {"batch_size": {"min": 50, "max": 500}},
+    "parameters": {"batch_size": {"min": 69, "max": 128}},
 }
 
 sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
