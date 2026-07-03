@@ -76,19 +76,19 @@ def loss_fn(model, data):
 
 
 def main():
-    with wandb.init(project="PIGO") as run:
-        print(config["lr_peak"])
+    with wandb.init(project="PIGO", config=config) as run:
+        print(wandb.config["lr_peak"])
         ## Model Definition ##
-        prior = make_model(config)
+        prior = make_model(wandb.config)
 
         ## Training ##
 
         schedule = ox.warmup_cosine_decay_schedule(
-            init_value=config["lr_init"],
-            peak_value=config["lr_peak"],
-            end_value=config["lr_end"],
-            warmup_steps=config["warmup_steps"],
-            decay_steps=config["total_steps"] - config["warmup_steps"],
+            init_value=wandb.config["lr_init"],
+            peak_value=wandb.config["lr_peak"],
+            end_value=wandb.config["lr_end"],
+            warmup_steps=wandb.config["warmup_steps"],
+            decay_steps=wandb.config["total_steps"] - wandb.config["warmup_steps"],
         )
         optimizer = ox.chain(
             ox.clip(1.0),
@@ -100,9 +100,9 @@ def main():
             objective=loss_fn,
             train_data=D,
             optim=optimizer,
-            num_iters=config["total_steps"],
-            batch_size=config["batch_size"],
-            key=jax.random.key(config["optimization_seed"]),
+            num_iters=wandb.config["total_steps"],
+            batch_size=wandb.config["batch_size"],
+            key=jax.random.key(wandb.config["optimization_seed"]),
         )
         # Can only log after training because gpx.fit is black box that does not allow WandB logging
         for i, loss in enumerate(history):
