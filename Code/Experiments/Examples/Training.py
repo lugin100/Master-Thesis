@@ -21,7 +21,7 @@ config = {
     "configuration_dim": 3,
     "spatial_dim": 2,
     # Model specification
-    "hidden_dim": 16,
+    "hidden_dim": 32,
     "base_kernel_dim": 3,
     "model_init_seed": 76893542,
     # Training
@@ -31,7 +31,7 @@ config = {
     "lr_end": 0.3,
     "warmup_steps": 70,
     "total_steps": 200,
-    "batch_size": 2,
+    "batch_size": 16,
 }
 
 prefix = f"Data/{config['example']}"
@@ -55,8 +55,7 @@ A_train, S_train, T_train, trajectories_train = load_dataset(train_data_path)
 
 
 def make_dataset(A, T, S, traj):
-    print(S.shape)
-    S = jnp.ravel(S)
+    S = S.reshape((2, -1)).mT
     B = gpx.cartesian_concatenation(T, S)
     y = jnp.ravel(traj)[:, None]
     return gpx.SeparableDataset(A, B, y)
