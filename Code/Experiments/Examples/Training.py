@@ -13,16 +13,16 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "A_5000-baseline",
+    "run_name": "A_100-baseline",
     # Train Data
-    "example": "Burgers-Equation",
-    "n_A_train": 5000,
-    "train_data_seed": 13278923,
-    "configuration_dim": 4,
-    "spatial_dim": 1,
+    "example": "Navier-Stokes",
+    "n_A_train": 100,
+    "train_data_seed": 89409272,
+    "configuration_dim": 3,
+    "spatial_dim": 2,
     # Model specification
-    "hidden_dim": 32,
-    "base_kernel_dim": 4,
+    "hidden_dim": 16,
+    "base_kernel_dim": 3,
     "model_init_seed": 76893542,
     # Training
     "optimization_seed": 37128235,
@@ -31,7 +31,7 @@ config = {
     "lr_end": 0.3,
     "warmup_steps": 70,
     "total_steps": 200,
-    "batch_size": 64,
+    "batch_size": 2,
 }
 
 prefix = f"Data/{config['example']}"
@@ -43,19 +43,20 @@ prefix = f"Data/{config['example']}"
 def load_dataset(path):
     r"""Load trajectories from file."""
     data = jnp.load(path)
-    ics = jnp.array(data["ics"])
+    A = jnp.array(data["A"])
     S_grid = jnp.array(data["S_grid"])
     T_grid = jnp.array(data["T_grid"])
     trajectories = jnp.array(data["trajectories"])
-    return ics, S_grid, T_grid, trajectories
+    return A, S_grid, T_grid, trajectories
 
 
 train_data_path = Path(f"{prefix}/Train-Data/A={config['n_A_train']}.npz")
 A_train, S_train, T_train, trajectories_train = load_dataset(train_data_path)
 
 
-def make_dataset(ics, T, S, traj):
-    A = ics
+def make_dataset(A, T, S, traj):
+    print(S.shape)
+    S = jnp.ravel(S)
     B = gpx.cartesian_concatenation(T, S)
     y = jnp.ravel(traj)[:, None]
     return gpx.SeparableDataset(A, B, y)
