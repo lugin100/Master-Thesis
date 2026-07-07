@@ -2,10 +2,6 @@ import numpy as np
 import gpjax as gpx
 from tqdm import tqdm
 from scipy.stats import norm
-from matplotlib import pyplot as plt
-import tueplots
-
-c1 = tueplots.constants.color.palettes.tue_plot[0]
 
 
 def inference(
@@ -90,72 +86,18 @@ def RMSE(ground_truth, prediction, keepdims=()):
     return np.sqrt(mean)
 
 
-def plot_RMSE(ground_truth, predictions, T, S, labels):
-    if not isinstance(predictions, list):
-        predictions = [predictions]
-    if not isinstance(labels, list):
-        labels = [labels]
-    fig = plt.figure(figsize=(10, 6))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.3)
-
-    ax_a = fig.add_subplot(gs[:, 0])  # Left: full figure height
-    ax_t = fig.add_subplot(gs[0, 1])  # Top right
-    ax_s = fig.add_subplot(gs[1, 1])  # Bottom right
-    rmse_t = np.array(
-        [RMSE(ground_truth, prediction, keepdims=[1]) for prediction in predictions]
-    ).T
-    rmse_s = np.array(
-        [RMSE(ground_truth, prediction, keepdims=[2]) for prediction in predictions]
-    ).T
-    rmse_a = np.array(
-        [RMSE(ground_truth, prediction, keepdims=[0]) for prediction in predictions]
-    ).T
-
-    ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=labels)
-    # ax_a.set_xticks(range(len(predictions)))
-    ax_a.set_xticklabels(labels, rotation=45, ha="right")
-    ax_a.set_ylim(0, None)
-    ax_a.set_title("RMSE over configurations", weight="bold")
-    ax_a.set_ylabel("RMSE")
-
-    ax_t.plot(T, rmse_t, label=labels)
-    ax_t.set_title("RMSE over time", weight="bold")
-    ax_t.set_ylim(0, None)
-    ax_t.set_xlabel("T")
-    ax_t.set_ylabel("RMSE")
-    ax_t.legend()
-
-    ax_s.plot(S, rmse_s, label=labels)
-    ax_s.set_ylim(0, None)
-    ax_s.set_title("RMSE over space", weight="bold")
-    ax_s.set_xlabel("S")
-    ax_s.set_ylabel("RMSE")
-    ax_s.legend()
-
-    fig.tight_layout()
-    fig.show()
-
-
-def plot_difficulty_vs_error(trajectories_test, trajectories_train, means, labels):
+def difficulty_and_error(trajectories_test, trajectories_train, means):
     if not isinstance(means, list):
         means = [means]
-    if not isinstance(labels, list):
-        labels = [labels]
     test_ics = trajectories_test[:, 0, ::4][:, None, :]
     train_ics = trajectories_train[:, 0, :][None, :, :]
     rmse_test_train = RMSE(test_ics, train_ics, keepdims=(0, 1))
     sample_difficulty = rmse_test_train.min(axis=1)
-    for mean, label in zip(means, labels):
+    sample_RMSEs = []
+    for mean in means:
         sample_RMSE = RMSE(trajectories_test, mean, keepdims=[0])
-        plt.scatter(sample_difficulty, sample_RMSE, marker="x", label=label)
-    plt.tight_layout()
-    plt.xlabel("Min RMSE between test IC and train ICs")
-    plt.ylabel("RMSE between test trajectory and prediction")
-    plt.xlim(0, None)
-    plt.ylim(0, None)
-    plt.grid(True, alpha=0.3)
-    plt.legend()
-    plt.show()
+        sample_RMSEs.append(sample_RMSE)
+    return sample_difficulty, sample_RMSEs
 
 
 def NLL(ground_truth, predicted_mean, predicted_std):
@@ -178,30 +120,22 @@ def NLL(ground_truth, predicted_mean, predicted_std):
     return np.sum(((gt - mean) / std) ** 2) / 2 + np.log(np.sqrt(2 * np.pi) * std)
 
 
-def plot_calibration_curve(ground_truth, predicted_means, predicted_stds, labels):
+def compute_calibration(ground_truth, predicted_means, predicted_stds):
     if not isinstance(predicted_means, list):
         predicted_means = [predicted_means]
     if not isinstance(predicted_stds, list):
         predicted_stds = [predicted_stds]
-    if not isinstance(labels, list):
-        labels = [labels]
     conf_levels = np.linspace(0.01, 0.99, 50)
 
     z_threshold = norm.ppf(0.5 + conf_levels / 2)
-
-    for mean, std, label in zip(predicted_means, predicted_stds, labels):
+    coverages = []
+    for mean, std in zip(predicted_means, predicted_stds):
         absolute_error = np.abs(ground_truth - mean)
         std = np.clip(std, 1e-10, None)
 
         coverage = np.array([np.mean(absolute_error / std <= z) for z in z_threshold])
-        plt.plot(conf_levels, coverage, label=label)
-    plt.title("Calibration curve", weight="bold")
-    plt.plot([0, 1], [0, 1], "k--", label="Perfect Calibration")
-    plt.xlabel("Predicted Confidence Level")
-    plt.ylabel("Empirical Coverage")
-    plt.legend()
-    plt.grid(True, alpha=0.3)
-    plt.show()
+        coverages.append(coverage)
+    return conf_levels, coverages
 
 
 def CRPS(ground_truth, predicted_mean, predicted_std):

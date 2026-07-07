@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 from IPython.display import HTML
+import numpy as np
 import jax.numpy as jnp
 import tueplots
 from tueplots import bundles
@@ -155,4 +156,87 @@ def plot_training(loss):
     plt.ylabel("NLL")
     plt.xlabel("Iterations")
     plt.grid()
+    plt.show()
+
+
+def plot_RMSEs(ground_truth, predictions, RMSE, T, S, labels):
+    if not isinstance(predictions, list):
+        predictions = [predictions]
+    if not isinstance(labels, list):
+        labels = [labels]
+    fig = plt.figure(figsize=(10, 6))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.3)
+
+    ax_a = fig.add_subplot(gs[:, 0])  # Left: full figure height
+    ax_t = fig.add_subplot(gs[0, 1])  # Top right
+    ax_s = fig.add_subplot(gs[1, 1])  # Bottom right
+    rmse_t = np.array(
+        [RMSE(ground_truth, prediction, keepdims=[1]) for prediction in predictions]
+    ).T
+    rmse_a = np.array(
+        [RMSE(ground_truth, prediction, keepdims=[0]) for prediction in predictions]
+    ).T
+    rmse_s = np.array(
+        [RMSE(ground_truth, prediction, keepdims=[2]) for prediction in predictions]
+    )
+    if ground_truth.ndim == 4:
+        rmse_s.concatenate(
+            np.array(
+                [
+                    RMSE(ground_truth, prediction, keepdims=[3])
+                    for prediction in predictions
+                ]
+            )
+        )
+    rmse_s = rmse_s.T
+
+    ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=labels)
+    ax_a.set_xticklabels(labels, rotation=45, ha="right")
+    ax_a.set_ylim(0, None)
+    ax_a.set_title("RMSE over configurations", weight="bold")
+    ax_a.set_ylabel("RMSE")
+
+    ax_t.plot(T, rmse_t, label=labels)
+    ax_t.set_title("RMSE over time", weight="bold")
+    ax_t.set_ylim(0, None)
+    ax_t.set_xlabel("T")
+    ax_t.set_ylabel("RMSE")
+    ax_t.legend()
+    if ground_truth.ndim == 4:
+        labels = [label + "_S_0" for label in labels] + [
+            label + "_S_1" for label in labels
+        ]
+    ax_s.plot(S, rmse_s, label=labels)
+    ax_s.set_ylim(0, None)
+    ax_s.set_title("RMSE over space", weight="bold")
+    ax_s.set_xlabel("S")
+    ax_s.set_ylabel("RMSE")
+    ax_s.legend()
+
+    fig.tight_layout()
+    fig.show()
+
+
+def plot_difficulty_vs_error(difficulty, rmses, labels):
+    for rmse, label in zip(rmses, labels):
+        plt.scatter(difficulty, rmse, marker="x", label=label)
+    plt.tight_layout()
+    plt.xlabel("Min RMSE between test IC and train ICs")
+    plt.ylabel("RMSE between test trajectory and prediction")
+    plt.xlim(0, None)
+    plt.ylim(0, None)
+    plt.grid(True, alpha=0.3)
+    plt.legend()
+    plt.show()
+
+
+def plot_calibration_curve(conf_levels, coverages, labels):
+    for coverage, label in zip(coverages, labels):
+        plt.plot(conf_levels, coverage, label=label)
+    plt.title("Calibration curve", weight="bold")
+    plt.plot([0, 1], [0, 1], "k--", label="Perfect Calibration")
+    plt.xlabel("Predicted Confidence Level")
+    plt.ylabel("Empirical Coverage")
+    plt.legend()
+    plt.grid(True, alpha=0.3)
     plt.show()
