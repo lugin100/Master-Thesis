@@ -25,3 +25,9 @@ Operator Learning:
 Neural Operators for PDE Learning via linearized uncertainty push-forward: https://arxiv.org/pdf/2406.05072
 
 Physics-informed Neural Operators: https://arxiv.org/pdf/2111.03794
+
+Kronecker-structure Matrix computations and GPs:
+	https://proceedings.mlr.press/v89/zhe19a.html
+	https://papers.nips.cc/paper_files/paper/2011/file/a732804c8566fc8f498947ea59a841f8-Paper.pdf
+	https://proceedings.neurips.cc/paper/2007/file/66368270ffd51418ec58bd793f2d9b1b-Paper.pdf
+	https://arxiv.org/html/2506.06895v1
