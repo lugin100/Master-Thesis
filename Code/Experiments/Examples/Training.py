@@ -16,22 +16,22 @@ config = {
     "run_name": "A_100-baseline",
     # Train Data
     "example": "Navier-Stokes",
-    "n_A_train": 100,
-    "train_data_seed": 89409272,
-    "configuration_dim": 3,
+    "n_A_train": 500,
+    "train_data_seed": 87124926,
+    "configuration_dim": 2,
     "spatial_dim": 2,
     # Model specification
     "hidden_dim": 32,
-    "base_kernel_dim": 3,
+    "base_kernel_dim": 2,
     "model_init_seed": 76893542,
     # Training
     "optimization_seed": 37128235,
     "lr_peak": 0.6,
     "lr_init": 0.01,
     "lr_end": 0.3,
-    "warmup_steps": 70,
-    "total_steps": 200,
-    "batch_size": 16,
+    "warmup_steps": 140,
+    "total_steps": 400,
+    "batch_size": 4,
 }
 
 prefix = f"Data/{config['example']}"

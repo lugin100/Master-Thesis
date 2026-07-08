@@ -39,9 +39,8 @@ def inference(
         for t_start in range_T:
             t_end = min(t_start + b_T, n_T)
             T_batch = T_test[t_start:t_end]
-
+            S_test = S_test.reshape((2, -1)).mT
             X_batch = gpx.cartesian_concatenation(T_batch, S_test)
-
             # Batch along A_test
             for a_start in range_A:
                 a_end = min(a_start + b_A, n_A)
