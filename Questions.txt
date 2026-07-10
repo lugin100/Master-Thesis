@@ -178,3 +178,5 @@ Is it worthwile to implement BlockLinearOperators in lineax in order to clean up
 
 Meeting Tim & Hennig 20.07
 --------------------------
+
+Typst template: How close does it need to be to the latex template? (Match AI theme and structure, or all the margins, exact same font, headers...)
