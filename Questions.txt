@@ -178,5 +178,10 @@ Is it worthwile to implement BlockLinearOperators in lineax in order to clean up
 
 Meeting Tim & Hennig 20.07
 --------------------------
+First off: I really like the topic!
+
+Do you see a way to incorporate observation noise?
+
+What do you think about multiple multiplicative kernels? Worthy to implement? Which feature subsets?
 
 Typst template: How close does it need to be to the latex template? (Match AI theme and structure, or all the margins, exact same font, headers...)
