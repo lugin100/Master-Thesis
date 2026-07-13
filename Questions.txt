@@ -185,3 +185,7 @@ Do you see a way to incorporate observation noise?
 What do you think about multiple multiplicative kernels? Worthy to implement? Which feature subsets?
 
 Typst template: How close does it need to be to the latex template? (Match AI theme and structure, or all the margins, exact same font, headers...)
+
+Comparison against FNO or PINO?
+
+Opinions on application: Amortized simulation for SBI (gravitational wave inference)?
