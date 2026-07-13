@@ -1,46 +1,39 @@
 import numpy as np
-import gpjax as gpx
 from tqdm import tqdm
 from scipy.stats import norm
 
 
-def inference(
-    posterior_model, A_test, T_test, S_test, batch_size_A=None, batch_size_T=None
-):
+def inference(posterior_model, A_test, B_test, batch_size_A=None, batch_size_B=None):
     r"""Perform inference with optional batching along A and T domains.
 
     Args:
         posterior_model: Model to infer with.
         A_test: Test inputs on domain A.
-        T_test: Test inputs on domain T.
-        S_test: Test inputs on domain S.
+        B_test: Test inputs on domain B.
         batch_size_A: If not None, process A_test in batches of this size.
-        batch_size_T: If not None, process T_test in batches of this size.
+        batch_size_B: If not None, process B_test in batches of this size.
 
     Returns:
         Tuple of predictive mean and standard deviation,
-        both numpy arrays (in RAM) of shape (n_A, n_T, n_S)
+        both numpy arrays (in RAM) of shape (n_A, n_B)
     """
-    n_A = A_test.shape[0]
-    n_T = len(T_test)
-    n_S = len(S_test)
+    n_A = len(A_test)
+    n_B = len(B_test)
 
-    predictive_mean = np.empty((n_A, n_T, n_S), dtype=np.float64)
-    predictive_std = np.empty((n_A, n_T, n_S), dtype=np.float64)
+    predictive_mean = np.empty((n_A, n_B), dtype=np.float64)
+    predictive_std = np.empty((n_A, n_B), dtype=np.float64)
 
     b_A = batch_size_A if batch_size_A is not None else n_A
-    b_T = batch_size_T if batch_size_T is not None else n_T
+    b_B = batch_size_B if batch_size_B is not None else n_B
 
     range_A = range(0, n_A, b_A)
-    range_T = range(0, n_T, b_T)
+    range_B = range(0, n_B, b_B)
 
-    # Batch along T_test
-    with tqdm(total=len(range_A) * len(range_T)) as pbar:
-        for t_start in range_T:
-            t_end = min(t_start + b_T, n_T)
-            T_batch = T_test[t_start:t_end]
-            S_test = S_test.reshape((2, -1)).mT
-            X_batch = gpx.cartesian_concatenation(T_batch, S_test)
+    # Batch along B_test
+    with tqdm(total=len(range_A) * len(range_B)) as pbar:
+        for b_start in range_B:
+            b_end = min(b_start + b_B, n_B)
+            B_batch = B_test[b_start:b_end]
             # Batch along A_test
             for a_start in range_A:
                 a_end = min(a_start + b_A, n_A)
@@ -48,21 +41,19 @@ def inference(
 
                 pred_dist = posterior_model.predict(
                     A_batch,
-                    X_batch,
+                    B_batch,
                     return_covariance_type="diagonal",
                     jitter=1e-9,
                     use_cached_functionals=True,
                 )
                 # Move to normal RAM
-                mean_batch = np.array(pred_dist.mean).reshape((-1, len(T_batch), n_S))
-                var_batch = np.array(pred_dist.variance).reshape(
-                    (-1, len(T_batch), n_S)
-                )
+                mean_batch = np.array(pred_dist.mean).reshape((-1, len(B_batch)))
+                var_batch = np.array(pred_dist.variance).reshape((-1, len(B_batch)))
 
                 # Reshape and assign directly to the pre-allocated slices
-                predictive_mean[a_start:a_end, t_start:t_end] = mean_batch
+                predictive_mean[a_start:a_end, b_start:b_end] = mean_batch
 
-                predictive_std[a_start:a_end, t_start:t_end] = np.sqrt(var_batch)
+                predictive_std[a_start:a_end, b_start:b_end] = np.sqrt(var_batch)
                 pbar.update(1)
 
     return predictive_mean, predictive_std
@@ -80,7 +71,8 @@ def RMSE(ground_truth, prediction, keepdims=()):
         Array of ground_truth.shape[keepdims]
     """
     squared_errors = (ground_truth - prediction) ** 2
-    mean_dims = [i for i in range(3) if i not in keepdims]
+    n_dims = ground_truth.ndim
+    mean_dims = [i for i in range(n_dims) if i not in keepdims]
     mean = np.mean(squared_errors, axis=mean_dims)
     return np.sqrt(mean)
 
