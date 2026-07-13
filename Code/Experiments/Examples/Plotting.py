@@ -120,7 +120,7 @@ def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
         output = [surface_truth]
 
         if pred is not None:
-            surface_mean = ax.plot_surface(S0, S1, pred[0], **pred_kwargs)
+            surface_mean = ax.plot_surface(S0, S1, pred[frame], **pred_kwargs)
             output.append(surface_mean)
         if std is not None:
             fill = ax.fill_between(
@@ -180,14 +180,10 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T, S, labels):
         [RMSE(ground_truth, prediction, keepdims=[2]) for prediction in predictions]
     )
     if ground_truth.ndim == 4:
-        rmse_s.concatenate(
-            np.array(
-                [
-                    RMSE(ground_truth, prediction, keepdims=[3])
-                    for prediction in predictions
-                ]
-            )
+        rmse_s1 = np.array(
+            [RMSE(ground_truth, prediction, keepdims=[3]) for prediction in predictions]
         )
+        rmse_s = np.concatenate([rmse_s, rmse_s1])
     rmse_s = rmse_s.T
 
     ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=labels)
