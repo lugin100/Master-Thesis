@@ -44,24 +44,16 @@ def load_dataset(path):
     r"""Load trajectories from file."""
     data = jnp.load(path)
     A = jnp.array(data["A"])
-    S_grid = jnp.array(data["S_grid"])
-    T_grid = jnp.array(data["T_grid"])
+    B = jnp.array(data["B"])
     trajectories = jnp.array(data["trajectories"])
-    return A, S_grid, T_grid, trajectories
+    return A, B, trajectories
 
 
 train_data_path = Path(f"{prefix}/Train-Data/A={config['n_A_train']}.npz")
-A_train, S_train, T_train, trajectories_train = load_dataset(train_data_path)
+A_train, B_train, trajectories_train = load_dataset(train_data_path)
 
 
-def make_dataset(A, T, S, traj):
-    S = S.reshape((2, -1)).mT
-    B = gpx.cartesian_concatenation(T, S)
-    y = jnp.ravel(traj)[:, None]
-    return gpx.SeparableDataset(A, B, y)
-
-
-D = make_dataset(A_train, T_train, S_train, trajectories_train)
+D = gpx.SeparableDataset(A_train, B_train, trajectories_train.reshape(-1, 1))
 
 likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.01)
 
