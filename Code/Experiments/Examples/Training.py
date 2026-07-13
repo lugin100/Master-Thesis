@@ -22,15 +22,15 @@ config = {
     "spatial_dim": 2,
     # Model specification
     "hidden_dim": 32,
-    "base_kernel_dim": 2,
+    "base_kernel_dim": 4,
     "model_init_seed": 76893542,
     # Training
     "optimization_seed": 37128235,
     "lr_peak": 0.6,
     "lr_init": 0.01,
     "lr_end": 0.3,
-    "warmup_steps": 140,
-    "total_steps": 400,
+    "warmup_steps": 100,
+    "total_steps": 250,
     "batch_size": 4,
 }
 
