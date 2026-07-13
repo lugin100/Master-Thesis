@@ -80,7 +80,13 @@ def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
         vmin = min(pred.min(), vmin)
         vmax = min(pred.max(), vmax)
 
-    truth_kwargs = {"label": "True Solution", "color": c0, "vmin": vmin, "vmax": vmax}
+    truth_kwargs = {
+        "label": "True Solution",
+        "color": c0,
+        "vmin": vmin,
+        "vmax": vmax,
+        "alpha": 0.7,
+    }
     ax.plot_surface(S0, S1, truth[0], **truth_kwargs)
 
     if pred is not None:
@@ -89,6 +95,7 @@ def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
             "color": c1,
             "vmin": vmin,
             "vmax": vmax,
+            "alpha": 0.7,
         }
         ax.plot_surface(S0, S1, pred[0], **pred_kwargs)
     if std is not None:
@@ -185,7 +192,6 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T, S, labels):
         )
         rmse_s = np.concatenate([rmse_s, rmse_s1])
     rmse_s = rmse_s.T
-
     ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=labels)
     ax_a.set_xticklabels(labels, rotation=45, ha="right")
     ax_a.set_ylim(0, None)
