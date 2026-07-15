@@ -13,10 +13,10 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "A_100-baseline",
+    "run_name": "P_100-baseline",
     # Train Data
     "example": "Navier-Stokes",
-    "n_A_train": 500,
+    "n_P_train": 500,
     "train_data_seed": 87124926,
     "configuration_dim": 2,
     "spatial_dim": 2,
@@ -43,17 +43,17 @@ prefix = f"Data/{config['example']}"
 def load_dataset(path):
     r"""Load trajectories from file."""
     data = jnp.load(path)
-    A = jnp.array(data["A"])
-    B = jnp.array(data["B"])
-    trajectories = jnp.array(data["trajectories"])
-    return A, B, trajectories
+    P = jnp.array(data["P"])
+    X = jnp.array(data["X"])
+    y = jnp.array(data["y"])
+    return P, X, y
 
 
 train_data_path = Path(f"{prefix}/Train-Data/A={config['n_A_train']}.npz")
-A_train, B_train, trajectories_train = load_dataset(train_data_path)
+P_train, X_train, y_train = load_dataset(train_data_path)
 
 
-D = gpx.SeparableDataset(A_train, B_train, trajectories_train.reshape(-1, 1))
+D = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
 
 likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.01)
 
@@ -68,7 +68,6 @@ def main():
         prior = make_model(wandb.config)
 
         ## Training ##
-
         schedule = ox.warmup_cosine_decay_schedule(
             init_value=wandb.config["lr_init"],
             peak_value=wandb.config["lr_peak"],
