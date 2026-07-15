@@ -13,13 +13,12 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "P_100-baseline",
+    "run_name": "P_1000-baseline",
     # Train Data
-    "example": "Navier-Stokes",
-    "n_P_train": 500,
-    "train_data_seed": 87124926,
-    "configuration_dim": 2,
-    "spatial_dim": 2,
+    "example": "Burgers-Equation",
+    "n_P_train": 1000,
+    "configuration_dim": 4,
+    "spatial_dim": 1,
     # Model specification
     "hidden_dim": 32,
     "base_kernel_dim": 4,
@@ -29,9 +28,9 @@ config = {
     "lr_peak": 0.6,
     "lr_init": 0.01,
     "lr_end": 0.3,
-    "warmup_steps": 100,
-    "total_steps": 250,
-    "batch_size": 4,
+    "warmup_steps": 40,
+    "total_steps": 150,
+    "batch_size": 64,
 }
 
 prefix = f"Data/{config['example']}"
@@ -112,5 +111,5 @@ def main():
 # sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
 
 # wandb.agent(sweep_id, function=main, count=5)
-if __name__ == "main":
+if __name__ == "__main__":
     main()
