@@ -3,57 +3,58 @@ from tqdm import tqdm
 from scipy.stats import norm
 
 
-def inference(posterior_model, A_test, B_test, batch_size_A=None, batch_size_B=None):
+def inference(posterior_model, P_test, X_test, batch_size_P=None, batch_size_X=None):
     r"""Perform inference with optional batching along A and T domains.
 
     Args:
         posterior_model: Model to infer with.
-        A_test: Test inputs on domain A.
-        B_test: Test inputs on domain B.
-        batch_size_A: If not None, process A_test in batches of this size.
-        batch_size_B: If not None, process B_test in batches of this size.
+        P_test: Test inputs on domain P.
+        X_test: Test inputs on domain X.
+        batch_size_P: If not None, process P_test in batches of this size.
+        batch_size_X: If not None, process X_test in batches of this size.
 
     Returns:
         Tuple of predictive mean and standard deviation,
-        both numpy arrays (in RAM) of shape (n_A, n_B)
+        both numpy arrays (in RAM) of shape (n_P_test, n_X_test)
     """
-    n_A = len(A_test)
-    n_B = len(B_test)
+    # Prepare result containers
+    n_P_test = len(P_test)
+    n_X_test = len(X_test)
 
-    predictive_mean = np.empty((n_A, n_B), dtype=np.float64)
-    predictive_std = np.empty((n_A, n_B), dtype=np.float64)
+    predictive_mean = np.empty((n_P_test, n_X_test), dtype=np.float64)
+    predictive_std = np.empty((n_P_test, n_X_test), dtype=np.float64)
 
-    b_A = batch_size_A if batch_size_A is not None else n_A
-    b_B = batch_size_B if batch_size_B is not None else n_B
+    # parse batch sizes
+    b_P = batch_size_P if batch_size_P is not None else n_P_test
+    b_X = batch_size_X if batch_size_X is not None else n_X_test
 
-    range_A = range(0, n_A, b_A)
-    range_B = range(0, n_B, b_B)
+    range_P = range(0, n_P_test, b_P)
+    range_X = range(0, n_X_test, b_X)
 
-    # Batch along B_test
-    with tqdm(total=len(range_A) * len(range_B)) as pbar:
-        for b_start in range_B:
-            b_end = min(b_start + b_B, n_B)
-            B_batch = B_test[b_start:b_end]
-            # Batch along A_test
-            for a_start in range_A:
-                a_end = min(a_start + b_A, n_A)
-                A_batch = A_test[a_start:a_end]
+    # Batch along P_test
+    with tqdm(total=len(range_P) * len(range_X)) as pbar:
+        for x_start in range_X:
+            x_end = min(x_start + b_X, n_X_test)
+            X_batch = X_test[x_start:x_end]
+
+            # Batch along P_test
+            for p_start in range_P:
+                p_end = min(p_start + b_P, n_P_test)
+                P_batch = P_test[p_start:p_end]
 
                 pred_dist = posterior_model.predict(
-                    A_batch,
-                    B_batch,
+                    P_batch,
+                    X_batch,
                     return_covariance_type="diagonal",
                     jitter=1e-9,
                     use_cached_functionals=True,
                 )
-                # Move to normal RAM
-                mean_batch = np.array(pred_dist.mean).reshape((-1, len(B_batch)))
-                var_batch = np.array(pred_dist.variance).reshape((-1, len(B_batch)))
+                # Move to RAM
+                mean_batch = np.array(pred_dist.mean).reshape((-1, len(X_batch)))
+                var_batch = np.array(pred_dist.variance).reshape((-1, len(X_batch)))
 
-                # Reshape and assign directly to the pre-allocated slices
-                predictive_mean[a_start:a_end, b_start:b_end] = mean_batch
-
-                predictive_std[a_start:a_end, b_start:b_end] = np.sqrt(var_batch)
+                predictive_mean[p_start:p_end, x_start:x_end] = mean_batch
+                predictive_std[p_start:p_end, x_start:x_end] = np.sqrt(var_batch)
                 pbar.update(1)
 
     return predictive_mean, predictive_std
@@ -63,8 +64,8 @@ def RMSE(ground_truth, prediction, keepdims=()):
     r"""Compute the RMSE between ground truth and predictions.
 
     Args:
-        ground_truth: Array of shape (n_A, n_T, n_S)
-        prediction: Array of shape (n_A, n_T, n_S)
+        ground_truth: Array of shape arbitrary shape
+        prediction: Array of same shape as ground_truth
         keepdims: Dimensions over which not to average
 
     Returns:
