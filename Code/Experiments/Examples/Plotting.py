@@ -14,19 +14,19 @@ c1 = tueplots.constants.color.palettes.tue_plot[0]
 
 
 def plot_trajectory_animation(
-    S, truth, S_train=None, y_train=None, pred=None, std=None
+    S_test, truth, S_train=None, y_train=None, pred=None, std=None
 ):
     fig, ax = plt.subplots()
-    (line1,) = ax.plot(S, truth[0, :], label="True Solution", color=c0)
+    (line1,) = ax.plot(S_test, truth[0, :], label="True Solution", color=c0)
     if S_train is not None and y_train is not None:
         y_train = y_train.reshape((-1, len(S_train)))
         sparse_factor = truth.shape[0] / y_train.shape[0]
         points = ax.scatter(S_train, y_train[0, :], label="Training data", color=c0)
     if pred is not None:
-        (line2,) = ax.plot(S, pred[0, :], label="Posterior mean", color=c1)
+        (line2,) = ax.plot(S_test, pred[0, :], label="Posterior mean", color=c1)
     if std is not None:
         fill = ax.fill_between(
-            S,
+            S_test,
             pred[0, :] - std[0, :],
             pred[0, :] + std[0, :],
             label="Posterior Uncertainty",
@@ -41,7 +41,7 @@ def plot_trajectory_animation(
     def update(frame):
         line1.set_ydata(truth[frame, :])
         output = [line1]
-        if S is not None and y_train is not None:
+        if S_test is not None and y_train is not None:
             if frame % sparse_factor == 0:
                 train_index = int(frame / sparse_factor)
                 new = jnp.column_stack((S_train, y_train[train_index, :]))
@@ -56,7 +56,7 @@ def plot_trajectory_animation(
         if std is not None:
             deviation = 2 * std[frame, :]
             dummy = ax.fill_between(
-                S, pred[frame, :] - deviation, pred[frame, :] + deviation
+                S_test, pred[frame, :] - deviation, pred[frame, :] + deviation
             )
             dp = dummy.get_paths()[0]
             dummy.remove()
@@ -166,7 +166,7 @@ def plot_training(loss):
     plt.show()
 
 
-def plot_RMSEs(ground_truth, predictions, RMSE, T, S, labels):
+def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     if not isinstance(predictions, list):
         predictions = [predictions]
     if not isinstance(labels, list):
@@ -198,7 +198,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T, S, labels):
     ax_a.set_title("RMSE over configurations", weight="bold")
     ax_a.set_ylabel("RMSE")
 
-    ax_t.plot(T, rmse_t, label=labels)
+    ax_t.plot(T_test, rmse_t, label=labels)
     ax_t.set_title("RMSE over time", weight="bold")
     ax_t.set_ylim(0, None)
     ax_t.set_xlabel("T")
@@ -208,7 +208,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T, S, labels):
         labels = [label + "_S_0" for label in labels] + [
             label + "_S_1" for label in labels
         ]
-    ax_s.plot(S, rmse_s, label=labels)
+    ax_s.plot(S_test, rmse_s, label=labels)
     ax_s.set_ylim(0, None)
     ax_s.set_title("RMSE over space", weight="bold")
     ax_s.set_xlabel("S")
