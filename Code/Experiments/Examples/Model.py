@@ -37,16 +37,16 @@ def make_model(config):
         inner_dim=config["hidden_dim"],
     )
     base_kernel = Matern32(active_dims=list(range(config["base_kernel_dim"])))
-    kernel = DeepKernelFunction(base_kernel, mlp)
-    meanf = zero_mean()
-    configuration_prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
+    kernel_P = DeepKernelFunction(base_kernel, mlp)
+    meanf_P = zero_mean()
+    prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
 
     # Spatiotemporal space
-    kernel = Matern32(active_dims=list(range(config["spatial_dim"] + 1)))
-    meanf = zero_mean()
-    spatiotemporal_prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
+    kernel_X = Matern32(active_dims=list(range(config["spatial_dim"] + 1)))
+    meanf_X = zero_mean()
+    prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
 
-    prior = separable_gps.SeparablePrior(configuration_prior, spatiotemporal_prior)
+    prior = separable_gps.SeparablePrior(prior_P, prior_X)
     return prior
 
 
