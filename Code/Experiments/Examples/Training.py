@@ -49,25 +49,25 @@ def load_dataset(path):
     return P, X, y
 
 
-train_data_path = Path(f"{prefix}/Train-Data/A={config['n_A_train']}.npz")
-P_train, X_train, y_train = load_dataset(train_data_path)
-
-
-D = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
-
-likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.01)
-
-
-def loss_fn(model, data):
-    return -gpx.objectives.separable_conjugate_mll(model, likelihood, data) / data.n
-
-
 def main():
     with wandb.init(project="PIGO", config=config) as run:
+        ## Data loading ##
+        train_data_path = Path(f"{prefix}/Train-Data/P={config['n_P_train']}.npz")
+        P_train, X_train, y_train = load_dataset(train_data_path)
+        D = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
+
         ## Model Definition ##
         prior = make_model(wandb.config)
+        likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.01)
 
-        ## Training ##
+        ## Loss Function ##
+        def loss_fn(model, data):
+            return (
+                -gpx.objectives.separable_conjugate_mll(model, likelihood, data)
+                / data.n
+            )
+
+        ## Optimization ##
         schedule = ox.warmup_cosine_decay_schedule(
             init_value=wandb.config["lr_init"],
             peak_value=wandb.config["lr_peak"],
@@ -80,6 +80,7 @@ def main():
             ox.adamw(learning_rate=schedule),
         )
 
+        ## Training ##
         opt_prior, history = gpx.fit(
             model=prior,
             objective=loss_fn,
@@ -89,6 +90,8 @@ def main():
             batch_size=wandb.config["batch_size"],
             key=jax.random.key(wandb.config["optimization_seed"]),
         )
+
+        ## Logging ##
         # Can only log after training because gpx.fit is black box that does not allow WandB logging
         for i, loss in enumerate(history):
             lr = schedule(i)
@@ -109,4 +112,5 @@ def main():
 # sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
 
 # wandb.agent(sweep_id, function=main, count=5)
-main()
+if __name__ == "main":
+    main()
