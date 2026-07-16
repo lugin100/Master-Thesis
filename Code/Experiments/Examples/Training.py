@@ -13,10 +13,10 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "P_1000-baseline",
+    "run_name": "P_5000-baseline",
     # Train Data
     "example": "Burgers-Equation",
-    "n_P_train": 1000,
+    "n_P_train": 5000,
     "configuration_dim": 4,
     "spatial_dim": 1,
     # Model specification
