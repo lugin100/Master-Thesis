@@ -13,6 +13,13 @@ Plots:
 	- Runtime/memory comparison against naive implementation
 	- Calibration histogram
 
+Strengths:
+	- Amortization
+	- Flexibility
+	- Incorporating physical knowedge
+	- Probabilistic output
+	- Differentiable model
+
 Weaknesses:
 	- Data/functional uncertainty assumed to be zero
 	- Training data must lie on same grid for all config values
@@ -22,7 +29,7 @@ Weaknesses:
 
 Possible extensions:
 	- Multi-output (systems of DEs)
-	- nonlinear PDEs
+	- condition on nonlinear PDEs
 	- inverse problems
 	- FVM
 
