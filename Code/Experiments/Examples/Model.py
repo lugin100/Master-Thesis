@@ -4,7 +4,7 @@ import wandb
 import equinox as eqx
 import gpjax as gpx
 from gpjax.mean_functions import Zero as zero_mean
-from gpjax.kernels import Matern32, DeepKernelFunction
+from gpjax.kernels import Matern32, DeepKernelFunction, Matern12, RBF, Linear
 from gpjax import separable_gps
 
 jax.config.update("jax_enable_x64", True)  # Double precision
@@ -42,12 +42,23 @@ def make_model(config):
     prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
 
     # Spatiotemporal space
-    kernel_X = Matern32(active_dims=list(range(config["spatial_dim"] + 1)))
+    kernel_X = get_spatiotemporal_kernel(config["example"])
     meanf_X = zero_mean()
     prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
 
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
     return prior
+
+
+def get_spatiotemporal_kernel(example):
+    if example == "Burgers-Equation":
+        return Matern32(active_dims=[0, 1])
+    if example == "Navier-Stokes":
+        return RBF(active_dims=[0, 1, 2]) * Linear(active_dims=[0, 1, 2]) + Matern12(
+            active_dims=[1, 2]
+        )
+    else:
+        raise ValueError(f"Example {example} unknown")
 
 
 def save_model(path, hyperparams, model, run_name):
