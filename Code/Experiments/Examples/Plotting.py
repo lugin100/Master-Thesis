@@ -190,8 +190,9 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
         rmse_s1 = np.array(
             [RMSE(ground_truth, prediction, keepdims=[3]) for prediction in predictions]
         )
-        rmse_s = np.concatenate([rmse_s, rmse_s1])
-    rmse_s = rmse_s.T
+        rmse_s = np.concatenate(
+            np.array([(rmse_s[i], rmse_s1[i]) for i in range(len(rmse_s))]), axis=0
+        ).T
     ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=labels)
     ax_a.set_xticklabels(labels, rotation=45, ha="right")
     ax_a.set_ylim(0, None)
@@ -205,9 +206,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_t.set_ylabel("RMSE")
     ax_t.legend()
     if ground_truth.ndim == 4:
-        labels = [label + "_S_0" for label in labels] + [
-            label + "_S_1" for label in labels
-        ]
+        labels = sum([[label + "_S_0", label + "_S_1"] for label in labels], [])
     ax_s.plot(S_test, rmse_s, label=labels)
     ax_s.set_ylim(0, None)
     ax_s.set_title("RMSE over space", weight="bold")
