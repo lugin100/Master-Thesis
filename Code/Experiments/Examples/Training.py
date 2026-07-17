@@ -13,10 +13,10 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "P_1000-baseline",
+    "run_name": "P_5000-baseline",
     # Train Data
     "example": "Navier-Stokes",
-    "n_P_train": 1000,
+    "n_P_train": 5000,
     "configuration_dim": 2,
     "spatial_dim": 2,
     # Model specification
@@ -28,9 +28,9 @@ config = {
     "lr_peak": 0.6,
     "lr_init": 0.01,
     "lr_end": 0.3,
-    "warmup_steps": 40,
-    "total_steps": 150,
-    "batch_size": 64,
+    "warmup_steps": 100,
+    "total_steps": 500,
+    "batch_size": 2,
 }
 
 prefix = f"Data/{config['example']}"
