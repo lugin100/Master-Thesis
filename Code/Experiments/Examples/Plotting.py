@@ -243,14 +243,14 @@ def plot_calibration_curve(conf_levels, coverages, labels):
     plt.show()
 
 
-def plot_parameter_coverage_2D(P_test, P_train, labels):
+def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
     plt.tight_layout()
-    plt.scatter(P_test[:, 0], P_test[:, 1], marker="x", s=3.0, label="P_test")
-    plt.scatter(P_train[:, 0], P_train[:, 1], marker="x", s=3.0, label="P_train")
+    for P, label in zip(parameter_sets, dataset_labels):
+        plt.scatter(P[:, 0], P[:, 1], marker=".", s=3.0, label=label)
     plt.xscale("log")
     plt.yscale("log")
     plt.grid(True)
-    plt.xlabel(labels[0])
-    plt.ylabel(labels[1])
+    plt.xlabel(axis_labels[0])
+    plt.ylabel(axis_labels[1])
     plt.legend(facecolor="gray")
     plt.show()
