@@ -13,7 +13,7 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 
 config = {
-    "run_name": "P_5000-baseline",
+    "run_name": "With-Early-Stopping",
     # Train Data
     "example": "Navier-Stokes",
     "n_P_train": 5000,
@@ -29,10 +29,10 @@ config = {
     "lr_init": 0.01,
     "lr_end": 0.3,
     "warmup_steps": 100,
-    "total_steps": 1000,
+    "total_steps": 5000,
     "batch_size": 2,
     "val_every": 50,
-    "early_stopping_patience": 5,
+    "early_stopping_patience": 15,
 }
 
 prefix = f"Data/{config['example']}"
@@ -53,14 +53,20 @@ def main():
         train_data_path = Path(
             f"{prefix}/Train-Data/n_P_train={config['n_P_train']}.npz"
         )
-
         P_train, X_train, y_train = load_dataset(train_data_path)
         D_train = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
-        validation_data_path = Path(
-            f"{prefix}/Validation-Data/n_P_train={config['n_P_train']}.npz"
-        )
+
+        validation_data_path = Path(f"{prefix}/Validation-Data/n_P_val=100.npz")
         P_val, X_val, y_val = load_dataset(validation_data_path)
-        D_val = gpx.SeparableDataset(P_val, X_val, y_val.reshape(-1, 1))
+        # Validation set batches by slicing
+        P_val_batches = P_val.reshape(-1, wandb.config["batch_size"], *P_val.shape[1:])
+        y_val_batches = y_val.reshape(-1, wandb.config["batch_size"], *y_val.shape[1:])
+        val_batches = [
+            gpx.SeparableDataset(
+                P_val_batches[i], X_val, y_val_batches[i].reshape(-1, 1)
+            )
+            for i in range(len(P_val_batches))
+        ]
 
         ## Model Definition ##
         model = make_model(wandb.config)
@@ -95,7 +101,7 @@ def main():
             wandb.config["val_every"],
         )
         optimization_key = jax.random.key(wandb.config["optimization_seed"])
-        keys = jax.key.split(optimization_key, len(val_steps))
+        keys = jax.random.split(optimization_key, len(val_steps))
         best_loss = 1000000
 
         ## Training Loop ##
@@ -112,20 +118,22 @@ def main():
             )
 
             ## Validation ##
-            validation_loss = loss_fn(model, D_val)
+            val_losses = [loss_fn(model, val_batch) for val_batch in val_batches]
+            validation_loss = sum(val_losses) / len(val_losses)
 
             ## Logging ##
             for local_step, loss in enumerate(losses):
-                lr = schedule(local_step)
-                wandb.log(
-                    {"train/NLL": loss, "lr": lr, "step": last_val_step + local_step}
-                )
+                step = last_val_step + local_step
+                lr = schedule(step)
+                wandb.log({"train/NLL": loss, "lr": lr, "step": step})
             wandb.log({"val/NLL": validation_loss})
 
             ## Early stopping ##
             if validation_loss <= best_loss:
                 best_model = deepcopy(model)
+                best_loss = validation_loss
                 patience_counter = 0
+                print(f"New best model with validation loss {validation_loss}")
             else:
                 patience_counter += 1
             if patience_counter >= wandb.config["early_stopping_patience"]:
