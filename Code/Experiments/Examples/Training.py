@@ -6,7 +6,7 @@ import optax as ox
 import os
 from pathlib import Path
 from Model import make_model, save_model
-
+from copy import deepcopy
 
 os.environ["TF_GPU_ALLOCATOR"] = "cuda_malloc_async"  # Reduce VRAM fragmentation
 jax.config.update("jax_enable_x64", True)  # Double precision
@@ -29,14 +29,13 @@ config = {
     "lr_init": 0.01,
     "lr_end": 0.3,
     "warmup_steps": 100,
-    "total_steps": 500,
+    "total_steps": 1000,
     "batch_size": 2,
+    "val_every": 50,
+    "early_stopping_patience": 5,
 }
 
 prefix = f"Data/{config['example']}"
-
-
-## Dataset ##
 
 
 def load_dataset(path):
@@ -54,15 +53,23 @@ def main():
         train_data_path = Path(
             f"{prefix}/Train-Data/n_P_train={config['n_P_train']}.npz"
         )
+
         P_train, X_train, y_train = load_dataset(train_data_path)
-        D = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
+        D_train = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
+        validation_data_path = Path(
+            f"{prefix}/Validation-Data/n_P_train={config['n_P_train']}.npz"
+        )
+        P_val, X_val, y_val = load_dataset(validation_data_path)
+        D_val = gpx.SeparableDataset(P_val, X_val, y_val.reshape(-1, 1))
 
         ## Model Definition ##
-        prior = make_model(wandb.config)
-        likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.01)
+        model = make_model(wandb.config)
 
         ## Loss Function ##
         def loss_fn(model, data):
+            likelihood = gpx.likelihoods.Gaussian(
+                num_datapoints=data.n, obs_stddev=0.01
+            )
             return (
                 -gpx.objectives.separable_conjugate_mll(model, likelihood, data)
                 / data.n
@@ -81,26 +88,53 @@ def main():
             ox.adamw(learning_rate=schedule),
         )
 
-        ## Training ##
-        opt_prior, history = gpx.fit(
-            model=prior,
-            objective=loss_fn,
-            train_data=D,
-            optim=optimizer,
-            num_iters=wandb.config["total_steps"],
-            batch_size=wandb.config["batch_size"],
-            key=jax.random.key(wandb.config["optimization_seed"]),
+        last_val_step = 0
+        val_steps = range(
+            wandb.config["val_every"],
+            wandb.config["total_steps"],
+            wandb.config["val_every"],
         )
+        optimization_key = jax.random.key(wandb.config["optimization_seed"])
+        keys = jax.key.split(optimization_key, len(val_steps))
+        best_loss = 1000000
 
-        ## Logging ##
-        # Can only log after training because gpx.fit is black box that does not allow WandB logging
-        for i, loss in enumerate(history):
-            lr = schedule(i)
-            wandb.log({"NLL": loss, "lr": lr, "step": i})
+        ## Training Loop ##
+        for next_val_step, key in zip(val_steps, keys):
+            steps = next_val_step - last_val_step
+            model, losses = gpx.fit(
+                model=model,
+                objective=loss_fn,
+                train_data=D_train,
+                optim=optimizer,
+                num_iters=steps,
+                batch_size=wandb.config["batch_size"],
+                key=key,
+            )
 
+            ## Validation ##
+            validation_loss = loss_fn(model, D_val)
+
+            ## Logging ##
+            for local_step, loss in enumerate(losses):
+                lr = schedule(local_step)
+                wandb.log(
+                    {"train/NLL": loss, "lr": lr, "step": last_val_step + local_step}
+                )
+            wandb.log({"val/NLL": validation_loss})
+
+            ## Early stopping ##
+            if validation_loss <= best_loss:
+                best_model = deepcopy(model)
+                patience_counter = 0
+            else:
+                patience_counter += 1
+            if patience_counter >= wandb.config["early_stopping_patience"]:
+                break
+            last_val_step = next_val_step
+
+        ## Checkpoint saving ##
         checkpoint_path = Path(f"{prefix}/Checkpoints/{config['run_name']}.eqx")
-        save_model(checkpoint_path, config, opt_prior, config["run_name"])
-
+        save_model(checkpoint_path, config, best_model, config["run_name"])
         run.finish()
 
 
