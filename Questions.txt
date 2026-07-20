@@ -181,11 +181,16 @@ Meeting Tim & Hennig 20.07
 First off: I really like the topic!
 
 Do you see a way to incorporate observation noise?
+-> Yes, loosing Kronecker structure is not too bad when not doing repeated conditioning. So it should be possible and would be nice, but not top priority.
 
 What do you think about multiple multiplicative kernels? Worthy to implement? Which feature subsets?
+-> Could be done, but makes learning the problem harder (implicit independence assumption must be coerced with more training data). Not scope of thesis to prevent feature creep.
 
 Typst template: How close does it need to be to the latex template? (Match AI theme and structure, or all the margins, exact same font, headers...)
+-> Did not ask, but probably the former.
 
 Comparison against FNO or PINO?
+-> Comparison against some baseline is good, Tim knows best what is SOTA. Choose FNO for a (hopefully) easy win.
 
 Opinions on application: Amortized simulation for SBI (gravitational wave inference)?
+-> Very good idea. This could be something that is actually useful and demonstrates impact of the model. Pursuing this should be the main focus!
