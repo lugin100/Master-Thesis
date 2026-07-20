@@ -20,7 +20,7 @@
 #slide(title: "Refresher: The Setting")[
   - Some parameter space $PP = RR^(d_p)$
   - Some function space $UU: XX arrow RR$ on domain $XX = TT times SS^(d_s)$
-  - Goal: Learn functional $F: PP arrow UU$, based on data $(P_"train", X_"train", y)$
+  - Goal: Learn operator $F: PP arrow UU$, based on data $(P_"train", X_"train", y)$
   - where $y$ is $F(p in P_"train")(x in X_"train")$
 ]
 
