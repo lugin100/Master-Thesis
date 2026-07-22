@@ -194,3 +194,24 @@ Comparison against FNO or PINO?
 
 Opinions on application: Amortized simulation for SBI (gravitational wave inference)?
 -> Very good idea. This could be something that is actually useful and demonstrates impact of the model. Pursuing this should be the main focus!
+
+
+Meeting Tim & Max 23.07
+-----------------------
+Is the parameter space 10-dimensional? What about the two fixed parameters? Should these not be learned? In the presentation last week there were 15 parameters? Are all parameters non-negative?
+
+On which hardware does numerical simulation take 20-300ms? Would it be an improvement if we beat that on an A100?
+
+Is the simulation based on a PDE solver?
+
+What is the meaning behind h_plus and h_cross? Are they the Fourier transform of the GW signal? I.e. can I do fft and model the time-domain dynamics instead?
+
+Why is it two signals (plus and cross)? What is their physical meaning?
+
+Are the signals correlated or even redundant?
+
+Waht are the arguments f-min, f-ref and approximant to the dataset generator?
+
+Could it be enough data to slice the signal where a lot happens?
+
+Are there any physical constraints such as BCs, smoothness, constant integral that our model can incorporate?
