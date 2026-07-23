@@ -215,3 +215,5 @@ Waht are the arguments f-min, f-ref and approximant to the dataset generator?
 Could it be enough data to slice the signal where a lot happens?
 
 Are there any physical constraints such as BCs, smoothness, constant integral that our model can incorporate?
+
+How to push forward predictive uncertainty through fourier transform?
