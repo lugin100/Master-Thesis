@@ -47,7 +47,7 @@ def plot_signal(T, signal, std=None, label=None):
             alpha=0.6,
         )
     plt.xlabel("Time[s]")
-    plt.ylabel("Signal [?]")
+    plt.ylabel("Signal [m]")
     plt.legend()
     plt.grid(True)
 
