@@ -142,6 +142,7 @@ def main():
         approximant=args.approximant,
         duration=args.duration,
         sampling_frequency=args.sampling_frequency,
+        seed=args.seed,
         **FIXED_PARAMETERS,
     )
     print(f"Saved dataset to {args.outfile}")
