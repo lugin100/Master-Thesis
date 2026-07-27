@@ -7,3 +7,4 @@ Code/Experiments/GW-Simulation/Datasets
 wandb
 Presentation/slides.pdf
 *.autosave.xopp
+settings.local.json
