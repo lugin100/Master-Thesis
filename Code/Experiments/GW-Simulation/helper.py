@@ -53,7 +53,6 @@ def plot_signal(T, signal, std=None, label=None):
 
 
 def plot_parameter_distribution(P, parameter_labels):
-    print(parameter_labels)
     fig, ax = plt.subplots()
     ax.boxplot(P)
     ax.set_xticklabels(parameter_labels, rotation=45, ha="right")
