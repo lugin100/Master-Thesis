@@ -6,6 +6,8 @@ import gpjax as gpx
 from gpjax.mean_functions import Zero as zero_mean
 from gpjax.kernels import Matern32, DeepKernelFunction, Matern12, RBF, Linear
 from gpjax import separable_gps
+import wandb
+import json
 
 jax.config.update("jax_enable_x64", True)
 
@@ -81,3 +83,21 @@ def make_model(config):
 
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
     return prior
+
+
+def save_model(path, hyperparams, model, run_name):
+    """Save model checkpoint locally and to WandB"""
+    with open(path, "wb") as f:
+        hyperparam_str = json.dumps(hyperparams)
+        f.write((hyperparam_str + "\n").encode())
+        eqx.tree_serialise_leaves(f, model)
+        artifact = wandb.Artifact(name=run_name, type="model")
+        artifact.add_file(local_path=path)
+        artifact.save()
+
+
+def load_model(path):
+    with open(path, "rb") as f:
+        config = json.loads(f.readline().decode())
+        model = make_model(config)
+        return eqx.tree_deserialise_leaves(f, model)
