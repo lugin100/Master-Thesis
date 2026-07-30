@@ -47,7 +47,7 @@ def load_dataset(path):
     return P, X, y
 
 
-def main():
+def train():
     with wandb.init(project="PIGO", config=config) as run:
         ## Data loading ##
         train_data_path = Path(
@@ -156,4 +156,4 @@ def main():
 
 # wandb.agent(sweep_id, function=main, count=5)
 if __name__ == "__main__":
-    main()
+    train()
