@@ -6,26 +6,22 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "exponax>=0.2.0",
-    "gpjax",
     "jax[cuda12]>=0.10.0", # Needed for lineax
     "numpyro==0.21.0", # Needed for jax>=0.10.0
     "tueplots>=0.2.4",
     "wandb>=0.28.0",
-]
-[tool.setuptools]
-packages = ["Implementation"]
-
-[tool.uv.sources]
-gpjax = { workspace = true, editable = true }
-lineax = { workspace = true, editable = true }
-
-[tool.uv.workspace]
-members = [
-    "GPJax",
     "lineax",
+    "gpjax",
+    "utils",
 ]
+
 [dependency-groups]
 dev = [
     "pre-commit>=4.5.1",
     "pytest>=9.0.3",
 ]
+
+[tool.uv.sources]
+gpjax = { path = "GPJax", editable = true }
+lineax = { path = "lineax", editable = true }
+utils = { path = "Utils", editable = true }
