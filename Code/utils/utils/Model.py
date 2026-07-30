@@ -1,12 +1,19 @@
 import equinox as eqx
 import jax
 import jax.nn
-from typing import List
+from typing import List, Callable
+import gpjax as gpx
+from gpjax.mean_functions import Zero as zero_mean
+from gpjax.kernels import Matern32, DeepKernelFunction, Matern12, RBF, Linear
+from gpjax import separable_gps
 
 jax.config.update("jax_enable_x64", True)
 
 
 class Network(eqx.Module):
+    activation: Callable
+    layers: List[eqx.Module]
+
     def __init__(
         self, key: jax.Array, layer_widths: List[int], activation_function: str
     ):
@@ -33,3 +40,44 @@ class Network(eqx.Module):
             if i < len(self.layers) - 1:
                 x = self.activation(x)
         return x
+
+
+def get_spatiotemporal_kernel(config):
+    r"""Defines the kernel for spatiotemporal space, depending on the problem"""
+
+    example = config["example"]
+    if example == "Burgers-Equation":
+        return Matern32(active_dims=[0, 1])
+    if example == "Navier-Stokes":
+        return RBF(active_dims=[0, 1, 2]) * Linear(active_dims=[0, 1, 2]) + Matern12(
+            active_dims=[1, 2]
+        )
+    else:
+        raise ValueError(f"Example {example} unknown")
+
+
+def get_parameter_kernel(config):
+    r"""Defines the kernel for parameter space, depending on the problem"""
+    kernel_dim = config["layer_widths"][-1]
+    return Matern32(active_dims=list(range(kernel_dim)))
+
+
+def make_model(config):
+    # Configuration Space
+    mlp = Network(
+        jax.random.key(config["model_init_seed"]),
+        config["layer_widths"],
+        config["activation_function"],
+    )
+    base_kernel = get_parameter_kernel(config)
+    kernel_P = DeepKernelFunction(base_kernel, mlp)
+    meanf_P = zero_mean()
+    prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
+
+    # Spatiotemporal space
+    kernel_X = get_spatiotemporal_kernel(config)
+    meanf_X = zero_mean()
+    prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
+
+    prior = separable_gps.SeparablePrior(prior_P, prior_X)
+    return prior
