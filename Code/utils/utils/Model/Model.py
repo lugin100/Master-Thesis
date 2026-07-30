@@ -4,7 +4,7 @@ import jax.nn
 from typing import List, Callable
 import gpjax as gpx
 from gpjax.mean_functions import Zero as zero_mean
-from gpjax.kernels import Matern32, DeepKernelFunction, Matern12, RBF, Linear
+from gpjax.kernels import Matern32, DeepKernelFunction, Matern12, RBF, Linear, Periodic
 from gpjax import separable_gps
 import wandb
 import json
@@ -55,7 +55,7 @@ def get_spatiotemporal_kernel(config):
             active_dims=[1, 2]
         )
     if problem == "GW":
-        raise NotImplementedError
+        return Periodic(active_dims=[0], period=0.05) * Matern12(lengthscale=3)
     else:
         raise ValueError(f"Problem {problem} unknown")
 
