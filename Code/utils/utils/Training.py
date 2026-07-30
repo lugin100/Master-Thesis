@@ -14,8 +14,8 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 
 config = {
     "run_name": "With-Early-Stopping",
+    "data_path": "Experiments/Examples/Data/Navier-Stokes",
     # Train Data
-    "example": "Navier-Stokes",
     "n_P_train": 5000,
     "configuration_dim": 2,
     "spatial_dim": 2,
@@ -35,7 +35,7 @@ config = {
     "early_stopping_patience": 15,
 }
 
-prefix = f"Data/{config['example']}"
+prefix = config["data_path"]
 
 
 def load_dataset(path):
