@@ -47,15 +47,17 @@ class Network(eqx.Module):
 def get_spatiotemporal_kernel(config):
     r"""Defines the kernel for spatiotemporal space, depending on the problem"""
 
-    example = config["example"]
-    if example == "Burgers-Equation":
+    problem = config["problem"]
+    if problem == "Burgers-Equation":
         return Matern32(active_dims=[0, 1])
-    if example == "Navier-Stokes":
+    if problem == "Navier-Stokes":
         return RBF(active_dims=[0, 1, 2]) * Linear(active_dims=[0, 1, 2]) + Matern12(
             active_dims=[1, 2]
         )
+    if problem == "GW":
+        raise NotImplementedError
     else:
-        raise ValueError(f"Example {example} unknown")
+        raise ValueError(f"Problem {problem} unknown")
 
 
 def get_parameter_kernel(config):

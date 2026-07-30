@@ -5,7 +5,7 @@ import gpjax as gpx
 import optax as ox
 import os
 from pathlib import Path
-from Model import make_model, save_model
+from utils.Model import make_model, save_model
 from copy import deepcopy
 
 os.environ["TF_GPU_ALLOCATOR"] = "cuda_malloc_async"  # Reduce VRAM fragmentation
@@ -15,13 +15,13 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 config = {
     "run_name": "With-Early-Stopping",
     "data_path": "Experiments/Examples/Data/Navier-Stokes",
+    "problem": "Burgers-Equation",
     # Train Data
     "n_P_train": 5000,
-    "configuration_dim": 2,
     "spatial_dim": 2,
     # Model specification
-    "hidden_dim": 32,
-    "base_kernel_dim": 4,
+    "layer_widths": [2, 32, 4],
+    "activation_function": "relu",
     "model_init_seed": 76893542,
     # Training
     "optimization_seed": 37128235,
@@ -35,7 +35,7 @@ config = {
     "early_stopping_patience": 15,
 }
 
-prefix = config["data_path"]
+path = config["data_path"]
 
 
 def load_dataset(path):
@@ -50,13 +50,11 @@ def load_dataset(path):
 def train():
     with wandb.init(project="PIGO", config=config) as run:
         ## Data loading ##
-        train_data_path = Path(
-            f"{prefix}/Train-Data/n_P_train={config['n_P_train']}.npz"
-        )
+        train_data_path = Path(f"{path}/Train-Data/n_P_train={config['n_P_train']}.npz")
         P_train, X_train, y_train = load_dataset(train_data_path)
         D_train = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
 
-        validation_data_path = Path(f"{prefix}/Validation-Data/n_P_val=100.npz")
+        validation_data_path = Path(f"{path}/Validation-Data/n_P_val=100.npz")
         P_val, X_val, y_val = load_dataset(validation_data_path)
         # Validation set batches by slicing
         P_val_batches = P_val.reshape(-1, wandb.config["batch_size"], *P_val.shape[1:])
@@ -141,7 +139,7 @@ def train():
             last_val_step = next_val_step
 
         ## Checkpoint saving ##
-        checkpoint_path = Path(f"{prefix}/Checkpoints/{config['run_name']}.eqx")
+        checkpoint_path = Path(f"{path}/Checkpoints/{config['run_name']}.eqx")
         save_model(checkpoint_path, config, best_model, config["run_name"])
         run.finish()
 
