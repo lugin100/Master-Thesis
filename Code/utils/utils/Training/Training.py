@@ -16,9 +16,8 @@ config = {
     "run_name": "With-Early-Stopping",
     "data_path": "Experiments/Examples/Data/Navier-Stokes",
     "problem": "Burgers-Equation",
-    # Train Data
-    "n_P_train": 5000,
-    "spatial_dim": 2,
+    "train_data_path": "Train-Data/n_P_train=5000.npz",
+    "val_data_path": "Validation-Data/n_P_val=100.npz",
     # Model specification
     "layer_widths": [2, 32, 4],
     "activation_function": "relu",
@@ -50,11 +49,11 @@ def load_dataset(path):
 def train():
     with wandb.init(project="PIGO", config=config) as run:
         ## Data loading ##
-        train_data_path = Path(f"{path}/Train-Data/n_P_train={config['n_P_train']}.npz")
+        train_data_path = Path(f"{path}/{config['train_data_path']}")
         P_train, X_train, y_train = load_dataset(train_data_path)
         D_train = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
 
-        validation_data_path = Path(f"{path}/Validation-Data/n_P_val=100.npz")
+        validation_data_path = Path(f"{path}/{config['val_data_path']}")
         P_val, X_val, y_val = load_dataset(validation_data_path)
         # Validation set batches by slicing
         P_val_batches = P_val.reshape(-1, wandb.config["batch_size"], *P_val.shape[1:])
