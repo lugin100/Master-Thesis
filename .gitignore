@@ -8,3 +8,4 @@ wandb
 Presentation/slides.pdf
 *.autosave.xopp
 settings.local.json
+*.egg-info/
