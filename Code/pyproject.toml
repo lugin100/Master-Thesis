@@ -9,7 +9,6 @@ dependencies = [
     "jax>=0.10.0", # Needed for lineax
     "numpyro==0.21.0", # Needed for jax>=0.10.0
     "tueplots>=0.2.4",
-    "wandb>=0.28.0",
     "lineax",
     "gpjax",
     "utils",

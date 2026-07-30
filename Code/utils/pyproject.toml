@@ -10,8 +10,13 @@ requires-python = ">=3.13"
 dependencies = [
     "numpy",
     "tqdm",
-    "matplotlib"
+    "matplotlib",
+    "gpjax",
+    "wandb>=0.28.0",
 ]
+
+[tool.uv.sources]
+gpjax = { path = "../GPJax", editable = true }
 
 [tool.hatch.build]
 include = ["utils/*"]
