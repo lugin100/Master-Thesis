@@ -1,0 +1,45 @@
+import Path
+from utils.Training import train
+from jax import numpy as jnp
+import gpjax as gpx
+
+config = {
+    "run_name": "test",
+    "data_path": "Experiments/GW-Simulation",
+    "problem": "GW",
+    "train_data_path": "Datasets/Training.npz",
+    "val_data_path": "Datasets/Validation.npz",
+    # Model specification
+    "layer_widths": [10, 32, 4],
+    "activation_function": "relu",
+    "model_init_seed": 824948924,
+    # Training
+    "optimization_seed": 89128239,
+    "lr_peak": 0.6,
+    "lr_init": 0.01,
+    "lr_end": 0.3,
+    "warmup_steps": 100,
+    "total_steps": 5000,
+    "batch_size": 2,
+    "val_every": 50,
+    "early_stopping_patience": 15,
+}
+
+
+def load_dataset(path):
+    r"""Load trajectories from file."""
+    data = jnp.load(path)
+    P = jnp.array(data["P"])
+    X = jnp.array(data["X"])
+    y = jnp.array(data["y_plus"])
+    D = gpx.SeparableDataset(P, X, y)
+    return D
+
+
+train_data_path = Path(f"{config['train_data_path']}")
+D_train = load_dataset(train_data_path)
+
+validation_data_path = Path(f"{config['val_data_path']}")
+D_val = load_dataset(validation_data_path)
+
+train(config, D_train, D_val)
