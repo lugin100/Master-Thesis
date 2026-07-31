@@ -9,6 +9,8 @@ config = {
     "problem": "GW",
     "train_data_path": "Datasets/Training.npz",
     "val_data_path": "Datasets/Validation.npz",
+    "n_P_train": 5000,
+    "n_P_val": 20,
     # Model specification
     "layer_widths": [10, 32, 4],
     "activation_function": "relu",
@@ -26,20 +28,23 @@ config = {
 }
 
 
-def load_dataset(path):
+def load_dataset(path, P_max=None):
     r"""Load trajectories from file."""
     data = jnp.load(path)
     P = jnp.array(data["P"])
     X = jnp.array(data["X"])
     y = jnp.array(data["y_plus"])
+    if P_max is not None:
+        y = y.reshape(len(P), len(X))[:P_max].reshape(-1, 1)
+        P = P[:P_max]
     D = gpx.SeparableDataset(P, X, y)
     return D
 
 
 train_data_path = Path(f"{config['train_data_path']}")
-D_train = load_dataset(train_data_path)
+D_train = load_dataset(train_data_path, P_max=config["n_P_train"])
 
 validation_data_path = Path(f"{config['val_data_path']}")
-D_val = load_dataset(validation_data_path)
+D_val = load_dataset(validation_data_path, P_max=config["n_P_val"])
 
 train(config, D_train, D_val)
