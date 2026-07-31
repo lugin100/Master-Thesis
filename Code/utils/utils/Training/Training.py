@@ -15,7 +15,7 @@ jax.config.update("jax_enable_x64", True)  # Double precision
 config = {
     "run_name": "With-Early-Stopping",
     "data_path": "Experiments/Examples/Data/Navier-Stokes",
-    "problem": "Burgers-Equation",
+    "problem": "Navier-Stokes",
     "train_data_path": "Train-Data/n_P_train=5000.npz",
     "val_data_path": "Validation-Data/n_P_val=100.npz",
     # Model specification
