@@ -38,8 +38,8 @@ def train(config, D_train, D_val):
     with wandb.init(project="PIGO", config=config) as run:
         # Validation set batches by slicing
         P_val, X_val, y_val = D_val.A, D_val.B, D_val.y
-        P_val_batches = P_val.reshape(-1, wandb.config["batch_size"], *P_val.shape[1:])
-        y_val_batches = y_val.reshape(-1, wandb.config["batch_size"], *y_val.shape[1:])
+        P_val_batches = P_val.reshape(-1, config["batch_size"], *P_val.shape[1:])
+        y_val_batches = y_val.reshape(-1, config["batch_size"], X_val.shape[0])
         val_batches = [
             gpx.SeparableDataset(
                 P_val_batches[i], X_val, y_val_batches[i].reshape(-1, 1)
@@ -92,7 +92,7 @@ def train(config, D_train, D_val):
                 train_data=D_train,
                 optim=optimizer,
                 num_iters=steps,
-                batch_size=wandb.config["batch_size"],
+                batch_size=config["batch_size"],
                 key=key,
             )
 
