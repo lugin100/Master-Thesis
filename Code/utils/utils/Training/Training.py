@@ -1,5 +1,4 @@
 import jax
-from jax import numpy as jnp
 import wandb
 import gpjax as gpx
 import optax as ox
@@ -34,28 +33,11 @@ config = {
     "early_stopping_patience": 15,
 }
 
-path = config["data_path"]
 
-
-def load_dataset(path):
-    r"""Load trajectories from file."""
-    data = jnp.load(path)
-    P = jnp.array(data["P"])
-    X = jnp.array(data["X"])
-    y = jnp.array(data["y"])
-    return P, X, y
-
-
-def train():
+def train(config, D_train, D_val):
     with wandb.init(project="PIGO", config=config) as run:
-        ## Data loading ##
-        train_data_path = Path(f"{path}/{config['train_data_path']}")
-        P_train, X_train, y_train = load_dataset(train_data_path)
-        D_train = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
-
-        validation_data_path = Path(f"{path}/{config['val_data_path']}")
-        P_val, X_val, y_val = load_dataset(validation_data_path)
         # Validation set batches by slicing
+        P_val, X_val, y_val = D_val.A, D_val.B, D_val.y
         P_val_batches = P_val.reshape(-1, wandb.config["batch_size"], *P_val.shape[1:])
         y_val_batches = y_val.reshape(-1, wandb.config["batch_size"], *y_val.shape[1:])
         val_batches = [
@@ -66,7 +48,7 @@ def train():
         ]
 
         ## Model Definition ##
-        model = make_model(wandb.config)
+        model = make_model(config)
 
         ## Loss Function ##
         def loss_fn(model, data):
@@ -80,11 +62,11 @@ def train():
 
         ## Optimization ##
         schedule = ox.warmup_cosine_decay_schedule(
-            init_value=wandb.config["lr_init"],
-            peak_value=wandb.config["lr_peak"],
-            end_value=wandb.config["lr_end"],
-            warmup_steps=wandb.config["warmup_steps"],
-            decay_steps=wandb.config["total_steps"] - wandb.config["warmup_steps"],
+            init_value=config["lr_init"],
+            peak_value=config["lr_peak"],
+            end_value=config["lr_end"],
+            warmup_steps=config["warmup_steps"],
+            decay_steps=config["total_steps"] - config["warmup_steps"],
         )
         optimizer = ox.chain(
             ox.clip(1.0),
@@ -93,11 +75,11 @@ def train():
 
         last_val_step = 0
         val_steps = range(
-            wandb.config["val_every"],
-            wandb.config["total_steps"],
-            wandb.config["val_every"],
+            config["val_every"],
+            config["total_steps"],
+            config["val_every"],
         )
-        optimization_key = jax.random.key(wandb.config["optimization_seed"])
+        optimization_key = jax.random.key(config["optimization_seed"])
         keys = jax.random.split(optimization_key, len(val_steps))
         best_loss = 1000000
 
@@ -133,12 +115,14 @@ def train():
                 print(f"New best model with validation loss {validation_loss}")
             else:
                 patience_counter += 1
-            if patience_counter >= wandb.config["early_stopping_patience"]:
+            if patience_counter >= config["early_stopping_patience"]:
                 break
             last_val_step = next_val_step
 
         ## Checkpoint saving ##
-        checkpoint_path = Path(f"{path}/Checkpoints/{config['run_name']}.eqx")
+        checkpoint_path = Path(
+            f"{config['data_path']}/Checkpoints/{config['run_name']}.eqx"
+        )
         save_model(checkpoint_path, config, best_model, config["run_name"])
         run.finish()
 
@@ -153,4 +137,4 @@ def train():
 
 # wandb.agent(sweep_id, function=main, count=5)
 if __name__ == "__main__":
-    train()
+    train(config)
