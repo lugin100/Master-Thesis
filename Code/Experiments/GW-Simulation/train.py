@@ -1,4 +1,4 @@
-import Path
+from pathlib import Path
 from utils.Training import train
 from jax import numpy as jnp
 import gpjax as gpx
