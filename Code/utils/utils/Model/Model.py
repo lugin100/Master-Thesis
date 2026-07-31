@@ -13,7 +13,7 @@ jax.config.update("jax_enable_x64", True)
 
 
 class Network(eqx.Module):
-    activation: Callable
+    activation: Callable = eqx.field(static=True)
     layers: List[eqx.Module]
 
     def __init__(
