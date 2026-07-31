@@ -10,7 +10,7 @@ config = {
     "train_data_path": "Datasets/Training.npz",
     "val_data_path": "Datasets/Validation.npz",
     "n_P_train": 5000,
-    "n_P_val": 16,
+    "n_P_val": 256,
     # Model specification
     "layer_widths": [10, 32, 4],
     "activation_function": "relu",
@@ -23,7 +23,7 @@ config = {
     "warmup_steps": 100,
     "total_steps": 5000,
     "batch_size": 16,
-    "val_batch_size": 2,
+    "val_batch_size": 16,
     "val_every": 50,
     "early_stopping_patience": 15,
 }
