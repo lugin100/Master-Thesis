@@ -1,9 +1,10 @@
 from utils.Training import train
 from helper import load_dataset
+import os
 
 config = {
     "run_name": "test",
-    "data_path": "Experiments/GW-Simulation",
+    "data_path": os.getcwd(),
     "problem": "GW",
     "train_data_path": "Datasets/Training.npz",
     "val_data_path": "Datasets/Validation.npz",
