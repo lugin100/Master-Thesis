@@ -350,7 +350,6 @@ dependencies = [
     { name = "numpyro" },
     { name = "tueplots" },
     { name = "utils" },
-    { name = "wandb" },
 ]
 
 [package.dev-dependencies]
@@ -370,7 +369,6 @@ requires-dist = [
     { name = "numpyro", specifier = "==0.21.0" },
     { name = "tueplots", specifier = ">=0.2.4" },
     { name = "utils", editable = "utils" },
-    { name = "wandb", specifier = ">=0.28.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -2571,16 +2569,20 @@ name = "utils"
 version = "0.1.0"
 source = { editable = "utils" }
 dependencies = [
+    { name = "gpjax" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "tqdm" },
+    { name = "wandb" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "gpjax", editable = "GPJax" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "tqdm" },
+    { name = "wandb", specifier = ">=0.28.0" },
 ]
 
 [[package]]
