@@ -1,7 +1,5 @@
-from pathlib import Path
 from utils.Training import train
-from jax import numpy as jnp
-import gpjax as gpx
+from helper import load_dataset
 
 config = {
     "run_name": "test",
@@ -29,23 +27,10 @@ config = {
 }
 
 
-def load_dataset(path, P_max=None):
-    r"""Load trajectories from file."""
-    data = jnp.load(path)
-    P = jnp.array(data["P"])
-    X = jnp.array(data["X"])
-    y = jnp.array(data["y_plus"])
-    if P_max is not None:
-        y = y.reshape(len(P), len(X))[:P_max].reshape(-1, 1)
-        P = P[:P_max]
-    D = gpx.SeparableDataset(P, X, y)
-    return D
-
-
-train_data_path = Path(f"{config['train_data_path']}")
+train_data_path = f"{config['train_data_path']}"
 D_train = load_dataset(train_data_path, P_max=config["n_P_train"])
 
-validation_data_path = Path(f"{config['val_data_path']}")
+validation_data_path = f"{config['val_data_path']}"
 D_val = load_dataset(validation_data_path, P_max=config["n_P_val"])
 
 train(config, D_train, D_val)

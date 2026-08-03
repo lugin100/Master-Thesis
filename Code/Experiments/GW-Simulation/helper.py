@@ -1,7 +1,10 @@
 import numpy as np
+from jax import numpy as jnp
 from matplotlib import pyplot as plt
 import tueplots
 from tueplots import bundles
+from pathlib import Path
+import gpjax as gpx
 
 plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
@@ -10,7 +13,7 @@ c0 = tueplots.constants.color.palettes.tue_plot[1]
 c1 = tueplots.constants.color.palettes.tue_plot[0]
 
 
-def load_dataset(name, parameter_standardization=None):
+def load_raw_dataset(name, parameter_standardization=None):
     ds = np.load(f"Datasets/{name}.npz")
     P = ds["theta"]
     if parameter_standardization is not None:
@@ -26,6 +29,19 @@ def load_dataset(name, parameter_standardization=None):
         h_plus,
         h_cross,
     )
+
+
+def load_dataset(path, P_max=None):
+    r"""Load trajectories from file."""
+    data = jnp.load(Path(path))
+    P = jnp.array(data["P"])
+    X = jnp.array(data["X"])
+    y = jnp.array(data["y_plus"])
+    if P_max is not None:
+        y = y.reshape(len(P), len(X))[:P_max].reshape(-1, 1)
+        P = P[:P_max]
+    D = gpx.SeparableDataset(P, X, y)
+    return D
 
 
 def fft(spectrum):
