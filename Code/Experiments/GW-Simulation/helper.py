@@ -52,14 +52,14 @@ def ifft(signal):
     return np.fft.ifftshift(np.fft.irfft((signal)))
 
 
-def plot_signal(T, signal, std=None, label=None):
-    plt.plot(T, signal, label=label, lw=0.5, alpha=0.9)
+def plot_signal(T, signal, std=None, **kwargs):
+    plt.plot(T, signal, **kwargs, lw=0.5, alpha=0.9)
     if std is not None:
         plt.fill_between(
             T,
             signal - std,
             signal + std,
-            label=label + " std",
+            label=kwargs["label"] + " std",
             alpha=0.6,
         )
     plt.xlabel("Time[s]")
