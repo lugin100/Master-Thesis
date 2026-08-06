@@ -208,7 +208,7 @@ def main():
             if (i + 1) % 100 == 0 or i + 1 == args.n_samples:
                 print(f"Generated {i + 1}/{args.n_samples} modes")
 
-    frequencies = np.arange(n_freqs) / args.duration
+    frequencies = modes["frequency_array"]  # np.arange(n_freqs) / args.duration
     np.savez(
         args.outfile,
         theta=theta,
@@ -219,6 +219,22 @@ def main():
         f_20=f_nl[2],
         f_21=f_nl[3],
         f_22=f_nl[4],
+        f_3minus3=f_nl[5],
+        f_3minus2=f_nl[6],
+        f_3minus1=f_nl[7],
+        f_30=f_nl[8],
+        f_31=f_nl[9],
+        f_32=f_nl[10],
+        f_33=f_nl[11],
+        f_4minus4=f_nl[12],
+        f_4minus3=f_nl[13],
+        f_4minus2=f_nl[14],
+        f_4minus1=f_nl[15],
+        f_40=f_nl[16],
+        f_41=f_nl[17],
+        f_42=f_nl[18],
+        f_43=f_nl[19],
+        f_44=f_nl[20],
         f_min=args.f_min,
         f_ref=args.f_ref,
         duration=args.duration,
