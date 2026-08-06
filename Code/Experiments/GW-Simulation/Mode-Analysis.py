@@ -26,7 +26,7 @@ def _(np, plt):
         ax1, ax2 = axes
         ax1.set_title("Log Amplitude")
         ax2.set_title("Phase")
-        ax1.plot(freqs, np.log(np.abs(data)), label=label)
+        ax1.plot(freqs, np.log10(np.abs(data)), label=label)
         ax2.plot(freqs, np.unwrap(np.angle(data)), label=label)
         ax1.legend()
         ax2.legend()
