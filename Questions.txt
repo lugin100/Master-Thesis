@@ -199,7 +199,7 @@ Opinions on application: Amortized simulation for SBI (gravitational wave infere
 Meeting Tim & Max 23.07
 -----------------------
 Is the parameter space 10-dimensional? What about the two fixed parameters? Should these not be learned? In the presentation last week there were 15 parameters? Are all parameters non-negative?
--> Yes, it is exactly those 10 features to lean over. All of them are non-negative, for example angles or ratios.
+-> Yes, it is exactly those 10 features to learn over. All of them are non-negative, for example angles or ratios.
 
 On which hardware does numerical simulation take 20-300ms? Would it be an improvement if we beat that on an A100?
 -> On a CPU. Being able to generate ~1000 examples per second on an A100 would be good.
@@ -218,7 +218,7 @@ Are the signals correlated or even redundant?
 -> Yes, they are correlated, but probably not redundant. There exists no easy & deterministic relationship between the two.
 
 What are the arguments f-min, f-ref and approximant to the dataset generator?
--> Appoximant is the techinque that is used for the generation. Leave on default. f-min is the minimal frequency of the spectrum (can see that abs(h_plus/cross) = 0 for f<f_min. In theory, a model should be capble of predicting from f_min=0, but for now it is fine to leave as-is. f-ref is just some reference frequency that defines at which precession fequency the spins are defined.
+-> Appoximant is the technique that is used for the generation. Leave on default. f-min is the minimal frequency of the spectrum (can see that abs(h_plus/cross) = 0 for f<f_min. In theory, a model should be capable of predicting from f_min=0, but for now it is fine to leave as-is. f-ref is just some reference frequency that defines at which precession fequency the spins are defined.
 
 Could it be enough data to slice the signal where a lot happens?
 -> No, the beginning and end of the signal also contain important information. But it would make sense to make the grid coarser than in the middle where a lot happens.
