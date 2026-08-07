@@ -197,7 +197,7 @@ def main():
 
     n_freqs = int(2 * args.duration * args.sampling_frequency) // 2 + 1
     print("n_freqs:", n_freqs)
-    f_nl = np.zeros((21, args.n_samples, n_freqs), dtype=np.complex128)
+    h_lm = np.zeros((21, args.n_samples, n_freqs), dtype=np.complex128)
     h_plus = np.zeros((args.n_samples, n_freqs), dtype=np.complex128)
     h_cross = np.zeros((args.n_samples, n_freqs), dtype=np.complex128)
 
@@ -205,14 +205,14 @@ def main():
         with Pool(args.n_processes, initializer=_init_worker, initargs=(args,)) as pool:
             results = pool.imap(_generate_modes, parameter_list, chunksize=10)
             for i, modes in enumerate(results):
-                store_modes(modes, f_nl, i)
+                store_modes(modes, h_lm, i)
                 if (i + 1) % 100 == 0 or i + 1 == args.n_samples:
                     print(f"Generated {i + 1}/{args.n_samples} waveforms")
     else:
         _init_worker(args)
         for i, parameters in enumerate(parameter_list):
             modes, polarizations = _generate_modes(parameters)
-            store_modes(modes, f_nl, i)
+            store_modes(modes, h_lm, i)
             h_plus[i] = polarizations.hp
             h_cross[i] = polarizations.hc
             if (i + 1) % 100 == 0 or i + 1 == args.n_samples:
@@ -227,27 +227,27 @@ def main():
         h_plus=h_plus,
         h_cross=h_cross,
         modes=modes,
-        f_2minus2=f_nl[0],
-        f_2minus1=f_nl[1],
-        f_20=f_nl[2],
-        f_21=f_nl[3],
-        f_22=f_nl[4],
-        f_3minus3=f_nl[5],
-        f_3minus2=f_nl[6],
-        f_3minus1=f_nl[7],
-        f_30=f_nl[8],
-        f_31=f_nl[9],
-        f_32=f_nl[10],
-        f_33=f_nl[11],
-        f_4minus4=f_nl[12],
-        f_4minus3=f_nl[13],
-        f_4minus2=f_nl[14],
-        f_4minus1=f_nl[15],
-        f_40=f_nl[16],
-        f_41=f_nl[17],
-        f_42=f_nl[18],
-        f_43=f_nl[19],
-        f_44=f_nl[20],
+        h_2minus2=h_lm[0],
+        h_2minus1=h_lm[1],
+        h_20=h_lm[2],
+        h_21=h_lm[3],
+        h_22=h_lm[4],
+        h_3minus3=h_lm[5],
+        h_3minus2=h_lm[6],
+        h_3minus1=h_lm[7],
+        h_30=h_lm[8],
+        h_31=h_lm[9],
+        h_32=h_lm[10],
+        h_33=h_lm[11],
+        h_4minus4=h_lm[12],
+        h_4minus3=h_lm[13],
+        h_4minus2=h_lm[14],
+        h_4minus1=h_lm[15],
+        h_40=h_lm[16],
+        h_41=h_lm[17],
+        h_42=h_lm[18],
+        h_43=h_lm[19],
+        h_44=h_lm[20],
         f_min=args.f_min,
         f_ref=args.f_ref,
         duration=args.duration,
@@ -257,7 +257,7 @@ def main():
     )
     print(f"Saved dataset to {args.outfile}")
     print(f"  theta:   {theta.shape}  (columns: {', '.join(parameter_names)})")
-    print(f"  f_nl:  {f_nl[0].shape} (complex, df = {1 / args.duration} Hz)")
+    print(f"  h_lm:  {h_lm[0].shape} (complex, df = {1 / args.duration} Hz)")
     print("  2 <= n <= 4, -n <= l <= n")
     print(f"  fixed:   {FIXED_PARAMETERS}")
 

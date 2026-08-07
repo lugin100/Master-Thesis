@@ -36,12 +36,12 @@ def _(np, plt):
         ax2.legend()
 
     _fig, _axes = plt.subplots(1, 2, figsize=(10, 5))
-    _fig.suptitle("n=2, Varying l")
-    plot_amplitue_and_phase(freqs, ds["f_2minus2"][p], axes=_axes, label="[2,-2]")
-    plot_amplitue_and_phase(freqs, ds["f_2minus1"][p], axes=_axes, label="[2,-1]")
-    plot_amplitue_and_phase(freqs, ds["f_20"][p], axes=_axes, label="[2,0]")
-    plot_amplitue_and_phase(freqs, ds["f_21"][p], axes=_axes, label="[2,1]")
-    plot_amplitue_and_phase(freqs, ds["f_22"][p], axes=_axes, label="[2,2]")
+    _fig.suptitle("l=2, varying m")
+    plot_amplitue_and_phase(freqs, ds["h_2minus2"][p], axes=_axes, label="[2,-2]")
+    plot_amplitue_and_phase(freqs, ds["h_2minus1"][p], axes=_axes, label="[2,-1]")
+    plot_amplitue_and_phase(freqs, ds["h_20"][p], axes=_axes, label="[2,0]")
+    plot_amplitue_and_phase(freqs, ds["h_21"][p], axes=_axes, label="[2,1]")
+    plot_amplitue_and_phase(freqs, ds["h_22"][p], axes=_axes, label="[2,2]")
     _fig.gca()
     return ds, freqs, p, plot_amplitue_and_phase
 
@@ -49,14 +49,14 @@ def _(np, plt):
 @app.cell
 def _(ds, freqs, p, plot_amplitue_and_phase, plt):
     _fig, _axes = plt.subplots(1, 2, figsize=(10, 5))
-    _fig.suptitle("n=3, varying l")
-    plot_amplitue_and_phase(freqs, ds["f_3minus3"][p], axes=_axes, label="[3,-3]")
-    plot_amplitue_and_phase(freqs, ds["f_3minus2"][p], axes=_axes, label="[3,-2]")
-    plot_amplitue_and_phase(freqs, ds["f_3minus1"][p], axes=_axes, label="[3,-1]")
-    plot_amplitue_and_phase(freqs, ds["f_30"][p], axes=_axes, label="[3,0]")
-    plot_amplitue_and_phase(freqs, ds["f_31"][p], axes=_axes, label="[3,1]")
-    plot_amplitue_and_phase(freqs, ds["f_32"][p], axes=_axes, label="[3,2]")
-    plot_amplitue_and_phase(freqs, ds["f_33"][p], axes=_axes, label="[3,3]")
+    _fig.suptitle("l=3, varying m")
+    plot_amplitue_and_phase(freqs, ds["h_3minus3"][p], axes=_axes, label="[3,-3]")
+    plot_amplitue_and_phase(freqs, ds["h_3minus2"][p], axes=_axes, label="[3,-2]")
+    plot_amplitue_and_phase(freqs, ds["h_3minus1"][p], axes=_axes, label="[3,-1]")
+    plot_amplitue_and_phase(freqs, ds["h_30"][p], axes=_axes, label="[3,0]")
+    plot_amplitue_and_phase(freqs, ds["h_31"][p], axes=_axes, label="[3,1]")
+    plot_amplitue_and_phase(freqs, ds["h_32"][p], axes=_axes, label="[3,2]")
+    plot_amplitue_and_phase(freqs, ds["h_33"][p], axes=_axes, label="[3,3]")
     _fig.gca()
     return
 
@@ -66,7 +66,7 @@ def _(ds, freqs, plot_amplitue_and_phase, plt):
     _fig, _axes = plt.subplots(1, 2, figsize=(10, 5))
 
     for ps in range(10):
-        plot_amplitue_and_phase(freqs, ds["f_2minus2"][ps], axes=_axes, label=f"p={ps}")
+        plot_amplitue_and_phase(freqs, ds["h_2minus2"][ps], axes=_axes, label=f"p={ps}")
     _fig.suptitle("Mode [2,-2]")
     _fig.gca()
     return
@@ -77,27 +77,27 @@ def _(FrequencySeries, GravitationalWaveModes, ds, np, plt, u):
     # Reconstruct frequency series from modes
     _p = 0
     mode_dict = {
-        tuple([2, -2]): FrequencySeries(ds["f_2minus2"][_p], f0=-1024, df=0.25),
-        tuple([2, -1]): FrequencySeries(ds["f_2minus1"][_p], f0=-1024, df=0.25),
-        tuple([2, 0]): FrequencySeries(ds["f_20"][_p], f0=-1024, df=0.25),
-        tuple([2, 1]): FrequencySeries(ds["f_21"][_p], f0=-1024, df=0.25),
-        tuple([2, 2]): FrequencySeries(ds["f_22"][_p], f0=-1024, df=0.25),
-        tuple([3, -3]): FrequencySeries(ds["f_3minus3"][_p], f0=-1024, df=0.25),
-        tuple([3, -2]): FrequencySeries(ds["f_3minus2"][_p], f0=-1024, df=0.25),
-        tuple([3, -1]): FrequencySeries(ds["f_3minus1"][_p], f0=-1024, df=0.25),
-        tuple([3, 0]): FrequencySeries(ds["f_30"][_p], f0=-1024, df=0.25),
-        tuple([3, 1]): FrequencySeries(ds["f_31"][_p], f0=-1024, df=0.25),
-        tuple([3, 2]): FrequencySeries(ds["f_32"][_p], f0=-1024, df=0.25),
-        tuple([3, 3]): FrequencySeries(ds["f_33"][_p], f0=-1024, df=0.25),
-        tuple([4, -4]): FrequencySeries(ds["f_4minus4"][_p], f0=-1024, df=0.25),
-        tuple([4, -3]): FrequencySeries(ds["f_4minus3"][_p], f0=-1024, df=0.25),
-        tuple([4, -2]): FrequencySeries(ds["f_4minus2"][_p], f0=-1024, df=0.25),
-        tuple([4, -1]): FrequencySeries(ds["f_4minus1"][_p], f0=-1024, df=0.25),
-        tuple([4, 0]): FrequencySeries(ds["f_40"][_p], f0=-1024, df=0.25),
-        tuple([4, 1]): FrequencySeries(ds["f_41"][_p], f0=-1024, df=0.25),
-        tuple([4, 2]): FrequencySeries(ds["f_42"][_p], f0=-1024, df=0.25),
-        tuple([4, 3]): FrequencySeries(ds["f_43"][_p], f0=-1024, df=0.25),
-        tuple([4, 4]): FrequencySeries(ds["f_44"][_p], f0=-1024, df=0.25),
+        tuple([2, -2]): FrequencySeries(ds["h_2minus2"][_p], f0=-1024, df=0.25),
+        tuple([2, -1]): FrequencySeries(ds["h_2minus1"][_p], f0=-1024, df=0.25),
+        tuple([2, 0]): FrequencySeries(ds["h_20"][_p], f0=-1024, df=0.25),
+        tuple([2, 1]): FrequencySeries(ds["h_21"][_p], f0=-1024, df=0.25),
+        tuple([2, 2]): FrequencySeries(ds["h_22"][_p], f0=-1024, df=0.25),
+        tuple([3, -3]): FrequencySeries(ds["h_3minus3"][_p], f0=-1024, df=0.25),
+        tuple([3, -2]): FrequencySeries(ds["h_3minus2"][_p], f0=-1024, df=0.25),
+        tuple([3, -1]): FrequencySeries(ds["h_3minus1"][_p], f0=-1024, df=0.25),
+        tuple([3, 0]): FrequencySeries(ds["h_30"][_p], f0=-1024, df=0.25),
+        tuple([3, 1]): FrequencySeries(ds["h_31"][_p], f0=-1024, df=0.25),
+        tuple([3, 2]): FrequencySeries(ds["h_32"][_p], f0=-1024, df=0.25),
+        tuple([3, 3]): FrequencySeries(ds["h_33"][_p], f0=-1024, df=0.25),
+        tuple([4, -4]): FrequencySeries(ds["h_4minus4"][_p], f0=-1024, df=0.25),
+        tuple([4, -3]): FrequencySeries(ds["h_4minus3"][_p], f0=-1024, df=0.25),
+        tuple([4, -2]): FrequencySeries(ds["h_4minus2"][_p], f0=-1024, df=0.25),
+        tuple([4, -1]): FrequencySeries(ds["h_4minus1"][_p], f0=-1024, df=0.25),
+        tuple([4, 0]): FrequencySeries(ds["h_40"][_p], f0=-1024, df=0.25),
+        tuple([4, 1]): FrequencySeries(ds["h_41"][_p], f0=-1024, df=0.25),
+        tuple([4, 2]): FrequencySeries(ds["h_42"][_p], f0=-1024, df=0.25),
+        tuple([4, 3]): FrequencySeries(ds["h_43"][_p], f0=-1024, df=0.25),
+        tuple([4, 4]): FrequencySeries(ds["h_44"][_p], f0=-1024, df=0.25),
     }
     gwm = GravitationalWaveModes(mode_dict)
     polarizations = gwm(np.pi / 3.0 * u.rad, np.pi / 2 * u.rad - 1.3 * u.rad)
