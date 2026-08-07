@@ -95,8 +95,8 @@ def convert_params(params):
     params["spin2y"] = spin2y * u.dimensionless_unscaled
     params["spin1z"] = spin1z * u.dimensionless_unscaled
     params["spin2z"] = spin2z * u.dimensionless_unscaled
-    del params["theta_jn"]
-    del params["phi_jl"]
+    # del params["theta_jn"]
+    # del params["phi_jl"]
     del params["tilt_1"]
     del params["tilt_2"]
     del params["phi_12"]
@@ -119,9 +119,14 @@ def convert_params(params):
 
 
 def _generate_modes(params):
+    theta_jn = params["theta_jn"] * u.rad
+    phi_jl = params["phi_jl"] * u.rad
     params = convert_params(params)
+    del params["theta_jn"]
+    del params["phi_jl"]
     modes = wfm.GenerateFDModes(params, _worker_generator)
-    return modes
+    polarizations = modes(theta_jn, phi_jl)
+    return modes, polarizations
 
 
 def parse_args():
@@ -193,6 +198,9 @@ def main():
     n_freqs = int(2 * args.duration * args.sampling_frequency) // 2 + 1
     print("n_freqs:", n_freqs)
     f_nl = np.zeros((21, args.n_samples, n_freqs), dtype=np.complex128)
+    h_plus = np.zeros((args.n_samples, n_freqs), dtype=np.complex128)
+    h_cross = np.zeros((args.n_samples, n_freqs), dtype=np.complex128)
+
     if args.n_processes > 1:
         with Pool(args.n_processes, initializer=_init_worker, initargs=(args,)) as pool:
             results = pool.imap(_generate_modes, parameter_list, chunksize=10)
@@ -203,8 +211,10 @@ def main():
     else:
         _init_worker(args)
         for i, parameters in enumerate(parameter_list):
-            modes = _generate_modes(parameters)
+            modes, polarizations = _generate_modes(parameters)
             store_modes(modes, f_nl, i)
+            h_plus[i] = polarizations.hp
+            h_cross[i] = polarizations.hc
             if (i + 1) % 100 == 0 or i + 1 == args.n_samples:
                 print(f"Generated {i + 1}/{args.n_samples} modes")
 
@@ -214,6 +224,9 @@ def main():
         theta=theta,
         parameter_names=np.array(parameter_names),
         frequencies=frequencies,
+        h_plus=h_plus,
+        h_cross=h_cross,
+        modes=modes,
         f_2minus2=f_nl[0],
         f_2minus1=f_nl[1],
         f_20=f_nl[2],
