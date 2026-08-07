@@ -8,8 +8,11 @@ app = marimo.App(width="full")
 def _():
     import numpy as np
     from matplotlib import pyplot as plt
+    from gwpy.frequencyseries import FrequencySeries
+    from lalsimulation.gwsignal.core.gw import GravitationalWaveModes
+    from astropy import units as u
 
-    return np, plt
+    return FrequencySeries, GravitationalWaveModes, np, plt, u
 
 
 @app.cell
@@ -65,6 +68,37 @@ def _(ds, freqs, plot_amplitue_and_phase, plt):
         plot_amplitue_and_phase(freqs, ds["f_2minus2"][ps], axes=_axes, label=f"p={ps}")
     _fig.suptitle("Mode [2,-2]")
     _fig.gca()
+    return
+
+
+@app.cell
+def _(freqs):
+    freqs
+    return
+
+
+@app.cell
+def _(FrequencySeries, GravitationalWaveModes, ds, np, plt, u):
+    # Reconstruct series from modes
+    _p = 0
+    mode_dict = {
+        tuple([2, -2]): FrequencySeries(ds["f_2minus2"][_p], f0=-1024, df=0.25),
+        tuple([2, -1]): FrequencySeries(ds["f_2minus1"][_p], f0=-1024, df=0.25),
+        tuple([2, 0]): FrequencySeries(ds["f_20"][_p], f0=-1024, df=0.25),
+        tuple([2, 1]): FrequencySeries(ds["f_21"][_p], f0=-1024, df=0.25),
+        tuple([2, 2]): FrequencySeries(ds["f_22"][_p], f0=-1024, df=0.25),
+    }
+    gwm = GravitationalWaveModes(mode_dict)
+    polarizations = gwm(np.pi / 3.0 * u.rad, np.pi / 2 * u.rad - 1.3 * u.rad)
+    polarizations.hp
+
+    plt.plot(polarizations.hp)
+    return
+
+
+@app.cell
+def _(FrequencySeries, ds):
+    FrequencySeries(ds["f_2minus2"][0], f0=-1024, df=0.25)
     return
 
 
