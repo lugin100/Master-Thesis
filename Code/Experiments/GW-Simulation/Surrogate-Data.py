@@ -17,7 +17,12 @@ def _():
     import lalsimulation as LS
     import lal
 
-    return LS, lal, np, plt
+    import jax
+
+    import gpjax as gpx
+
+    jax.config.update("jax_enable_x64", True)
+    return LS, gpx, jax, lal, np, plt
 
 
 @app.cell
@@ -157,19 +162,62 @@ def _(np, phases, plt, qs, times):
 
 
 @app.cell
-def _(amplitudes, plt, times):
+def _(amplitudes, gpx, plt, times):
     p = 50
     y_amplitude = amplitudes[:, p]
     y_amplitude_train = y_amplitude[::100]
     t_train = times[::100]
+
+    D = gpx.Dataset(t_train[:, None], y_amplitude_train[:, None])
     plt.plot(t_train, y_amplitude_train, ".")
     plt.gca()
-    return
+    return D, y_amplitude
 
 
 @app.cell
-def _(amplitudes):
-    amplitudes.shape
+def _(D, gpx):
+    kernel = gpx.kernels.Polynomial()  # 1-dimensional input
+    meanf = gpx.mean_functions.Constant(-42.0)
+    prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
+
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n)
+    posterior = prior * likelihood
+    print(-gpx.objectives.conjugate_mll(posterior, D))
+
+    opt_posterior, history = gpx.fit_scipy(
+        model=posterior,
+        objective=lambda p, d: -gpx.objectives.conjugate_mll(p, d),
+        train_data=D,
+    )
+
+    print(-gpx.objectives.conjugate_mll(opt_posterior, D))
+    return (opt_posterior,)
+
+
+@app.cell
+def _(jax, opt_posterior, plt, times, y_amplitude):
+    X_test = times[:, None]
+    post_dist = opt_posterior.prior.predict(X_test, return_covariance_type="dense")
+
+    prior_mean = post_dist.mean
+    prior_std = post_dist.variance
+    key = jax.random.key(238719)
+    samples = post_dist.sample(key=key, sample_shape=(20,))
+
+    fig, ax = plt.subplots()
+    ax.plot(X_test, samples.T, alpha=0.5)
+    ax.plot(X_test, prior_mean, label="Prior mean")
+    ax.plot(X_test, y_amplitude, label="True value")
+    ax.fill_between(
+        X_test.flatten(),
+        prior_mean - prior_std,
+        prior_mean + prior_std,
+        alpha=0.3,
+        # color=cols[1],
+        label="Prior variance",
+    )
+    ax.legend(loc="best")
+    fig.gca()
     return
 
 
