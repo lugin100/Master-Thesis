@@ -1,6 +1,7 @@
 Organization
 Implementation/.venv
 __pycache__
+__marimo__
 .ipynb_checkpoints
 Code/Experiments/Examples/Data
 Code/Experiments/GW-Simulation/Datasets
