@@ -16,6 +16,7 @@ from multiprocessing import Pool
 
 import numpy as np
 import bilby
+from bilby.core.utils import random
 from bilby.core.prior import Sine, Uniform
 from bilby.gw.prior import UniformInComponentsChirpMass, UniformInComponentsMassRatio
 from lalsimulation.gwsignal import gwsignal_get_waveform_generator
@@ -70,8 +71,6 @@ def convert_params(params):
     mass_1, mass_2 = bilby.gw.conversion.chirp_mass_and_mass_ratio_to_component_masses(
         chirp_mass=params["chirp_mass"], mass_ratio=params["mass_ratio"]
     )
-    params["mass_1"] = mass_1
-    params["mass_2"] = mass_2
     del params["mass_ratio"]
     del params["chirp_mass"]
     iota, spin1x, spin2x, spin1y, spin2y, spin1z, spin2z = (
@@ -83,12 +82,14 @@ def convert_params(params):
             params["phi_12"],
             params["a_1"],
             params["a_2"],
-            params["mass_1"],
-            params["mass_2"],
+            mass_1,
+            mass_2,
             params["f22_ref"],
             params["phase"],
         )
     )
+    params["mass1"] = mass_1 * u.solMass
+    params["mass2"] = mass_2 * u.solMass
     params["spin1x"] = spin1x * u.dimensionless_unscaled
     params["spin2x"] = spin2x * u.dimensionless_unscaled
     params["spin1y"] = spin1y * u.dimensionless_unscaled
@@ -102,8 +103,6 @@ def convert_params(params):
     del params["phi_12"]
     del params["a_1"]
     del params["a_2"]
-    del params["mass_1"]
-    del params["mass_2"]
     del params["phase"]
     # Distance
     params["distance"] = params["luminosity_distance"] * u.Mpc
@@ -114,18 +113,28 @@ def convert_params(params):
     params["f_max"] = params["f_max"] * u.Hz
     params["deltaF"] = params["deltaF"] * u.Hz
 
+    # Sky position
+    params["inclination"] = params["theta_jn"] * u.rad
+    params["phi_ref"] = 1.3 * u.rad
+    params["longAscNodes"] = np.pi / 2 * u.rad - params["phi_jl"] * u.rad
+    del params["theta_jn"]
+    del params["phi_jl"]
+
+    params["eccentricity"] = 0.0 * u.dimensionless_unscaled
+    params["meanPerAno"] = 0.0 * u.rad
+    params["condition"] = 0
     del params["geocent_time"]
     return params
 
 
 def _generate_modes(params):
-    theta_jn = params["theta_jn"] * u.rad
-    phi_jl = params["phi_jl"] * u.rad
     params = convert_params(params)
-    del params["theta_jn"]
-    del params["phi_jl"]
     modes = wfm.GenerateFDModes(params, _worker_generator)
-    polarizations = modes(theta_jn, phi_jl)
+
+    pols = modes(params["inclination"], params["longAscNodes"])
+
+    polarizations = wfm.GenerateFDWaveform(params, _worker_generator)
+    print(np.mean(np.abs(pols.hp[4096:] - polarizations.hp)))
     return modes, polarizations
 
 
@@ -178,7 +187,7 @@ def store_modes(modes, container, i):
 
 def main():
     args = parse_args()
-    np.random.seed(args.seed)
+    random.seed(args.seed)
 
     prior = build_prior()
     samples = prior.sample(args.n_samples)
@@ -195,17 +204,22 @@ def main():
         for row in theta
     ]
 
-    n_freqs = int(2 * args.duration * args.sampling_frequency) // 2 + 1
-    print("n_freqs:", n_freqs)
-    h_lm = np.zeros((21, args.n_samples, n_freqs), dtype=np.complex128)
-    h_plus = np.zeros((args.n_samples, n_freqs), dtype=np.complex128)
-    h_cross = np.zeros((args.n_samples, n_freqs), dtype=np.complex128)
+    n_freqs_modes = int(2 * args.duration * args.sampling_frequency) // 2 + 1
+    n_freqs_pols = int(args.duration * args.sampling_frequency) // 2 + 1
+
+    print("n_freqs_modes:", n_freqs_modes)
+    print("n_freqs_pols:", n_freqs_pols)
+    h_lm = np.zeros((21, args.n_samples, n_freqs_modes), dtype=np.complex128)
+    h_plus = np.zeros((args.n_samples, n_freqs_pols), dtype=np.complex128)
+    h_cross = np.zeros((args.n_samples, n_freqs_pols), dtype=np.complex128)
 
     if args.n_processes > 1:
         with Pool(args.n_processes, initializer=_init_worker, initargs=(args,)) as pool:
             results = pool.imap(_generate_modes, parameter_list, chunksize=10)
-            for i, modes in enumerate(results):
+            for i, (modes, polarizations) in enumerate(results):
                 store_modes(modes, h_lm, i)
+                h_plus[i] = polarizations.hp
+                h_cross[i] = polarizations.hc
                 if (i + 1) % 100 == 0 or i + 1 == args.n_samples:
                     print(f"Generated {i + 1}/{args.n_samples} waveforms")
     else:
@@ -258,7 +272,7 @@ def main():
     print(f"Saved dataset to {args.outfile}")
     print(f"  theta:   {theta.shape}  (columns: {', '.join(parameter_names)})")
     print(f"  h_lm:  {h_lm[0].shape} (complex, df = {1 / args.duration} Hz)")
-    print("  2 <= n <= 4, -n <= l <= n")
+    print("  2 <= l <= 4, -l <= m <= l")
     print(f"  fixed:   {FIXED_PARAMETERS}")
 
 
