@@ -16,6 +16,7 @@ from multiprocessing import Pool
 
 import numpy as np
 import bilby
+from bilby.core.utils import random
 from bilby.core.prior import Sine, Uniform
 from bilby.gw.prior import UniformInComponentsChirpMass, UniformInComponentsMassRatio
 
@@ -101,8 +102,7 @@ def parse_args():
 
 def main():
     args = parse_args()
-    np.random.seed(args.seed)
-
+    random.seed(args.seed)
     prior = build_prior()
     samples = prior.sample(args.n_samples)
     parameter_names = sorted(samples.keys())
