@@ -6,6 +6,9 @@ import jax.numpy as jnp
 import tueplots
 from tueplots import bundles
 
+import matplotlib.style
+
+matplotlib.style.use("default")
 plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
