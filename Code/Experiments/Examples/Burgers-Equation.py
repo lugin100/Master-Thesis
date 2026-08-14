@@ -32,8 +32,8 @@ def _():
         difficulty_and_error,
     )
     from pathlib import Path
-    from Model import load_model
-    from Training import load_dataset
+    from utils.Model import load_model
+    from utils.Training import load_dataset
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Data/Burgers-Equation"  # for file storage
@@ -154,8 +154,7 @@ def _(
     prefix,
 ):
     # Train data
-    _name = "P=5000"
-    train_data_path = Path(f"{prefix}/Train-Data/{_name}.npz")
+    train_data_path = Path(f"{prefix}/Training-Data.npz")
     n_P_train = 5000
 
     def generate_training_data(seed, n_P_train, path):
@@ -170,10 +169,8 @@ def _(
 
         trajectories_train = jax.vmap(jax.vmap(downsample))(trajectories).squeeze(
             -2
-        )  # Subsample space with ex.map_between_resoultions
-        jnp.savez(
-            train_data_path, P=P_train, X=X_train, y=trajectories_train
-        )  # Enables flexible selection of n_S_train
+        )  # Subsample space with ex.map_between_resolutions
+        jnp.savez(train_data_path, P=P_train, X=X_train, y=trajectories_train)
 
     if not train_data_path.exists():
         _seed = 13278923
@@ -196,9 +193,8 @@ def _(
     prefix,
 ):
     # Test data
-    _name = "P=100"
     n_P_test = 100
-    test_data_path = Path(f"{prefix}/Test-Data/{_name}.npz")
+    test_data_path = Path(f"{prefix}/Test-Data.npz")
 
     def generate_test_data(seed, n_P_test, path):
         ic_test_key = jax.random.PRNGKey(_seed)
@@ -235,8 +231,6 @@ def _(
     plot_initial_conditions(S_test, trajectories_test[:20, 0, :], "Test set")
     plot_initial_conditions(S_train, trajectories_train[:20, 0, :], "Train set")
 
-    # plot_trajectory_animation(S, trajectories_test[0])
-    # plot_trajectory_animation(S_train, trajectories_train[0])
     return
 
 
