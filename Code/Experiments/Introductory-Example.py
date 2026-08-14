@@ -16,10 +16,11 @@ def _(mo):
     mo.md(r"""
     # Simple example of learning the 1-dimensional wave equation
 
-    Designed to showcase the workflow. \
+    Designed to showcase the workflow.
     Contains everything from data generation, defining and training the model,
-    conditioning on data & functionals, running inference and evaluation. Only the plotting code for the animations is hidden away. \
-    Uses <11GB of VRAM.
+    conditioning on data & functionals, running inference and evaluation. Only the plotting code for the animations is hidden away.
+    Uses <11GB of VRAM if on GPU, but is also feasible on CPU.
+    Does not use deep kernel learning.
     """)
     return
 
@@ -113,7 +114,7 @@ def _(P_test, S_max, S_test, dT, ex, jax, jnp, n_S_test, n_T_test):
             stepper = ex.stepper.Wave(1, S_max, n_S_test, dT, speed_of_sound=v)
             return ex.rollout(stepper, n_T_test - 1, include_init=True)(u_0)
 
-        # vmap over configuration space
+        # vmap over configurations
         solutions = jax.vmap(compute_single_trajectory)(P_test)
         return solutions[:, :, 0, :]  # Extract displacement dimension
 
@@ -121,25 +122,24 @@ def _(P_test, S_max, S_test, dT, ex, jax, jnp, n_S_test, n_T_test):
 
 
 @app.cell
-def _(S_test, compute_numerical_ground_truth, plot_trajectory_animation):
+def _(S_test, compute_numerical_ground_truth, mo, plot_trajectory_animation):
     solution_test = compute_numerical_ground_truth()
-
     plot_trajectory_animation(S_test, solution_test[0])
+    mo.video("Experiments/Animation-Buffer/animation.mp4")
     return (solution_test,)
 
 
 @app.cell
-def _(P_test, S_test, T_test, gpx, jnp, solution_test):
+def _(P_test, S_test, T_test, gpx, solution_test):
     # Training data is sparse subset of test data
     P_train = P_test[::2]
     T_train = T_test[::5]
     S_train = S_test[::10]
     solution_train = solution_test[::2, ::5, ::10]
     X_train = gpx.cartesian_concatenation(T_train, S_train)
-    _y_train = solution_train.ravel()[:, None]
-    _y_train = jnp.column_stack([_y_train, 2 * _y_train])
-    print(_y_train.shape)
-    D = gpx.SeparableDataset(A=P_train, B=X_train, y=_y_train)
+    y_train = solution_train.ravel()[:, None]
+    print(y_train.shape)
+    D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
     return D, P_train, S_train, T_train, solution_train
 
 
@@ -156,22 +156,16 @@ def _(mo):
 
 
 @app.cell
-def _(D, Matern32, gpx, jax, separable_gps, zero_mean):
+def _(D, Matern32, gpx, separable_gps, zero_mean):
     kernel_X = Matern32(active_dims=[0, 1])
-    coreg = gpx.parameters.CoregionalizationMatrix(
-        num_outputs=2, rank=1, key=jax.random.key(2389)
-    )
 
     meanf_X = zero_mean()
     prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
     kernel_P = Matern32(active_dims=[0])
-    kernel_P = gpx.kernels.ICMKernel(kernel_P, coreg)
     meanf_P = zero_mean()
     prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
-    likelihood = gpx.likelihoods.MultiOutputGaussian(
-        num_datapoints=D.n, num_outputs=2, obs_stddev=0.001
-    )
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
 
     return likelihood, prior
 
@@ -301,13 +295,14 @@ def _(
     P_train,
     S_test,
     S_train,
+    mo,
     plot_trajectory_animation,
     predictive_mean,
     predictive_std,
     solution_test,
     solution_train,
 ):
-    index_P_test = 1
+    index_P_test = 0
     _y_train = solution_train[P_train.squeeze() == P_test[index_P_test]].ravel()
     if len(_y_train) == 0:
         _y_train = None
@@ -319,6 +314,7 @@ def _(
         predictive_mean[index_P_test],
         predictive_std[index_P_test],
     )
+    mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 

@@ -66,8 +66,9 @@ def plot_trajectory_animation(
 
     frames = truth.shape[0]
     animation = FuncAnimation(fig, update, frames=frames, interval=200, blit=True)
-    plt.close()
-    return HTML(animation.to_jshtml())
+    animation.save(
+        filename="Experiments/Animation-Buffer/animation.mp4", writer="ffmpeg"
+    )
 
 
 def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
