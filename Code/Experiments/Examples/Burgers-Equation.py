@@ -36,7 +36,7 @@ def _():
     from utils.Training import load_dataset
 
     jax.config.update("jax_enable_x64", True)  # Double precision
-    prefix = "Data/Burgers-Equation"  # for file storage
+    prefix = "Experiments/Examples/Data/Burgers-Equation"  # for file storage
     return (
         CRPS,
         Path,
@@ -246,7 +246,7 @@ def _(
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
 
-    D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond)
+    D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
     trajectories_train = trajectories_train.reshape(n_P_train, -1, n_S_train)
     trajectories_test = trajectories_test.reshape(n_P_test, n_T_test, n_S_test)
     return (
@@ -398,7 +398,7 @@ def _(
     opt_posterior,
     prefix,
 ):
-    _name = "n_P_train=5000-integral-and-bc"
+    _name = "n_P_train=5000_n_P_cond=1000-integral-and-bc"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -406,7 +406,7 @@ def _(
     else:
         print(f"Running inference for model {_name}")
         mean1, std1 = inference(
-            opt_posterior, P_test, X_test, batch_size_P=1, batch_size_X=20000
+            opt_posterior, P_test, X_test, batch_size_P=2, batch_size_X=5600
         )
         mean1 = mean1.reshape(n_P_test, n_T_test, n_S_test)
         std1 = std1.reshape(n_P_test, n_T_test, n_S_test)
@@ -417,14 +417,14 @@ def _(
 @app.cell
 def _(Path, jnp, mean1, prefix, std1):
     # Load inference results to compare against
-    _name = "n_P_train=5000-no-functionals"
+    _name = "n_P_train=5000_n_P_cond=1000-o-functional"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
         mean2, std2 = (_results["mean"], _results["std"])
     means = [mean1, mean2]
     stds = [std1, std2]
-    labels = ["Integral and BC Functionals", "Baseline"]
+    labels = ["Baseline", "Integral and BC Functionals"]
     return labels, mean2, means, stds
 
 
@@ -437,7 +437,7 @@ def _(mo):
 
 
 @app.cell
-def _(S_test, mean1, plot_trajectory_animation, std1, trajectories_test):
+def _(S_test, mean1, mo, plot_trajectory_animation, std1, trajectories_test):
     index_P_test = 3
     plot_trajectory_animation(
         S_test,
@@ -445,12 +445,7 @@ def _(S_test, mean1, plot_trajectory_animation, std1, trajectories_test):
         pred=mean1[index_P_test],
         std=std1[index_P_test],
     )
-    # plot_trajectory_animation(
-    #    S_test,
-    #    trajectories_test[index_P_test],
-    #    pred=mean2[index_P_test],
-    #    std=std2[index_P_test],
-    # )
+    mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 
