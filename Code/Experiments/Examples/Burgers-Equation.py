@@ -190,6 +190,17 @@ def _(Path, generate_training_data, prefix):
 
 
 @app.cell
+def _(Path, generate_training_data, prefix):
+    # Conditioning data
+    cond_data_path = Path(f"{prefix}/Conditioning-Data.npz")
+    n_P_cond = 1024
+
+    if not cond_data_path.exists():
+        generate_training_data(89824903, n_P_cond, cond_data_path)
+    return (cond_data_path,)
+
+
+@app.cell
 def _(
     Path,
     S_test,
@@ -220,6 +231,7 @@ def _(
 
 @app.cell
 def _(
+    cond_data_path,
     gpx,
     load_dataset,
     n_P_test,
@@ -232,8 +244,9 @@ def _(
 ):
     P_train, X_train, trajectories_train = load_dataset(train_data_path)
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
+    P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
 
-    D = gpx.SeparableDataset(P_train, X_train, trajectories_train)
+    D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond)
     trajectories_train = trajectories_train.reshape(n_P_train, -1, n_S_train)
     trajectories_test = trajectories_test.reshape(n_P_test, n_T_test, n_S_test)
     return (
@@ -281,7 +294,7 @@ def _(mo):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    run_name = "P_5000-baseline"
+    run_name = "Test"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
