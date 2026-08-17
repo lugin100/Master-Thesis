@@ -21,7 +21,7 @@ config = {
     "batch_size": 64,
     "val_every": 10,
     "early_stopping_patience": 15,
-    "val_batch_size": 128,
+    "val_batch_size": 64,
 }
 
 train_data_path = f"{config['data_path']}/{config['train_data_path']}"
