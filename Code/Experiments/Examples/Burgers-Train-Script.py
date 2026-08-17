@@ -1,0 +1,33 @@
+from utils.Training import train, load_dataset
+import gpjax as gpx
+
+config = {
+    "run_name": "Test",
+    "data_path": "Experiments/Examples/Data/Burgers-Equation",
+    "problem": "Burgers-Equation",
+    "train_data_path": "Training-Data.npz",
+    "val_data_path": "Validation-Data.npz",
+    # Model specification
+    "layer_widths": [4, 32, 4],
+    "activation_function": "sigmoid",
+    "model_init_seed": 76893542,
+    # Training
+    "optimization_seed": 37128235,
+    "lr_peak": 0.6,
+    "lr_init": 0.01,
+    "lr_end": 0.3,
+    "warmup_steps": 40,
+    "total_steps": 400,
+    "batch_size": 64,
+    "val_every": 10,
+    "early_stopping_patience": 15,
+    "val_batch_size": 128,
+}
+
+train_data_path = f"{config['data_path']}/{config['train_data_path']}"
+D_train = gpx.SeparableDataset(*load_dataset(train_data_path))
+
+validation_data_path = f"{config['data_path']}/{config['val_data_path']}"
+D_val = gpx.SeparableDataset(*load_dataset(validation_data_path))
+
+train(config, D_train, D_val)
