@@ -206,6 +206,16 @@ def _(np, plt, times, training_data):
 
 
 @app.cell
+def _(amplitudes, np, plt, qs, times):
+    # Time integral over amplitudes
+    print(amplitudes.shape)
+    int = np.trapezoid(amplitudes, times, axis=0)
+    plt.plot(qs, int)
+    plt.gca()
+    return
+
+
+@app.cell
 def _(np, plt, times, training_data):
     phases = np.unwrap(np.angle(training_data), axis=0)
 
@@ -280,7 +290,7 @@ def _(T_eim, eim_indices, gpx, np, plt, qs, training_data):
 
 @app.cell
 def _(amplitudes, np, plt, qs):
-    # Peak eight versus parameter
+    # Peak height versus parameter
     heights = np.max(amplitudes, axis=0)
     plt.plot(qs, heights)
     return
@@ -336,9 +346,16 @@ def _(params, plt, qs):
 
 
 @app.cell
-def _(amplitudes, curves, np, plt):
-    plt.imshow(np.abs(amplitudes - curves), aspect="auto")
+def _(amplitudes, curves, np, plt, qs, times):
+    plt.imshow(
+        np.abs(amplitudes - curves),
+        aspect="auto",
+        extent=[qs[0], qs[-1], times[0], times[-1]],
+        origin="lower",
+    )
     plt.colorbar()
+    plt.xlabel("Mass ratio")
+    plt.ylabel("Time")
     plt.gca()
     return
 
