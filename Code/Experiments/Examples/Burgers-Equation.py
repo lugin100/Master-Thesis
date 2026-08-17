@@ -158,7 +158,7 @@ def _(
     n_P_train = 5000
 
     def generate_training_data(seed, n_P_train, path):
-        ic_train_key = jax.random.PRNGKey(_seed)
+        ic_train_key = jax.random.PRNGKey(seed)
         P_train, ics_train = generate_initial_conditions(ic_train_key, n_P_train)
         trajectories = compute_numerical_ground_truth(ics_train)
         X_train = gpx.cartesian_concatenation(T_train, S_train)
@@ -170,14 +170,23 @@ def _(
         trajectories_train = jax.vmap(jax.vmap(downsample))(trajectories).squeeze(
             -2
         )  # Subsample space with ex.map_between_resolutions
-        jnp.savez(train_data_path, P=P_train, X=X_train, y=trajectories_train)
+        trajectories_train = trajectories_train.ravel()
+        jnp.savez(path, P=P_train, X=X_train, y=trajectories_train)
 
     if not train_data_path.exists():
-        _seed = 13278923
-        generate_training_data(
-            _seed, n_P_train, train_data_path
-        )  # Save all arrays into a single compressed archive
-    return (train_data_path,)
+        generate_training_data(13278923, n_P_train, train_data_path)
+    return generate_training_data, n_P_train, train_data_path
+
+
+@app.cell
+def _(Path, generate_training_data, prefix):
+    # Validation data
+    val_data_path = Path(f"{prefix}/Validation-Data.npz")
+    n_P_val = 128
+
+    if not val_data_path.exists():
+        generate_training_data(89342892, n_P_val, val_data_path)
+    return
 
 
 @app.cell
@@ -210,12 +219,41 @@ def _(
 
 
 @app.cell
-def _(gpx, load_dataset, test_data_path, train_data_path):
+def _(
+    gpx,
+    load_dataset,
+    n_P_test,
+    n_P_train,
+    n_S_test,
+    n_S_train,
+    n_T_test,
+    test_data_path,
+    train_data_path,
+):
     P_train, X_train, trajectories_train = load_dataset(train_data_path)
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
 
-    D = gpx.SeparableDataset(P_train, X_train, trajectories_train.reshape(-1, 1))
-    return D, P_test, X_test, trajectories_test, trajectories_train
+    D = gpx.SeparableDataset(P_train, X_train, trajectories_train)
+    trajectories_train = trajectories_train.reshape(n_P_train, -1, n_S_train)
+    trajectories_test = trajectories_test.reshape(n_P_test, n_T_test, n_S_test)
+    return (
+        D,
+        P_test,
+        P_train,
+        X_test,
+        X_train,
+        trajectories_test,
+        trajectories_train,
+    )
+
+
+@app.cell
+def _(D, P_train, X_train, trajectories_train):
+    print(P_train.shape)
+    print(X_train.shape)
+    print(D.y.shape)
+    print(trajectories_train.shape)
+    return
 
 
 @app.cell
@@ -230,7 +268,6 @@ def _(
 
     plot_initial_conditions(S_test, trajectories_test[:20, 0, :], "Test set")
     plot_initial_conditions(S_train, trajectories_train[:20, 0, :], "Train set")
-
     return
 
 
