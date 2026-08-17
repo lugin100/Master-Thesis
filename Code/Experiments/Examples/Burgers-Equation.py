@@ -417,7 +417,7 @@ def _(
 @app.cell
 def _(Path, jnp, mean1, prefix, std1):
     # Load inference results to compare against
-    _name = "n_P_train=5000_n_P_cond=1000-o-functional"
+    _name = "n_P_train=5000_n_P_cond=1000-no-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
