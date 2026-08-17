@@ -29,9 +29,12 @@ gw = [
     "lalsuite>=7.26.15",
     "gwpy>=4.0.1",
     "forked-rompy>=0.0.3",
+    "pybragg",
+
 ]
 
 [tool.uv.sources]
 gpjax = { path = "GPJax", editable = true }
 lineax = { path = "lineax", editable = true }
 utils = { path = "utils", editable = true }
+pybragg = { git = "https://github.com/flome/pybragg.git" }

@@ -531,6 +531,7 @@ gw = [
     { name = "forked-rompy" },
     { name = "gwpy" },
     { name = "lalsuite" },
+    { name = "pybragg" },
 ]
 
 [package.metadata]
@@ -558,6 +559,7 @@ gw = [
     { name = "forked-rompy", specifier = ">=0.0.3" },
     { name = "gwpy", specifier = ">=4.0.1" },
     { name = "lalsuite", specifier = ">=7.26.15" },
+    { name = "pybragg", git = "https://github.com/flome/pybragg.git" },
 ]
 
 [[package]]
@@ -3198,6 +3200,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e9/e6/78ebbb10a8c8e4b61a59249394a4a594c1a7af95593dc933a349c8d00964/pyasn1_modules-0.4.2.tar.gz", hash = "sha256:677091de870a80aae844b1ca6134f54652fa2c8c5a52aa396440ac3106e941e6", size = 307892, upload-time = "2025-03-28T02:41:22.17Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/47/8d/d529b5d697919ba8c11ad626e835d4039be708a35b0d22de83a269a6682c/pyasn1_modules-0.4.2-py3-none-any.whl", hash = "sha256:29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a", size = 181259, upload-time = "2025-03-28T02:41:19.028Z" },
+]
+
+[[package]]
+name = "pybragg"
+version = "0.1"
+source = { git = "https://github.com/flome/pybragg.git#ee46e8077c3987019c68c7f07ce49c630d197aa0" }
+dependencies = [
+    { name = "numpy" },
+    { name = "scipy" },
 ]
 
 [[package]]
