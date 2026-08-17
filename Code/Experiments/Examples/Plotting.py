@@ -1,6 +1,5 @@
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-from IPython.display import HTML
 import numpy as np
 import jax.numpy as jnp
 import tueplots
@@ -148,8 +147,9 @@ def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
 
     frames = truth.shape[0]
     animation = FuncAnimation(fig, update, frames=frames, interval=200, blit=False)
-    plt.close()
-    return HTML(animation.to_jshtml())
+    animation.save(
+        filename="Experiments/Animation-Buffer/animation.mp4", writer="ffmpeg"
+    )
 
 
 def plot_initial_conditions(S, ics, title):
@@ -159,7 +159,7 @@ def plot_initial_conditions(S, ics, title):
     plt.grid()
     if title is not None:
         plt.title(title)
-    plt.show()
+    return plt.gca()
 
 
 def plot_training(loss):
@@ -167,7 +167,7 @@ def plot_training(loss):
     plt.ylabel("NLL")
     plt.xlabel("Iterations")
     plt.grid()
-    plt.show()
+    return plt.gca()
 
 
 def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
@@ -219,7 +219,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_s.legend()
 
     fig.tight_layout()
-    fig.show()
+    return fig.gca()
 
 
 def plot_difficulty_vs_error(difficulty, rmses, labels):
@@ -232,7 +232,7 @@ def plot_difficulty_vs_error(difficulty, rmses, labels):
     plt.ylim(0, None)
     plt.grid(True, alpha=0.3)
     plt.legend()
-    plt.show()
+    return plt.gca()
 
 
 def plot_calibration_curve(conf_levels, coverages, labels):
@@ -244,7 +244,7 @@ def plot_calibration_curve(conf_levels, coverages, labels):
     plt.ylabel("Empirical Coverage")
     plt.legend()
     plt.grid(True, alpha=0.3)
-    plt.show()
+    return plt.gca()
 
 
 def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
@@ -257,4 +257,4 @@ def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
     plt.xlabel(axis_labels[0])
     plt.ylabel(axis_labels[1])
     plt.legend(facecolor="gray")
-    plt.show()
+    return plt.gca()
