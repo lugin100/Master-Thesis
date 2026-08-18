@@ -8,7 +8,7 @@ config = {
     "train_data_path": "Training-Data.npz",
     "val_data_path": "Validation-Data.npz",
     # Model specification
-    "layer_widths": [4, 32, 4],
+    "layer_widths": [4, 32, 32, 4],
     "activation_function": "sigmoid",
     "model_init_seed": 76893542,
     # Training
