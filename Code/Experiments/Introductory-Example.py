@@ -137,8 +137,7 @@ def _(P_test, S_test, T_test, gpx, solution_test):
     S_train = S_test[::10]
     solution_train = solution_test[::2, ::5, ::10]
     X_train = gpx.cartesian_concatenation(T_train, S_train)
-    y_train = solution_train.ravel()[:, None]
-    print(y_train.shape)
+    y_train = solution_train.ravel()
     D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
     return D, P_train, S_train, T_train, solution_train
 
@@ -166,7 +165,6 @@ def _(D, Matern32, gpx, separable_gps, zero_mean):
     prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
     likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
-
     return likelihood, prior
 
 
