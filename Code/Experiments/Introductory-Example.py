@@ -165,7 +165,9 @@ def _(D, Matern32, gpx, separable_gps, zero_mean):
     prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
     likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
-    return likelihood, prior
+
+    posterior = prior * likelihood
+    return (posterior,)
 
 
 @app.cell(hide_code=True)
@@ -177,22 +179,24 @@ def _(mo):
 
 
 @app.cell
-def _(D, gpx, likelihood, prior):
-    nll = -gpx.objectives.separable_conjugate_mll(prior, likelihood, D)
+def _(D, gpx, posterior):
+    nll = -gpx.objectives.separable_conjugate_mll(
+        posterior.prior, posterior.likelihood, D
+    )
 
     print("Marginal NLL before optimization: ", nll)
 
-    opt_prior, history = gpx.fit_scipy(
-        model=prior,
+    opt_posterior, history = gpx.fit_scipy(
+        model=posterior,
         objective=lambda p, d: -gpx.objectives.separable_conjugate_mll(
-            p, likelihood, d
+            p.prior, p.likelihood, d
         ),
         train_data=D,
     )
-    nll = -gpx.objectives.separable_conjugate_mll(opt_prior, likelihood, D)
+    nll = -gpx.objectives.separable_conjugate_mll(
+        opt_posterior.prior, opt_posterior.likelihood, D
+    )
     print("Marginal NLL after optimization: ", nll)
-
-    opt_posterior = opt_prior * likelihood
     return (opt_posterior,)
 
 
@@ -206,8 +210,8 @@ def _(mo):
 
 @app.cell
 def _(D, opt_posterior):
-    opt_posterior.condition_on_data(D, jitter=1e-9)
-    return
+    cond_posterior = opt_posterior.condition_on_data(D, jitter=1e-9)
+    return (cond_posterior,)
 
 
 @app.cell(hide_code=True)
@@ -219,30 +223,30 @@ def _(mo):
 
 
 @app.cell
-def _(T_train, gpx, jax, jnp, opt_posterior):
+def _(T_train, cond_posterior, gpx, jax, jnp):
     # Middle is fixed
 
     middle = jnp.atleast_2d(jnp.array((0.5)))
     X_middle = gpx.cartesian_concatenation(T_train, middle)
     y_middle = jnp.zeros((len(X_middle), 1))
-    opt_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
+    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
     return
 
 
 @app.cell
-def _(T_train, gpx, jax, jnp, opt_posterior):
+def _(T_train, cond_posterior, gpx, jax, jnp):
     # Boundaries are fixed
 
     boundaries = jnp.array([0.0, 1.0])
     X_BC = gpx.cartesian_concatenation(T_train, boundaries)
 
     y_BC = jnp.zeros((len(X_BC), 1))
-    opt_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
+    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
     return
 
 
 @app.cell
-def _(T_train, gpx, jax, jnp, opt_posterior):
+def _(T_train, cond_posterior, gpx, jax, jnp):
     # Solution is differentiable at the boundary
 
     X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
@@ -258,7 +262,7 @@ def _(T_train, gpx, jax, jnp, opt_posterior):
         return res
 
     y_smooth = jnp.zeros((len(X_left), 1))
-    opt_posterior.condition_on_functional(L_smooth, y_smooth)
+    cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
@@ -271,8 +275,8 @@ def _(mo):
 
 
 @app.cell
-def _(P_test, X_test, jnp, n_P_test, n_S_test, n_T_test, opt_posterior):
-    latent_dist = opt_posterior.predict(
+def _(P_test, X_test, cond_posterior, jnp, n_P_test, n_S_test, n_T_test):
+    latent_dist = cond_posterior.predict(
         P_test, X_test, return_covariance_type="diagonal", jitter=1e-9
     )
     predictive_dist = latent_dist

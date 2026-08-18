@@ -313,8 +313,8 @@ def _(mo):
 
 @app.cell
 def _(D, opt_posterior):
-    opt_posterior.condition_on_data(D, jitter=1e-9)
-    return
+    cond_posterior = opt_posterior.condition_on_data(D, jitter=1e-9)
+    return (cond_posterior,)
 
 
 @app.cell(hide_code=True)
@@ -326,7 +326,7 @@ def _(mo):
 
 
 @app.cell
-def _(S_max, T_train, gpx, jax, jnp, opt_posterior):
+def _(S_max, T_train, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
 
     X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
@@ -340,12 +340,12 @@ def _(S_max, T_train, gpx, jax, jnp, opt_posterior):
         return res
 
     y_cont = jnp.zeros((X_left.shape[0], 1))
-    opt_posterior.condition_on_functional(L_cont, y_cont)
+    cond_posterior.condition_on_functional(L_cont, y_cont)
     return X_left, X_right
 
 
 @app.cell
-def _(X_left, X_right, jax, jnp, opt_posterior):
+def _(X_left, X_right, cond_posterior, jax, jnp):
     # Solution is differentiable at the boundary
 
     def L_smooth(u):
@@ -358,12 +358,12 @@ def _(X_left, X_right, jax, jnp, opt_posterior):
         return res
 
     y_smooth = jnp.zeros((X_left.shape[0], 1))
-    opt_posterior.condition_on_functional(L_smooth, y_smooth)
+    cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
 @app.cell
-def _(S_test, T_test, gpx, jax, jnp, n_S_test, n_T_test, opt_posterior):
+def _(S_test, T_test, cond_posterior, gpx, jax, jnp, n_S_test, n_T_test):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     integration_points = gpx.cartesian_concatenation(T_test, S_test)
 
@@ -373,7 +373,7 @@ def _(S_test, T_test, gpx, jax, jnp, n_S_test, n_T_test, opt_posterior):
         return jax.scipy.integrate.trapezoid(values, S_test, axis=-1)
 
     y_int = jnp.zeros((n_T_test, 1))
-    opt_posterior.condition_on_functional(space_integral, y_int)
+    cond_posterior.condition_on_functional(space_integral, y_int)
     return
 
 
@@ -386,46 +386,61 @@ def _(mo):
 
 
 @app.cell
+def _():
+    means = []
+    stds = []
+    labels = []
+    return labels, means, stds
+
+
+@app.cell
 def _(
     P_test,
     Path,
     X_test,
+    cond_posterior,
     inference,
     jnp,
+    labels,
+    means,
     n_P_test,
     n_S_test,
     n_T_test,
-    opt_posterior,
     prefix,
+    stds,
 ):
     _name = "n_P_train=5000_n_P_cond=1000-integral-and-bc"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
-        mean1, std1 = (_results["mean"], _results["std"])
+        _mean, _std = (_results["mean"], _results["std"])
     else:
         print(f"Running inference for model {_name}")
-        mean1, std1 = inference(
-            opt_posterior, P_test, X_test, batch_size_P=2, batch_size_X=5600
+        _mean, _std = inference(
+            cond_posterior, P_test, X_test, batch_size_P=2, batch_size_X=5600
         )
-        mean1 = mean1.reshape(n_P_test, n_T_test, n_S_test)
-        std1 = std1.reshape(n_P_test, n_T_test, n_S_test)
-        jnp.savez(_path, mean=mean1, std=std1)
-    return mean1, std1
+        _mean = _mean.reshape(n_P_test, n_T_test, n_S_test)
+        _std = _std.reshape(n_P_test, n_T_test, n_S_test)
+        jnp.savez(_path, mean=_mean, std=_std)
+
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("Integral and BC Functionals")
+    return
 
 
 @app.cell
-def _(Path, jnp, mean1, prefix, std1):
+def _(Path, jnp, labels, means, prefix, stds):
     # Load inference results to compare against
     _name = "n_P_train=5000_n_P_cond=1000-no-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
-        mean2, std2 = (_results["mean"], _results["std"])
-    means = [mean1, mean2]
-    stds = [std1, std2]
-    labels = ["Baseline", "Integral and BC Functionals"]
-    return labels, mean2, means, stds
+        _mean, _std = (_results["mean"], _results["std"])
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("No functionals")
+    return
 
 
 @app.cell(hide_code=True)
@@ -437,13 +452,13 @@ def _(mo):
 
 
 @app.cell
-def _(S_test, mean1, mo, plot_trajectory_animation, std1, trajectories_test):
-    index_P_test = 3
+def _(S_test, means, mo, plot_trajectory_animation, stds, trajectories_test):
+    index_P_test = 5
     plot_trajectory_animation(
         S_test,
         trajectories_test[index_P_test],
-        pred=mean1[index_P_test],
-        std=std1[index_P_test],
+        pred=means[0][index_P_test],
+        std=stds[0][index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
@@ -468,7 +483,7 @@ def _(RMSE, S_test, T_test, labels, means, plot_RMSEs, trajectories_test):
 def _(
     difficulty_and_error,
     labels,
-    mean2,
+    means,
     plot_difficulty_vs_error,
     trajectories_test,
     trajectories_train,
@@ -477,7 +492,7 @@ def _(
     difficulty, rmses = difficulty_and_error(
         trajectories_test,
         trajectories_train,
-        [mean2],
+        means[1],
     )
 
     plot_difficulty_vs_error(difficulty, rmses, labels[1])
