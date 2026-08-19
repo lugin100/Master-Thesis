@@ -8,7 +8,7 @@ config = {
     "train_data_path": "Training-Data.npz",
     "val_data_path": "Validation-Data.npz",
     # Model specification
-    "layer_widths": [4, 32, 32, 4],
+    "layer_widths": [80, 64, 32, 8],
     "activation_function": "sigmoid",
     "model_init_seed": 76893542,
     # Training
@@ -17,10 +17,10 @@ config = {
     "lr_init": 0.01,
     "lr_end": 0.3,
     "warmup_steps": 40,
-    "total_steps": 400,
+    "total_steps": 1000,
     "batch_size": 64,
     "val_every": 10,
-    "early_stopping_patience": 15,
+    "early_stopping_patience": 30,
     "val_batch_size": 64,
 }
 
