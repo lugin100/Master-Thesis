@@ -2,11 +2,11 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Test",
+    "run_name": "IC-Values-Test",
     "data_path": "Experiments/Examples/Data/Burgers-Equation",
     "problem": "Burgers-Equation",
-    "train_data_path": "Training-Data.npz",
-    "val_data_path": "Validation-Data.npz",
+    "train_data_path": "Train-Data/5000-ic-values.npz",
+    "val_data_path": "Validation-Data/128-ic-values.npz",
     # Model specification
     "layer_widths": [80, 64, 32, 8],
     "activation_function": "sigmoid",
