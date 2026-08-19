@@ -154,7 +154,7 @@ def _(
     prefix,
 ):
     # Train data
-    train_data_path = Path(f"{prefix}/Train-Data/n=5000-ic-values.npz")
+    train_data_path = Path(f"{prefix}/Train-Data/5000-ic-values.npz")
     n_P_train = 5000
 
     def generate_training_data(seed, n_P_train, path):
@@ -186,7 +186,7 @@ def _(Path, generate_training_data, prefix):
 
     if not val_data_path.exists():
         generate_training_data(89342892, n_P_val, val_data_path)
-    return (val_data_path,)
+    return
 
 
 @app.cell
@@ -227,12 +227,6 @@ def _(
         _seed = 76218727
         generate_test_data(_seed, n_P_test, test_data_path)
     return n_P_test, test_data_path
-
-
-@app.cell
-def _(load_dataset, val_data_path):
-    load_dataset(val_data_path)[0].shape
-    return
 
 
 @app.cell
@@ -300,7 +294,7 @@ def _(mo):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    run_name = "Big"
+    run_name = "IC-Values-Even-Slower"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -332,7 +326,7 @@ def _(mo):
 
 
 @app.cell
-def _(S_max, T_train, cond_posterior, gpx, jax, jnp):
+def _(S_max, T_train, gpx, jax, jnp):
     # Solution is continuous at the boundary
 
     X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
@@ -345,13 +339,13 @@ def _(S_max, T_train, cond_posterior, gpx, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    y_cont = jnp.zeros((X_left.shape[0], 1))
-    cond_posterior.condition_on_functional(L_cont, y_cont)
+    # y_cont = jnp.zeros((X_left.shape[0], 1))
+    # cond_posterior.condition_on_functional(L_cont, y_cont)
     return X_left, X_right
 
 
 @app.cell
-def _(X_left, X_right, cond_posterior, jax, jnp):
+def _(X_left, X_right, jax):
     # Solution is differentiable at the boundary
 
     def L_smooth(u):
@@ -363,13 +357,13 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    y_smooth = jnp.zeros((X_left.shape[0], 1))
-    cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    # y_smooth = jnp.zeros((X_left.shape[0], 1))
+    # cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
 @app.cell
-def _(S_test, T_test, cond_posterior, gpx, jax, jnp, n_S_test, n_T_test):
+def _(S_test, T_test, gpx, jax, n_S_test, n_T_test):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     integration_points = gpx.cartesian_concatenation(T_test, S_test)
 
@@ -378,8 +372,8 @@ def _(S_test, T_test, cond_posterior, gpx, jax, jnp, n_S_test, n_T_test):
         values = values.reshape(n_T_test, n_S_test)
         return jax.scipy.integrate.trapezoid(values, S_test, axis=-1)
 
-    y_int = jnp.zeros((n_T_test, 1))
-    cond_posterior.condition_on_functional(space_integral, y_int)
+    # y_int = jnp.zeros((n_T_test, 1))
+    # cond_posterior.condition_on_functional(space_integral, y_int)
     return
 
 
@@ -415,7 +409,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "big-model_n_P_train=5000_n_P_cond=1000-integral-and-bc"
+    _name = "IC-Values-Even-Slower-LR"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -431,14 +425,14 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("Big")
+    labels.append("IC Values")
     return
 
 
 @app.cell
 def _(Path, jnp, labels, means, prefix, stds):
     # Load inference results to compare against
-    _name = "n_P_train=5000_n_P_cond=1000-integral-and-bc"
+    _name = "n_P_train=5000_n_P_cond=1000-no-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -498,7 +492,7 @@ def _(
     difficulty, rmses = difficulty_and_error(
         trajectories_test,
         trajectories_train,
-        means[1],
+        means[0],
     )
 
     plot_difficulty_vs_error(difficulty, rmses, labels[1])
