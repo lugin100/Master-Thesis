@@ -154,7 +154,7 @@ def _(
     prefix,
 ):
     # Train data
-    train_data_path = Path(f"{prefix}/Training-Data.npz")
+    train_data_path = Path(f"{prefix}/Train-Data/n=5000-ic-values.npz")
     n_P_train = 5000
 
     def generate_training_data(seed, n_P_train, path):
@@ -171,7 +171,7 @@ def _(
             -2
         )  # Subsample space with ex.map_between_resolutions
         trajectories_train = trajectories_train.ravel()
-        jnp.savez(path, P=P_train, X=X_train, y=trajectories_train)
+        jnp.savez(path, P=ics_train, X=X_train, y=trajectories_train)
 
     if not train_data_path.exists():
         generate_training_data(13278923, n_P_train, train_data_path)
@@ -181,18 +181,18 @@ def _(
 @app.cell
 def _(Path, generate_training_data, prefix):
     # Validation data
-    val_data_path = Path(f"{prefix}/Validation-Data.npz")
+    val_data_path = Path(f"{prefix}/Validation-Data/128-ic-values.npz")
     n_P_val = 128
 
     if not val_data_path.exists():
         generate_training_data(89342892, n_P_val, val_data_path)
-    return
+    return (val_data_path,)
 
 
 @app.cell
 def _(Path, generate_training_data, prefix):
     # Conditioning data
-    cond_data_path = Path(f"{prefix}/Conditioning-Data.npz")
+    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
     n_P_cond = 1024
 
     if not cond_data_path.exists():
@@ -214,19 +214,25 @@ def _(
 ):
     # Test data
     n_P_test = 100
-    test_data_path = Path(f"{prefix}/Test-Data.npz")
+    test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
 
     def generate_test_data(seed, n_P_test, path):
         ic_test_key = jax.random.PRNGKey(_seed)
         P_test, ics_test = generate_initial_conditions(ic_test_key, n_P_test)
         X_test = gpx.cartesian_concatenation(T_test, S_test)
         trajectories_test = compute_numerical_ground_truth(ics_test)
-        jnp.savez(test_data_path, P=P_test, X=X_test, y=trajectories_test)
+        jnp.savez(test_data_path, P=ics_test, X=X_test, y=trajectories_test)
 
     if not test_data_path.exists():
         _seed = 76218727
         generate_test_data(_seed, n_P_test, test_data_path)
     return n_P_test, test_data_path
+
+
+@app.cell
+def _(load_dataset, val_data_path):
+    load_dataset(val_data_path)[0].shape
+    return
 
 
 @app.cell
@@ -294,7 +300,7 @@ def _(mo):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    run_name = "Test"
+    run_name = "Big"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -409,7 +415,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "n_P_train=5000_n_P_cond=1000-integral-and-bc"
+    _name = "big-model_n_P_train=5000_n_P_cond=1000-integral-and-bc"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -425,21 +431,21 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("Integral and BC Functionals")
+    labels.append("Big")
     return
 
 
 @app.cell
 def _(Path, jnp, labels, means, prefix, stds):
     # Load inference results to compare against
-    _name = "n_P_train=5000_n_P_cond=1000-no-functionals"
+    _name = "n_P_train=5000_n_P_cond=1000-integral-and-bc"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
         _mean, _std = (_results["mean"], _results["std"])
     means.append(_mean)
     stds.append(_std)
-    labels.append("No functionals")
+    labels.append("Baseline")
     return
 
 
