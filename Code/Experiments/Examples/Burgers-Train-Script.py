@@ -2,7 +2,7 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "IC-Values-Test",
+    "run_name": "IV-Values-even-slower",
     "data_path": "Experiments/Examples/Data/Burgers-Equation",
     "problem": "Burgers-Equation",
     "train_data_path": "Train-Data/5000-ic-values.npz",
@@ -13,14 +13,14 @@ config = {
     "model_init_seed": 76893542,
     # Training
     "optimization_seed": 37128235,
-    "lr_peak": 0.6,
+    "lr_peak": 0.2,
     "lr_init": 0.01,
-    "lr_end": 0.3,
+    "lr_end": 0.1,
     "warmup_steps": 40,
-    "total_steps": 1000,
+    "total_steps": 400,
     "batch_size": 64,
     "val_every": 10,
-    "early_stopping_patience": 30,
+    "early_stopping_patience": 10,
     "val_batch_size": 64,
 }
 
