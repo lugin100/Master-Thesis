@@ -180,22 +180,16 @@ def _(mo):
 
 @app.cell
 def _(D, gpx, posterior):
-    nll = -gpx.objectives.separable_conjugate_mll(
-        posterior.prior, posterior.likelihood, D
-    )
+    nll = -gpx.objectives.separable_conjugate_mll(posterior, D)
 
     print("Marginal NLL before optimization: ", nll)
 
     opt_posterior, history = gpx.fit_scipy(
         model=posterior,
-        objective=lambda p, d: -gpx.objectives.separable_conjugate_mll(
-            p.prior, p.likelihood, d
-        ),
+        objective=lambda p, d: -gpx.objectives.separable_conjugate_mll(p, d),
         train_data=D,
     )
-    nll = -gpx.objectives.separable_conjugate_mll(
-        opt_posterior.prior, opt_posterior.likelihood, D
-    )
+    nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
     print("Marginal NLL after optimization: ", nll)
     return (opt_posterior,)
 

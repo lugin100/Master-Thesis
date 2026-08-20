@@ -270,16 +270,14 @@ def _(D, P_train, X_train, trajectories_train):
 
 
 @app.cell
-def _(
-    S_test,
-    S_train,
-    plot_initial_conditions,
-    trajectories_test,
-    trajectories_train,
-):
+def _(S_test, plot_initial_conditions, trajectories_test):
     # Data visualizations
-
     plot_initial_conditions(S_test, trajectories_test[:20, 0, :], "Test set")
+    return
+
+
+@app.cell
+def _(S_train, plot_initial_conditions, trajectories_train):
     plot_initial_conditions(S_train, trajectories_train[:20, 0, :], "Train set")
     return
 
