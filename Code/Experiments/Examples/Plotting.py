@@ -217,19 +217,18 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_s.set_xlabel("S")
     ax_s.set_ylabel("RMSE")
     ax_s.legend()
-
     fig.tight_layout()
     return fig.gca()
 
 
 def plot_difficulty_vs_error(difficulty, rmses, labels):
+    lim = max(max(max(rmses)), max(difficulty)) * 1.05
     for rmse, label in zip(rmses, labels):
         plt.scatter(difficulty, rmse, marker="x", label=label)
-    plt.tight_layout()
     plt.xlabel("Min RMSE between test IC and train ICs")
-    plt.ylabel("RMSE between test trajectory and prediction")
-    plt.xlim(0, None)
-    plt.ylim(0, None)
+    plt.ylabel("RMSE between test trajectory\n and prediction")
+    plt.xlim(0, lim)
+    plt.ylim(0, lim)
     plt.grid(True, alpha=0.3)
     plt.legend()
     return plt.gca()
@@ -248,7 +247,6 @@ def plot_calibration_curve(conf_levels, coverages, labels):
 
 
 def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
-    plt.tight_layout()
     for P, label in zip(parameter_sets, dataset_labels):
         plt.scatter(P[:, 0], P[:, 1], marker=".", s=3.0, label=label)
     plt.xscale("log")

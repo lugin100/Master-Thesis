@@ -493,7 +493,7 @@ def _(
         means[0],
     )
 
-    plot_difficulty_vs_error(difficulty, rmses, labels[1])
+    plot_difficulty_vs_error(difficulty, rmses, [labels[1]])
     return
 
 
