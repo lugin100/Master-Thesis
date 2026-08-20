@@ -324,7 +324,7 @@ def _(mo):
 
 
 @app.cell
-def _(S_max, T_train, gpx, jax, jnp):
+def _(S_max, T_train, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
 
     X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
@@ -337,13 +337,13 @@ def _(S_max, T_train, gpx, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    # y_cont = jnp.zeros((X_left.shape[0], 1))
-    # cond_posterior.condition_on_functional(L_cont, y_cont)
+    y_cont = jnp.zeros((X_left.shape[0], 1))
+    cond_posterior.condition_on_functional(L_cont, y_cont)
     return X_left, X_right
 
 
 @app.cell
-def _(X_left, X_right, jax):
+def _(X_left, X_right, cond_posterior, jax, jnp):
     # Solution is differentiable at the boundary
 
     def L_smooth(u):
@@ -355,13 +355,13 @@ def _(X_left, X_right, jax):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    # y_smooth = jnp.zeros((X_left.shape[0], 1))
-    # cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    y_smooth = jnp.zeros((X_left.shape[0], 1))
+    cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
 @app.cell
-def _(S_test, T_test, gpx, jax, n_S_test, n_T_test):
+def _(S_test, T_test, cond_posterior, gpx, jax, jnp, n_S_test, n_T_test):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     integration_points = gpx.cartesian_concatenation(T_test, S_test)
 
@@ -370,8 +370,8 @@ def _(S_test, T_test, gpx, jax, n_S_test, n_T_test):
         values = values.reshape(n_T_test, n_S_test)
         return jax.scipy.integrate.trapezoid(values, S_test, axis=-1)
 
-    # y_int = jnp.zeros((n_T_test, 1))
-    # cond_posterior.condition_on_functional(space_integral, y_int)
+    y_int = jnp.zeros((n_T_test, 1))
+    cond_posterior.condition_on_functional(space_integral, y_int)
     return
 
 
@@ -407,7 +407,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "IC-Values-Even-Slower-LR"
+    _name = "Current-Best-Model_with-bc-and-integral-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -423,14 +423,14 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("IC Values")
+    labels.append("With functionals")
     return
 
 
 @app.cell
 def _(Path, jnp, labels, means, prefix, stds):
     # Load inference results to compare against
-    _name = "n_P_train=5000_n_P_cond=1000-no-functionals"
+    _name = "Current-Best-Model_Baseline"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
