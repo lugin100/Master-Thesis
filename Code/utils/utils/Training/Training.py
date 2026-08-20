@@ -68,10 +68,8 @@ def train(config, D_train, D_val):
             likelihood = gpx.likelihoods.Gaussian(
                 num_datapoints=data.n, obs_stddev=0.01
             )
-            return (
-                -gpx.objectives.separable_conjugate_mll(model, likelihood, data)
-                / data.n
-            )
+            model = model * likelihood
+            return -gpx.objectives.separable_conjugate_mll(model, data) / data.n
 
         ## Optimization ##
         schedule = ox.warmup_cosine_decay_schedule(
@@ -136,7 +134,7 @@ def train(config, D_train, D_val):
         checkpoint_path = Path(
             f"{config['data_path']}/Checkpoints/{config['run_name']}.eqx"
         )
-        save_model(checkpoint_path, config, best_model, config["run_name"])
+        save_model(checkpoint_path, config, best_model.prior, config["run_name"])
         run.finish()
 
 
