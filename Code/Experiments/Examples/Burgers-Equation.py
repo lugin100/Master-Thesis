@@ -4,11 +4,12 @@ __generated_with = "0.23.16"
 app = marimo.App()
 
 
-@app.cell
-def _():
-    import marimo as mo
-
-    return (mo,)
+app._unparsable_cell(
+    r"""
+    dataimport marimo as mo
+    """,
+    name="_",
+)
 
 
 @app.cell
@@ -523,7 +524,33 @@ def _(
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Out of distribution data
+    ### Functional errors
+    """)
+    return
+
+
+@app.cell
+def _(S_test, jax, jnp, labels, means):
+    def analyze_functional_errors(means, labels):
+        print("Average space integral error:")
+        for _mean, _label in zip(means, labels):
+            integrals = jax.scipy.integrate.trapezoid(_mean, S_test, axis=-1)
+            integral_error = jnp.abs(integrals).mean()
+            print(f"   {_label}: {integral_error:.{3}g}")
+        print("Average bc discontinuity error:")
+        for _mean, _label in zip(means, labels):
+            bc_diff = _mean[:, :, 0] - _mean[:, :, -1]
+            bc_error = jnp.abs(bc_diff).mean()
+            print(f"   {_label}: {bc_error:.{3}g}")
+
+    analyze_functional_errors(means, labels)
+    return (analyze_functional_errors,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Out of distribution data
     """)
     return
 
@@ -671,6 +698,12 @@ def _(
 ):
     _conf_levels, _coverages = compute_calibration(ood_trajectories, means, stds)
     plot_calibration_curve(_conf_levels, _coverages, labels)
+    return
+
+
+@app.cell
+def _(analyze_functional_errors, labels, means):
+    analyze_functional_errors(means, labels)
     return
 
 
