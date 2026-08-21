@@ -4,12 +4,11 @@ __generated_with = "0.23.16"
 app = marimo.App()
 
 
-app._unparsable_cell(
-    r"""
-    dataimport marimo as mo
-    """,
-    name="_",
-)
+@app.cell
+def _():
+    import marimo as mo
+
+    return (mo,)
 
 
 @app.cell
