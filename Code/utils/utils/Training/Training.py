@@ -111,7 +111,7 @@ def train(config, D_train, D_val):
         checkpoint_path = Path(
             f"{config['data_path']}/Checkpoints/{config['run_name']}.eqx"
         )
-        save_model(checkpoint_path, config, best_model.prior, config["run_name"])
+        save_model(checkpoint_path, config, best_model, config["run_name"])
         run.finish()
 
 
