@@ -1,5 +1,4 @@
 import jax
-from jax import numpy as jnp
 import wandb
 import gpjax as gpx
 import optax as ox
@@ -10,41 +9,6 @@ from copy import deepcopy
 
 os.environ["TF_GPU_ALLOCATOR"] = "cuda_malloc_async"  # Reduce VRAM fragmentation
 jax.config.update("jax_enable_x64", True)  # Double precision
-
-
-config = {
-    "run_name": "With-Early-Stopping",
-    "data_path": "Experiments/Examples/Data/Navier-Stokes",
-    "problem": "Navier-Stokes",
-    "train_data_path": "Train-Data/n_P_train=5000.npz",
-    "val_data_path": "Validation-Data/n_P_val=100.npz",
-    # Model specification
-    "layer_widths": [2, 32, 4],
-    "activation_function": "relu",
-    "model_init_seed": 76893542,
-    # Training
-    "optimization_seed": 37128235,
-    "lr_peak": 0.6,
-    "lr_init": 0.01,
-    "lr_end": 0.3,
-    "warmup_steps": 100,
-    "total_steps": 5000,
-    "batch_size": 2,
-    "val_every": 50,
-    "early_stopping_patience": 15,
-}
-
-
-def load_dataset(path, P_max=None):
-    r"""Load separable dataset from .npz file at specified path."""
-    data = jnp.load(Path(path))
-    P = jnp.array(data["P"])
-    X = jnp.array(data["X"])
-    y = jnp.array(data["y"])
-    if P_max is not None:
-        y = y.reshape(len(P), len(X))[:P_max].reshape(-1, 1)
-        P = P[:P_max]
-    return P, X, y
 
 
 def train(config, D_train, D_val):
@@ -147,5 +111,3 @@ def train(config, D_train, D_val):
 # sweep_id = wandb.sweep(sweep=sweep_config, project="PIGO")
 
 # wandb.agent(sweep_id, function=main, count=5)
-if __name__ == "__main__":
-    train(config)
