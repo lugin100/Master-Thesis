@@ -151,7 +151,7 @@ def _(
     n_T_train,
     prefix,
 ):
-    _name = "n_P_train=1000"
+    _name = "1000"
     _path = Path(f"{prefix}/Train-Data/{_name}.npz")
     _seed = 87124926
     n_P_train = 1000
@@ -163,12 +163,15 @@ def _(
         trajectories_train = compute_numerical_ground_truth(
             stepper_input, n_S_train, n_T_train, dT_train
         )
+        trajectories_train = trajectories_train.ravel()
         jnp.savez(_path, P=P_train, X=X_train, y=trajectories_train)
 
     if not _path.exists():
         generate_train_data()
     P_train, X_train, y_train = load_dataset(_path)
-    return P_train, X_train, n_P_train, y_train
+    D = gpx.SeparableDataset(P_train, X_train, y_train)
+    y_train = y_train.reshape(n_P_train, n_T_train, n_S_train, n_S_train)
+    return D, P_train, X_train, n_P_train, y_train
 
 
 @app.cell
@@ -187,7 +190,7 @@ def _(
     n_T_train,
     prefix,
 ):
-    _name = "n_P_val=100"
+    _name = "64"
     _path = Path(f"{prefix}/Validation-Data/{_name}.npz")
     _seed = 12347892
     n_P_val = 100
@@ -199,6 +202,7 @@ def _(
         trajectories_val = compute_numerical_ground_truth(
             stepper_input, n_S_train, n_T_train, dT_train
         )
+        trajectories_val = trajectories_val.ravel()
         jnp.savez(_path, P=P_val, X=X_val, y=trajectories_val)
 
     if not _path.exists():
@@ -223,7 +227,7 @@ def _(
     n_T_test,
     prefix,
 ):
-    _name = "n_P_test=100"
+    _name = "100"
     _path = Path(f"{prefix}/Test-Data/{_name}.npz")
     _seed = 89409272
     n_P_test = 100
@@ -235,11 +239,13 @@ def _(
         trajectories_test = compute_numerical_ground_truth(
             stepper_input, n_S_test, n_T_test, dT_test
         )
+        trajectories_test = trajectories_test.ravel()
         jnp.savez(_path, P=P_test, X=X_test, y=trajectories_test)
 
     if not _path.exists():
         generate_test_data()
     P_test, X_test, y_test = load_dataset(_path)
+    y_test = y_test.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
     return P_test, X_test, n_P_test, y_test
 
 
@@ -280,19 +286,13 @@ def _(P_test, P_train, P_val, plot_parameter_coverage_2D):
 
 
 @app.cell
-def _(P_test, S_test, mo, plot_trajectory_animation_2D, y_test):
+def _(S_test, mo, plot_trajectory_animation_2D, y_test):
     # Plot datasets
     _index_P_test = 2
-    print(P_test[_index_P_test])
+    # print(P_test[_index_P_test])
     plot_trajectory_animation_2D(S_test, y_test[_index_P_test])
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
-
-
-@app.cell
-def _(P_train, X_train, gpx, y_train):
-    D = gpx.SeparableDataset(P_train, X_train, y_train.reshape(-1, 1))
-    return (D,)
 
 
 @app.cell
