@@ -1,4 +1,5 @@
 import jax
+from jax import numpy as jnp
 import wandb
 import gpjax as gpx
 import optax as ox
@@ -9,6 +10,18 @@ from copy import deepcopy
 
 os.environ["TF_GPU_ALLOCATOR"] = "cuda_malloc_async"  # Reduce VRAM fragmentation
 jax.config.update("jax_enable_x64", True)  # Double precision
+
+
+def load_dataset(path, P_max=None):
+    r"""Load separable dataset from .npz file at specified path."""
+    data = jnp.load(Path(path))
+    P = jnp.array(data["P"])
+    X = jnp.array(data["X"])
+    y = jnp.array(data["y"])
+    if P_max is not None:
+        y = y.reshape(len(P), len(X))[:P_max].reshape(-1, 1)
+        P = P[:P_max]
+    return P, X, y
 
 
 def train(config, D_train, D_val):
