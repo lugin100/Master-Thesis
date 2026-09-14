@@ -31,3 +31,6 @@ Kronecker-structure Matrix computations and GPs:
 	https://papers.nips.cc/paper_files/paper/2011/file/a732804c8566fc8f498947ea59a841f8-Paper.pdf
 	https://proceedings.neurips.cc/paper/2007/file/66368270ffd51418ec58bd793f2d9b1b-Paper.pdf
 	https://arxiv.org/html/2506.06895v1
+
+DLR:
+	Norm: https://static.quillaja.net/IEEE_738-2023.pdf
