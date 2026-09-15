@@ -227,4 +227,16 @@ Are there any physical constraints such as BCs, smoothness, constant integral th
 -> Nothing comes to mind immediately. Probably the integral is zero, but this doesn't come from first principles.
 
 How to push forward predictive uncertainty through fourier transform?
-->
+-> Can be done analytically since FT ist linear, but MC is fine.
+
+
+Meeting Tim 14.09
+-----------------
+
+What I did: Refine Burgers Equation example (witch from parametrized ICs to direct sampling of ICs -> better model) and Navier Stokes examples (larger -> better model).
+
+For DLR, follow the IEEE standard or make lots of simplifications?
+-> Do simplifications, because this is not about building a perfectly polished model but about showcasing the capabilities of our model on an example.
+
+How to incorporate the time-dependent variables such as wind speed?
+-> Discretize them on a time grid and feed that into the network. Just like with the ICs over space, but over time here.
