@@ -16,7 +16,7 @@ dependencies = [
     "ipykernel>=7.3.0",
     "marimo>=0.23.16",
     "pydantic-ai>=2.25.0",
-    "meteostat>=2.1.4",
+    "gwsurrogate>=1.2.0",
 ]
 
 [dependency-groups]
