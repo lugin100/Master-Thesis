@@ -15,14 +15,8 @@ def _():
     from jax import numpy as jnp
     import optax as ox
 
-    jax.con_fig.update("jax_enable_x64", True)
+    jax.config.update("jax_enable_x64", True)
     return gpx, gwsurrogate, jnp, np, ox, plt
-
-
-@app.cell
-def _(gwsurrogate):
-    gwsurrogate.catalog.list()
-    return
 
 
 @app.cell
@@ -65,17 +59,44 @@ def _(chiA, chiB, dt, f_low, np, sur):
 
 
 @app.cell
-def _(t):
-    print(t)
-    return
+def _(np, plt):
+    from matplotlib.ticker import FixedLocator, ScalarFormatter
+
+    breakpoint = -500
+    focus_multiplier = 3.0
+
+    def forward(t):
+        return np.where(
+            t < breakpoint, t, breakpoint + (t - breakpoint) * focus_multiplier
+        )
+
+    def backward(t):
+        return np.where(
+            t < breakpoint, t, (t - breakpoint) / focus_multiplier + breakpoint
+        )
+
+    # plt.plot(t, [backward(a) for a in t])
+    fig, ax = plt.subplots(layout="constrained")
+
+    def plot_with_focus(ax, t, x, **kwargs):
+        ax.plot(t, x, **kwargs)
+        ax.set_xscale("function", functions=(forward, backward))
+        ax.grid(True, linewidth=1.0, axis="x")
+        major_tick_pos = [-4000, -3500, -3000, -2500, -2000, -1500, -1000, -500, 0]
+        minor_tick_pos = [-250, 100]
+        ax.xaxis.set_major_locator(FixedLocator(major_tick_pos))
+        ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
+        ax.xaxis.set_minor_formatter(ScalarFormatter())
+
+    return (plot_with_focus,)
 
 
 @app.cell
-def _(hs, plt, t):
-    _fig, (_ax1, _ax2) = plt.subplots(1, 2)
-    _ax1.plot(t, hs.real.T)
+def _(hs, plot_with_focus, plt, t):
+    _fig, (_ax1, _ax2) = plt.subplots(2)
+    plot_with_focus(_ax1, t, hs.real.T)
     _ax1.set_title("Real part")
-    _ax2.plot(t, hs.imag.T)
+    plot_with_focus(_ax2, t, hs.imag.T)
     _ax2.set_title("Imaginary part")
     _fig.gca()
     return
@@ -157,7 +178,6 @@ def _(D_amp, D_phase, gpx, ox):
     )
 
     posterior_phase = posterior_phase.condition_on_data(D_phase)
-
     return posterior_amp, posterior_phase
 
 
@@ -217,7 +237,7 @@ def _(
 
 
 @app.cell
-def _(hs, mean_amp, mean_phase, np, plt, q_index, t, t_eval):
+def _(hs, mean_amp, mean_phase, np, plot_with_focus, plt, q_index, t, t_eval):
     def back_transform(t_eval, t_original, amplitudes, phases):
         assert len(t_eval) == amplitudes.shape[-1]
         u = -np.log10(np.clip(1 - 0.9 * t_eval, 1e-12, None))
@@ -235,9 +255,17 @@ def _(hs, mean_amp, mean_phase, np, plt, q_index, t, t_eval):
 
     t_rec, mode_rec = back_transform(t_eval, t, mean_amp, mean_phase)
 
-    plt.plot(t, hs[q_index].real, label="Ground Truth", markersize=0.5)
-    plt.plot(t_rec, mode_rec.T.real, label="Prediction", linestyle="--", markersize=0.5)
-    plt.legend()
+    _fig, (_ax1, _ax2) = plt.subplots(2)
+    plot_with_focus(_ax1, t, hs[q_index].real, label="Ground Truth", linewidth=1.0)
+    plot_with_focus(
+        _ax1, t_rec, mode_rec.T.real, label="Prediction", linestyle="--", linewidth=1.0
+    )
+    _ax1.legend()
+    plot_with_focus(_ax2, t, hs[q_index].imag, label="Ground Truth", linewidth=1.0)
+    plot_with_focus(
+        _ax2, t_rec, mode_rec.T.imag, label="Prediction", linestyle="--", linewidth=1.0
+    )
+    _ax1.legend()
 
     return
 
