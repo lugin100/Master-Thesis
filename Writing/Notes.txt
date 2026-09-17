@@ -6,10 +6,19 @@ Motivation:
 
 Analogy:
 	Operator Learning: Map initial value to solution
+	Probabistic Currying: u(p)(t,x)
+
+Showcases:
+	Burgers Equation: Can deal with high dim parameter input space through NN
+		Comparison agains FNO
+	Navier Stokes:
+		Parameter estimation (Inverse problem) through SBI
+	Gravitational Waves:
+		Real-world example, allows flexible ROM approach
 
 Plots:
 	- Learned solution example with highly nonlinear configuration dependence
-	- Errors for consecutive conditionings
+	- Errors for consecutive conditionings w/ more functionals
 	- Runtime/memory comparison against naive implementation
 	- Calibration histogram
 
