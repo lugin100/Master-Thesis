@@ -7,8 +7,10 @@ Code/Experiments/Examples/Data
 Code/Experiments/GW-Simulation/Datasets
 Code/Experiments/GW-Simulation/Checkpoints
 wandb
-Presentation/slides.pdf
 *.autosave.xopp
 settings.local.json
 *.egg-info/
 Code/Experiments/Animation-Buffer
+
+Presentation/slides.pdf
+Writing/Thesis/thesis.pdf
