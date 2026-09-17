@@ -16,7 +16,7 @@ def _():
     import optax as ox
 
     jax.config.update("jax_enable_x64", True)
-    return gpx, gwsurrogate, jnp, np, ox, plt
+    return gpx, gwsurrogate, jax, jnp, np, ox, plt
 
 
 @app.cell
@@ -27,27 +27,33 @@ def _(gwsurrogate):
 
 
 @app.cell
-def _():
-    chiA = [-0.1, 0.0, 0.0]  # Dimensionless spin of heavier BH
-    chiB = [-0.0, 0.0, -0.0]  # Dimensionless spin of lighter BH
-    dt = 0.1  # timestep size, Units of total mass M
-    f_low = 0  # initial frequency, f_low=0 returns the full surrogate
+def _(jax):
+    spin_bounds = (-0.46, 0.46)
+    q_bounds = (1.0, 4.0)
 
-    # h is dictionary of spin-weighted spherical harmonic modes
-    # t is the corresponding time array in units of M
-    # dyn stands for dynamics, do dyn.keys() to see contents
-    # t, h, dyn = sur(q, chiA, chiB, dt=dt, f_low=f_low)
-    return chiA, chiB, dt, f_low
+    def generate_GW_parameters(key, n_P):
+        P = jax.random.uniform(key, (n_P, 7))
+
+        qs = P[:, 0] * (q_bounds[1] - q_bounds[0]) + q_bounds[0]
+        A_spins = P[:, 1:4] * (spin_bounds[1] - spin_bounds[0]) + spin_bounds[0]
+        B_spins = P[:, 4:] * (spin_bounds[1] - spin_bounds[0]) + spin_bounds[0]
+
+        model_params = (qs.squeeze(), A_spins, B_spins)
+        return P, model_params
+
+    return (generate_GW_parameters,)
 
 
 @app.cell
-def _(chiA, chiB, dt, f_low, np, sur):
-    n_train = 10
-    qs = np.linspace(1, 4.0, n_train)  # Sample mass ratios
+def _(generate_GW_parameters, jax, np, sur):
+    dt = 0.1
+    f_low = 0.0
+    n_train = 100
+    P, (qs, chiAs, chiBs) = generate_GW_parameters(jax.random.key(312123), n_train)
 
     hs = []
     mode = (2, 2)
-    for q in qs:
+    for q, chiA, chiB in zip(qs, chiAs, chiBs):
         t, h, _ = sur(q, chiA, chiB, dt=dt, f_low=f_low)
         hs.append(h[mode])
 
@@ -55,7 +61,7 @@ def _(chiA, chiB, dt, f_low, np, sur):
     hs = np.array(hs)
     print(t.shape)
     print(hs.shape)
-    return hs, qs, t
+    return P, hs, qs, t
 
 
 @app.cell
@@ -139,11 +145,9 @@ def _(hs, input_transformation, plt, t):
 
 
 @app.cell
-def _(amp_transformed, gpx, phases_transformed, qs, t_transformed):
-    D_amp = gpx.SeparableDataset(A=qs, B=t_transformed, y=amp_transformed.flatten())
-    D_phase = gpx.SeparableDataset(
-        A=qs, B=t_transformed, y=phases_transformed.flatten()
-    )
+def _(P, amp_transformed, gpx, phases_transformed, t_transformed):
+    D_amp = gpx.SeparableDataset(A=P, B=t_transformed, y=amp_transformed.flatten())
+    D_phase = gpx.SeparableDataset(A=P, B=t_transformed, y=phases_transformed.flatten())
     return D_amp, D_phase
 
 
@@ -266,7 +270,6 @@ def _(hs, mean_amp, mean_phase, np, plot_with_focus, plt, q_index, t, t_eval):
         _ax2, t_rec, mode_rec.T.imag, label="Prediction", linestyle="--", linewidth=1.0
     )
     _ax1.legend()
-
     return
 
 
