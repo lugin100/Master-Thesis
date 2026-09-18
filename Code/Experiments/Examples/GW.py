@@ -28,8 +28,8 @@ def _(gwsurrogate):
 
 @app.cell
 def _(jax):
-    spin_bounds = (-0.46, 0.46)
-    q_bounds = (1.0, 4.0)
+    spin_bounds = (-0.0, 0.01)
+    q_bounds = (1.0, 2.0)
 
     def generate_GW_parameters(key, n_P):
         P = jax.random.uniform(key, (n_P, 7))
@@ -48,7 +48,7 @@ def _(jax):
 def _(generate_GW_parameters, jax, np, sur):
     dt = 0.1
     f_low = 0.0
-    n_train = 100
+    n_train = 20
     P, (qs, chiAs, chiBs) = generate_GW_parameters(jax.random.key(312123), n_train)
 
     hs = []
@@ -126,6 +126,7 @@ def _(np):
         idx = np.searchsorted(t_normalized, t_new)
         amplitudes_new = amplitudes[:, idx]
         phases_new = phases[:, idx]
+
         return np.linspace(0, 1, 100), amplitudes_new, phases_new
 
     return (input_transformation,)
@@ -241,23 +242,15 @@ def _(
 
 
 @app.cell
-def _(hs, mean_amp, mean_phase, np, plot_with_focus, plt, q_index, t, t_eval):
-    def back_transform(t_eval, t_original, amplitudes, phases):
-        assert len(t_eval) == amplitudes.shape[-1]
-        u = -np.log10(np.clip(1 - 0.9 * t_eval, 1e-12, None))
-        t_min, t_max = t_original[0], t_original[-1]
-        t_phys = u * (t_max - t_min) + t_min
+def _(hs, mean_amp, mean_phase, np, plot_with_focus, plt, q_index, t):
+    def back_transform(amplitudes, phases, t_max, t_min):
+        N_eval = amplitudes.shape[-1]
+        t_rec_norm = (1 - np.logspace(0, -1, N_eval, endpoint=True)) / 0.9
+        t_rec = t_rec_norm * (t_max - t_min) + t_min
+        modes = amplitudes * np.exp(1j * phases)
+        return t_rec, modes
 
-        t_out = np.linspace(t_min, t_max, len(t_eval), endpoint=True)
-        # Find indices in t_phys that map to t_out
-        idx = np.searchsorted(t_out, t_phys)
-        idx = np.clip(idx, 0, len(t_out) - 1)
-
-        mode_out = amplitudes[idx] * np.exp(1j * phases[idx])
-
-        return t_out, mode_out
-
-    t_rec, mode_rec = back_transform(t_eval, t, mean_amp, mean_phase)
+    t_rec, mode_rec = back_transform(mean_amp, mean_phase, 100, -4300)
 
     _fig, (_ax1, _ax2) = plt.subplots(2)
     plot_with_focus(_ax1, t, hs[q_index].real, label="Ground Truth", linewidth=1.0)
