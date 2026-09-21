@@ -1,0 +1,35 @@
+from utils.Training import train, load_dataset
+import gpjax as gpx
+
+config = {
+    "run_name": "Test",
+    "data_path": "Experiments/Examples/Data/GW",
+    "problem": "GW",
+    "mode": "(2,2)",
+    "variable": "phase",
+    "train_data_path": "Train-Data/1000-Phases.npz",
+    "val_data_path": "Validation-Data/100-Phases.npz",
+    # Model specification
+    "layer_widths": [7, 4, 4],
+    "activation_function": "sigmoid",
+    "model_init_seed": 7574832,
+    # Training
+    "optimization_seed": 867736,
+    "lr_peak": 0.2,
+    "lr_init": 0.01,
+    "lr_end": 0.1,
+    "warmup_steps": 10,
+    "total_steps": 400,
+    "batch_size": 256,
+    "val_every": 10,
+    "early_stopping_patience": 20,
+    "val_batch_size": 500,
+}
+
+train_data_path = f"{config['data_path']}/{config['train_data_path']}"
+D_train = gpx.SeparableDataset(*load_dataset(train_data_path))
+
+validation_data_path = f"{config['data_path']}/{config['val_data_path']}"
+D_val = gpx.SeparableDataset(*load_dataset(validation_data_path))
+
+train(config, D_train, D_val)
