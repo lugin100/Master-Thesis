@@ -123,7 +123,7 @@ def _(
 @app.cell
 def _(generate_or_load_dataset, prefix):
     train_data_path = prefix / "Train-Data"
-    n_train = 20
+    n_train = 512
     train_seed = 8928124
     P_train, T_train, amps_train, phases_train = generate_or_load_dataset(
         train_data_path, train_seed, n_train
@@ -163,8 +163,7 @@ def _(
         t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
         jnp.savez(test_data_path, P=P, X=t, y=hs.ravel())
 
-    P_test, T_test, Y_test = load_dataset(test_data_path)
-
+    P_test, T_test, mode_test = load_dataset(test_data_path)
     return hs, qs, t
 
 
