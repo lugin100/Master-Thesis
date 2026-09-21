@@ -22,6 +22,11 @@ Operator Learning:
 	-  with GPs, Bostanabad: https://arxiv.org/pdf/2409.04538
 	- Mathematical overview: https://arxiv.org/pdf/2312.14688
 
+FNOs:
+	Original Paper: https://arxiv.org/abs/2010.08895
+	Practical Guide: https://arxiv.org/pdf/2512.01421
+	Library: https://github.com/neuraloperator/neuraloperator
+
 Neural Operators for PDE Learning via linearized uncertainty push-forward: https://arxiv.org/pdf/2406.05072
 
 Physics-informed Neural Operators: https://arxiv.org/pdf/2111.03794
