@@ -6,6 +6,7 @@ Motivation:
 
 Analogy:
 	Operator Learning: Map initial value to solution
+		Important difference: Input has fixed discretization!
 	Probabistic Currying: u(p)(t,x)
 
 Showcases:
