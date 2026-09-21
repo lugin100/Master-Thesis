@@ -34,3 +34,9 @@ Kronecker-structure Matrix computations and GPs:
 
 DLR:
 	Norm: https://static.quillaja.net/IEEE_738-2023.pdf
+
+
+GW Modelling:
+	Frequency Domain ROM modelling overview: https://arxiv.org/pdf/1402.4146
+	ROM with GPR across parameters: https://link.aps.org/accepted/10.1103/PhysRevD.96.123011
+	GWSurrogate: https://www.theoj.org/joss-papers/joss.07073/10.21105.joss.07073.pdf
