@@ -14,54 +14,158 @@ def _():
     import jax
     from jax import numpy as jnp
     import optax as ox
+    from pathlib import Path
+
+    from utils.Training import load_dataset
 
     jax.config.update("jax_enable_x64", True)
-    return gpx, gwsurrogate, jax, jnp, np, ox, plt
+    prefix = Path("Experiments/Examples/Data/GW")  # for file storage
+    return gpx, gwsurrogate, jax, jnp, load_dataset, np, ox, plt, prefix
 
 
 @app.cell
 def _(gwsurrogate):
-    # gwsurrogate.catalog.pull('NRSur7dq4') # Only required once
+    # gwsurrogate.catalog.pull('NRSur7dq4') # Download the model - Only required once
     sur = gwsurrogate.LoadSurrogate("NRSur7dq4")
     return (sur,)
 
 
 @app.cell
-def _(jax):
-    spin_bounds = (-0.0, 0.01)
-    q_bounds = (1.0, 2.0)
+def _(jax, np, sur):
+    q_bounds = (1.0, 4.0)  # Min / max of black hole mass ratios
+    spin_bounds = (-0.4, 0.4)  # Min / max of normalized spin components
+    dt = 0.1  # Ground truth model time step size
+    f_low = 0.0  # Groud truth model minimum modelled frequency
 
     def generate_GW_parameters(key, n_P):
+        # Generate Uniform[0,1) data
         P = jax.random.uniform(key, (n_P, 7))
-
+        # Slice out parameters and linearly scale to bounds
         qs = P[:, 0] * (q_bounds[1] - q_bounds[0]) + q_bounds[0]
         A_spins = P[:, 1:4] * (spin_bounds[1] - spin_bounds[0]) + spin_bounds[0]
         B_spins = P[:, 4:] * (spin_bounds[1] - spin_bounds[0]) + spin_bounds[0]
 
+        # return GW parameters as expected by our model (as normalized data matrix)
+        # and as expected by ground truth model (as sets of parameters in bounds)
         model_params = (qs.squeeze(), A_spins, B_spins)
         return P, model_params
 
-    return (generate_GW_parameters,)
+    def generate_GW_modes(mode, qs, chiAs, chiBs):
+        # Generate given mode for parameter arrays using GWSurrogate model
+        # GWSurroate is not vmappable and has no vectorized API, so a for loop must do :(
+        hs = []
+        for q, chiA, chiB in zip(qs, chiAs, chiBs):
+            t, h, _ = sur(q, chiA, chiB, dt=dt, f_low=f_low)
+            hs.append(h[mode])
+        hs = np.array(hs)
+        return t, hs
+
+    mode = (2, 2)
+    return generate_GW_modes, generate_GW_parameters, mode
 
 
 @app.cell
-def _(generate_GW_parameters, jax, np, sur):
-    dt = 0.1
-    f_low = 0.0
+def _(np):
+    def normalize(data):
+        max = np.max(data, axis=0, keepdims=True)
+        min = np.min(data, axis=0, keepdims=True)
+        normalized_data = (data - min) / (max - min)
+        return normalized_data, max, min
+
+    def input_transformation(t, mode):
+        amplitudes = np.abs(mode)
+        phases = np.unwrap(np.angle(mode))
+
+        # Sample more close to end of interval
+        t_normalized, max_t, min_t = normalize(t)
+        t_new = (1 - np.logspace(0, -1, 100, endpoint=True)) / 0.9
+        idx = np.searchsorted(t_normalized, t_new)
+        amplitudes_new = amplitudes[:, idx]
+        phases_new = phases[:, idx]
+
+        return np.linspace(0, 1, 100), amplitudes_new, phases_new
+
+    return (input_transformation,)
+
+
+@app.cell
+def _(
+    generate_GW_modes,
+    generate_GW_parameters,
+    input_transformation,
+    jax,
+    jnp,
+    load_dataset,
+    mode,
+):
+    def generate_or_load_dataset(path, seed, n_P):
+        amps_path = path / f"{n_P}-Amps.npz"
+        phases_path = path / f"{n_P}-Phases.npz"
+        if not amps_path.exists():
+            print(f"Generating dataset with seed {seed} and {n_P} samples.")
+            key = jax.random.key(seed)
+            P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_P)
+            t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
+            t_new, amps, phases = input_transformation(t, hs)
+            jnp.savez(amps_path, P=P, X=t_new, y=amps.ravel())
+            jnp.savez(phases_path, P=P, X=t_new, y=phases.ravel())
+
+        P, T, amps = load_dataset(amps_path)
+        _, _, phases = load_dataset(phases_path)
+        print(
+            f"Loaded dataset with {P.shape[0]} parameter values and {len(T)} timepoints."
+        )
+        return P, T, amps, phases
+
+    return (generate_or_load_dataset,)
+
+
+@app.cell
+def _(generate_or_load_dataset, prefix):
+    train_data_path = prefix / "Train-Data"
     n_train = 20
-    P, (qs, chiAs, chiBs) = generate_GW_parameters(jax.random.key(312123), n_train)
+    train_seed = 8928124
+    P_train, T_train, amps_train, phases_train = generate_or_load_dataset(
+        train_data_path, train_seed, n_train
+    )
+    return T_train, amps_train, phases_train
 
-    hs = []
-    mode = (2, 2)
-    for q, chiA, chiB in zip(qs, chiAs, chiBs):
-        t, h, _ = sur(q, chiA, chiB, dt=dt, f_low=f_low)
-        hs.append(h[mode])
 
-    t = t
-    hs = np.array(hs)
-    print(t.shape)
-    print(hs.shape)
-    return P, hs, qs, t
+@app.cell
+def _(generate_or_load_dataset, prefix):
+    val_data_path = prefix / "Validation-Data"
+    n_val = 100
+    val_seed = 87387365
+    P_val, T_val, amps_val, phases_val = generate_or_load_dataset(
+        val_data_path, val_seed, n_val
+    )
+    return
+
+
+@app.cell
+def _(
+    generate_GW_modes,
+    generate_GW_parameters,
+    jax,
+    jnp,
+    load_dataset,
+    mode,
+    prefix,
+):
+    # Generate test set (without input transformation!)
+    n_test = 500
+    test_seed = 8658392
+    test_data_path = prefix / f"Test-Data/{n_test}.npz"
+    if not test_data_path.exists():
+        print(f"Generating testset with seed {test_seed} and {n_test} samples.")
+        key = jax.random.key(test_seed)
+        P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_test)
+        t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
+        jnp.savez(test_data_path, P=P, X=t, y=hs.ravel())
+
+    P_test, T_test, Y_test = load_dataset(test_data_path)
+
+    return hs, qs, t
 
 
 @app.cell
@@ -109,50 +213,24 @@ def _(hs, plot_with_focus, plt, t):
 
 
 @app.cell
-def _(np):
-    def normalize(data):
-        max = np.max(data, axis=0, keepdims=True)
-        min = np.min(data, axis=0, keepdims=True)
-        normalized_data = (data - min) / (max - min)
-        return normalized_data, max, min
-
-    def input_transformation(t, mode):
-        amplitudes = np.abs(mode)
-        phases = np.unwrap(np.angle(mode))
-
-        # Sample more close to end of interval
-        t_normalized, max_t, min_t = normalize(t)
-        t_new = (1 - np.logspace(0, -1, 100, endpoint=True)) / 0.9
-        idx = np.searchsorted(t_normalized, t_new)
-        amplitudes_new = amplitudes[:, idx]
-        phases_new = phases[:, idx]
-
-        return np.linspace(0, 1, 100), amplitudes_new, phases_new
-
-    return (input_transformation,)
-
-
-@app.cell
-def _(hs, input_transformation, plt, t):
-    t_transformed, amp_transformed, phases_transformed = input_transformation(t, hs)
-
+def _(T_train, amps_train, phases_train, plt):
     _fig, (_ax1, _ax2) = plt.subplots(1, 2)
-    _ax1.plot(t_transformed, amp_transformed.T)
+    _ax1.plot(T_train, amps_train.reshape(20, 100).T)
     _ax1.set_title("Amplitudes")
-    _ax2.plot(t_transformed, phases_transformed.T)
+    _ax2.plot(T_train, phases_train.reshape(20, 100).T)
     _ax2.set_title("Phases")
     _fig.gca()
-    return amp_transformed, phases_transformed, t_transformed
+    return
 
 
 @app.cell
-def _(P, amp_transformed, gpx, phases_transformed, t_transformed):
-    D_amp = gpx.SeparableDataset(A=P, B=t_transformed, y=amp_transformed.flatten())
-    D_phase = gpx.SeparableDataset(A=P, B=t_transformed, y=phases_transformed.flatten())
-    return D_amp, D_phase
+def _():
+    # D_amp_train = gpx.SeparableDataset(A=P_train, B=T_train, y=amps_train)
+    # D_phase_train = gpx.SeparableDataset(A=P_train, B=T_train, y=phases_train)
+    return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(D_amp, D_phase, gpx, ox):
     likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_amp.n)
     kernel_P = gpx.kernels.RBF()
