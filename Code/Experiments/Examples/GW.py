@@ -42,7 +42,16 @@ def _(gwsurrogate):
 
 
 @app.cell
-def _(jax, np, sur):
+def _(np, sur):
+    _t, h, _ = sur(1.2, (0, 0, 0), (0, 0.2, 0), dt=0.1, f_low=0.0)
+    print(np.array(list(h.values())).shape)
+    mode_index_dict = {key: val for key, val in zip(h.keys(), np.arange(len(h)))}
+    print(mode_index_dict[(3, 2)])
+    return (mode_index_dict,)
+
+
+@app.cell
+def _(jax, modes, np, sur):
     q_bounds = (1.0, 4.0)  # Min / max of black hole mass ratios
     spin_bounds = (-0.4, 0.4)  # Min / max of normalized spin components
     dt = 0.1  # Ground truth model time step size
@@ -61,18 +70,19 @@ def _(jax, np, sur):
         model_params = (qs.squeeze(), A_spins, B_spins)
         return P, model_params
 
-    def generate_GW_modes(mode, qs, chiAs, chiBs):
-        # Generate given mode for parameter arrays using GWSurrogate model
+    def generate_GW_modes(qs, chiAs, chiBs):
+        # Generate all modes for parameter arrays using GWSurrogate model
         # GWSurroate is not vmappable and has no vectorized API, so a for loop must do :(
         hs = []
         for q, chiA, chiB in zip(qs, chiAs, chiBs):
             t, h, _ = sur(q, chiA, chiB, dt=dt, f_low=f_low)
-            hs.append(h[mode])
-        hs = np.array(hs)
-        return t, hs
+            hs.append(list(h.values()))
+        modes = np.array(hs)
+        return t, modes
 
-    mode = (2, 2)
-    return generate_GW_modes, generate_GW_parameters, mode
+    _t, _hs = generate_GW_modes(*generate_GW_parameters(jax.random.key(233), 30)[1])
+    print(_hs.shape)
+    return generate_GW_modes, generate_GW_parameters
 
 
 @app.cell
@@ -91,8 +101,8 @@ def _(np):
         t_normalized, max_t, min_t = normalize(t)
         t_new = (1 - np.logspace(0, -1, 100, endpoint=True)) / 0.9
         idx = np.searchsorted(t_normalized, t_new)
-        amplitudes_new = amplitudes[:, idx]
-        phases_new = phases[:, idx]
+        amplitudes_new = amplitudes[..., idx]
+        phases_new = phases[..., idx]
 
         return np.linspace(0, 1, 100), amplitudes_new, phases_new
 
@@ -101,32 +111,41 @@ def _(np):
 
 @app.cell
 def _(
+    T,
     generate_GW_modes,
     generate_GW_parameters,
     input_transformation,
     jax,
     jnp,
-    load_dataset,
-    mode,
+    mode_index_dict,
 ):
     def generate_or_load_dataset(path, seed, n_P):
-        amps_path = path / f"{n_P}-Amps.npz"
-        phases_path = path / f"{n_P}-Phases.npz"
-        if not amps_path.exists():
+        path = path / f"n={n_P}"
+        if not path.exists():
             print(f"Generating dataset with seed {seed} and {n_P} samples.")
             key = jax.random.key(seed)
             P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_P)
-            t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
-            t_new, amps, phases = input_transformation(t, hs)
-            jnp.savez(amps_path, P=P, X=t_new, y=amps.ravel())
-            jnp.savez(phases_path, P=P, X=t_new, y=phases.ravel())
+            t, modes = generate_GW_modes(qs, chiAs, chiBs)
+            t_new, amps, phases = input_transformation(t, modes)
+            for mode, mode_index in mode_index_dict.items():
+                mode_path = path / f"{mode}"
 
-        P, T, amps = load_dataset(amps_path)
-        _, _, phases = load_dataset(phases_path)
+                jnp.savez(
+                    mode_path / "Amps.npz", P=P, X=t_new, y=amps[:, mode_index].ravel()
+                )
+                jnp.savez(
+                    mode_path / "Phases.npz",
+                    P=P,
+                    X=t_new,
+                    y=phases[:, mode_index].ravel(),
+                )
+
+        # P, T, amps = load_dataset(amps_path)
+        # _, _, phases = load_dataset(phases_path)
         print(
             f"Loaded dataset with {P.shape[0]} parameter values and {len(T)} timepoints."
         )
-        return P, T, amps, phases
+        # return P, T, amps, phases
 
     return (generate_or_load_dataset,)
 
