@@ -191,7 +191,7 @@ def _(
         jnp.savez(test_data_path, P=P, X=t, y=hs)
 
     P_test, T_test, mode_test = load_dataset(test_data_path)
-    return P_test, T_test, hs, mode_test, t
+    return P_test, T_test, mode_test
 
 
 @app.cell(hide_code=True)
@@ -254,7 +254,40 @@ def _(mo):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
+def _(np, plt):
+    from matplotlib.ticker import FixedLocator, ScalarFormatter
+
+    breakpoint = -500
+    focus_multiplier = 3.0
+
+    def forward(t):
+        return np.where(
+            t < breakpoint, t, breakpoint + (t - breakpoint) * focus_multiplier
+        )
+
+    def backward(t):
+        return np.where(
+            t < breakpoint, t, (t - breakpoint) / focus_multiplier + breakpoint
+        )
+
+    # plt.plot(t, [backward(a) for a in t])
+    fig, ax = plt.subplots(layout="constrained")
+
+    def plot_with_focus(ax, t, x, **kwargs):
+        ax.plot(t, x, **kwargs)
+        ax.set_xscale("function", functions=(forward, backward))
+        ax.grid(True, linewidth=1.0, axis="x")
+        major_tick_pos = [-4000, -3500, -3000, -2500, -2000, -1500, -1000, -500, 0]
+        minor_tick_pos = [-250, 100]
+        ax.xaxis.set_major_locator(FixedLocator(major_tick_pos))
+        ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
+        ax.xaxis.set_minor_formatter(ScalarFormatter())
+
+    return (plot_with_focus,)
+
+
+@app.cell
 def _(
     P_test,
     Path,
@@ -321,7 +354,7 @@ def _(
     plot_with_focus(
         _ax1,
         T_test,
-        mode_test.reshape(-1, 44001)[q_eval].real,
+        mode_test[q_eval].real,
         label="Ground Truth",
         linewidth=1.0,
     )
@@ -332,7 +365,7 @@ def _(
     plot_with_focus(
         _ax2,
         T_test,
-        mode_test.reshape(-1, 44001)[q_eval].imag,
+        mode_test[q_eval].imag,
         label="Ground Truth",
         linewidth=1.0,
     )
@@ -340,50 +373,6 @@ def _(
         _ax2, t_rec, mode_rec.T.imag, label="Prediction", linestyle="--", linewidth=1.0
     )
     _ax2.legend()
-    return
-
-
-@app.cell
-def _(np, plt):
-    from matplotlib.ticker import FixedLocator, ScalarFormatter
-
-    breakpoint = -500
-    focus_multiplier = 3.0
-
-    def forward(t):
-        return np.where(
-            t < breakpoint, t, breakpoint + (t - breakpoint) * focus_multiplier
-        )
-
-    def backward(t):
-        return np.where(
-            t < breakpoint, t, (t - breakpoint) / focus_multiplier + breakpoint
-        )
-
-    # plt.plot(t, [backward(a) for a in t])
-    fig, ax = plt.subplots(layout="constrained")
-
-    def plot_with_focus(ax, t, x, **kwargs):
-        ax.plot(t, x, **kwargs)
-        ax.set_xscale("function", functions=(forward, backward))
-        ax.grid(True, linewidth=1.0, axis="x")
-        major_tick_pos = [-4000, -3500, -3000, -2500, -2000, -1500, -1000, -500, 0]
-        minor_tick_pos = [-250, 100]
-        ax.xaxis.set_major_locator(FixedLocator(major_tick_pos))
-        ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
-        ax.xaxis.set_minor_formatter(ScalarFormatter())
-
-    return (plot_with_focus,)
-
-
-@app.cell
-def _(hs, plot_with_focus, plt, t):
-    _fig, (_ax1, _ax2) = plt.subplots(2)
-    plot_with_focus(_ax1, t, hs.real.T)
-    _ax1.set_title("Real part")
-    plot_with_focus(_ax2, t, hs.imag.T)
-    _ax2.set_title("Imaginary part")
-    _fig.gca()
     return
 
 
