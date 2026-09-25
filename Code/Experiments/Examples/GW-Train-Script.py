@@ -2,7 +2,7 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "More-Data-(2, 2)-Amplitude",
+    "run_name": "More-Data_22_Amplitude",
     "data_path": "Experiments/Examples/Data/GW",
     "problem": "GW",
     "mode": "(2, 2)",
