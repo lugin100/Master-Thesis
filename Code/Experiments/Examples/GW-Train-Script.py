@@ -7,8 +7,8 @@ config = {
     "problem": "GW",
     "mode": "(2,2)",
     "variable": "amplitude",
-    "train_data_path": "Train-Data/512-Amps.npz",
-    "val_data_path": "Validation-Data/100-Amps.npz",
+    "train_data_path": "Train-Data/512",
+    "val_data_path": "Validation-Data/100",
     # Model specification
     "layer_widths": [7, 4, 4],
     "activation_function": "sigmoid",
@@ -26,10 +26,10 @@ config = {
     "val_batch_size": 100,
 }
 
-train_data_path = f"{config['data_path']}/{config['train_data_path']}"
+train_data_path = f"{config['data_path']}/{config['train_data_path']}/{config['mode']}-{config['variable'].npz}"
 D_train = gpx.SeparableDataset(*load_dataset(train_data_path))
 
-validation_data_path = f"{config['data_path']}/{config['val_data_path']}"
+validation_data_path = f"{config['data_path']}/{config['val_data_path']}/{config['mode']}-{config['variable'].npz}"
 D_val = gpx.SeparableDataset(*load_dataset(validation_data_path))
 
 train(config, D_train, D_val)

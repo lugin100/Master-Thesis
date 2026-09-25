@@ -46,7 +46,7 @@ def _(jax, np, sur):
     q_bounds = (1.0, 4.0)  # Min / max of black hole mass ratios
     spin_bounds = (-0.4, 0.4)  # Min / max of normalized spin components
     dt = 0.1  # Ground truth model time step size
-    f_low = 0.0  # Groud truth model minimum modelled frequency
+    f_low = 0.0  # Ground truth model minimum modelled frequency
 
     def generate_GW_parameters(key, n_P):
         # Generate Uniform[0,1) data
@@ -71,8 +71,7 @@ def _(jax, np, sur):
         hs = np.array(hs)
         return t, hs
 
-    mode = (2, 2)
-    return generate_GW_modes, generate_GW_parameters, mode
+    return generate_GW_modes, generate_GW_parameters
 
 
 @app.cell
@@ -96,64 +95,61 @@ def _(np):
 
         return np.linspace(0, 1, 100), amplitudes_new, phases_new
 
-    return (input_transformation,)
+    return
 
 
-@app.cell
-def _(
-    generate_GW_modes,
-    generate_GW_parameters,
-    input_transformation,
-    jax,
-    jnp,
-    load_dataset,
-    mode,
-):
-    def generate_or_load_dataset(path, seed, n_P):
-        amps_path = path / f"{n_P}-Amps.npz"
-        phases_path = path / f"{n_P}-Phases.npz"
-        if not amps_path.exists():
-            print(f"Generating dataset with seed {seed} and {n_P} samples.")
+app._unparsable_cell(
+    r"""
+    def generate_or_load_dataset(base_path, seed, n_P, mode, variable):
+        path = base_path / f"{n_P}/{mode}-{variable}.npz"
+        if not path.exists():
+            print(f"Generating dataset for mode {mode}, variable {variable} and with {n_P} samples.")
             key = jax.random.key(seed)
             P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_P)
             t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
             t_new, amps, phases = input_transformation(t, hs)
-            jnp.savez(amps_path, P=P, X=t_new, y=amps.ravel())
-            jnp.savez(phases_path, P=P, X=t_new, y=phases.ravel())
+            y = amps if variable == "amplitude" else phases
+            jnp.savez(path, P=P, X=t_new, y=y.ravel())
 
-        P, T, amps = load_dataset(amps_path)
-        _, _, phases = load_dataset(phases_path)
+        P, T, y = load_dataset(path)
         print(
-            f"Loaded dataset with {P.shape[0]} parameter values and {len(T)} timepoints."
+            f"Loaded {P.shape[0]} samples of {variable}s for mode {mode}} at {len(T)} timepoints."
         )
-        return P, T, amps, phases
-
-    return (generate_or_load_dataset,)
+        return P, T, y
+    """,
+    name="_",
+)
 
 
 @app.cell
-def _(generate_or_load_dataset, gpx, prefix):
+def _():
+    mode = (2, 2)
+    variable = "amplitude"
+    return mode, variable
+
+
+@app.cell
+def _(generate_or_load_dataset, gpx, mode, prefix, variable):
     train_data_path = prefix / "Train-Data"
     n_train = 512
     train_seed = 8928124
-    P_train, T_train, amps_train, phases_train = generate_or_load_dataset(
-        train_data_path, train_seed, n_train
+    P_train, T_train, y_train = generate_or_load_dataset(
+        train_data_path, train_seed, n_train, mode, variable
     )
 
-    D_train_amps = gpx.SeparableDataset(P_train, T_train, amps_train)
-    D_train_phases = gpx.SeparableDataset(P_train, T_train, phases_train)
-    return D_train_amps, D_train_phases, T_train, amps_train, phases_train
+    D_train = gpx.SeparableDataset(P_train, T_train, y_train)
+    return D_train, T_train
 
 
 @app.cell
-def _(generate_or_load_dataset, prefix):
+def _(generate_or_load_dataset, mode, prefix, variable):
     val_data_path = prefix / "Validation-Data"
     n_val = 100
     val_seed = 87387365
-    P_val, T_val, amps_val, phases_val = generate_or_load_dataset(
-        val_data_path, val_seed, n_val
+    P_val, T_val, y_val = generate_or_load_dataset(
+        val_data_path, val_seed, n_val, mode, variable
     )
-    return P_val, T_val, amps_val, phases_val
+    return P_val, T_val, y_val
 
 
 @app.cell
@@ -169,96 +165,64 @@ def _(
     # Generate test set (without input transformation!)
     n_test = 500
     test_seed = 8658392
-    test_data_path = prefix / f"Test-Data/{n_test}.npz"
+    test_data_path = prefix / f"Test-Data/{n_test}/{mode}.npz"
     if not test_data_path.exists():
         print(f"Generating testset with seed {test_seed} and {n_test} samples.")
         key = jax.random.key(test_seed)
         P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_test)
         t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
-        jnp.savez(test_data_path, P=P, X=t, y=hs.ravel())
+        jnp.savez(test_data_path, P=P, X=t, y=hs)
 
     P_test, T_test, mode_test = load_dataset(test_data_path)
     return P_test, T_test, hs, mode_test, qs, t
 
 
 @app.cell
-def _(D_train_amps, D_train_phases, Path, gpx, load_model, prefix):
-    # Load checkpoints
+def _(D_train, Path, gpx, load_model, prefix):
+    # Load checkpoint
 
     run_name = "Test-Amps"
-    checkpoint_amps_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
+    checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
-    opt_prior_amps = load_model(checkpoint_amps_path)
-    likelihood_amps = gpx.likelihoods.Gaussian(
-        num_datapoints=D_train_amps.n, obs_stddev=0.001
-    )
-    opt_posterior_amps = opt_prior_amps * likelihood_amps
+    opt_prior = load_model(checkpoint_path)
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_train.n, obs_stddev=0.001)
+    opt_posterior = opt_prior * likelihood
 
-    run_name = "Test-Phase"
-    checkpoint_phase_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
-
-    opt_prior_phase = load_model(checkpoint_phase_path)
-    likelihood_phase = gpx.likelihoods.Gaussian(
-        num_datapoints=D_train_phases.n, obs_stddev=0.001
-    )
-    opt_posterior_phase = opt_prior_phase * likelihood_phase
-    return opt_posterior_amps, opt_posterior_phase
+    return (opt_posterior,)
 
 
 @app.cell
-def _(D_train_amps, D_train_phases, opt_posterior_amps, opt_posterior_phase):
-    cond_posterior_amps = opt_posterior_amps.condition_on_data(
-        D_train_amps, jitter=1e-9
-    )
-    cond_posterior_phase = opt_posterior_phase.condition_on_data(
-        D_train_phases, jitter=1e-9
-    )
-    return cond_posterior_amps, cond_posterior_phase
+def _(D_train, opt_posterior):
+    cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
+    return (cond_posterior,)
 
 
 @app.cell
-def _(P_val, T_val, cond_posterior_phase, jnp, np, phases_val, plt):
+def _(P_val, T_val, cond_posterior, jnp, np, plt, y_val):
     q_eval = 17
     t_eval = np.linspace(0, 1, 1000)
-    _latent_dist = cond_posterior_phase.predict(
+    _latent_dist = cond_posterior.predict(
         P_val[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
     )
-    _predictive_dist_phase = cond_posterior_phase.likelihood(_latent_dist)
+    _predictive_dist = cond_posterior.likelihood(_latent_dist)
 
-    mean_phase = _predictive_dist_phase.mean
-    std_phase = jnp.sqrt(_predictive_dist_phase.variance)
-    # plt.fill_between(
-    #    t_transformed[::100],
-    #    mean_amp - 2 * std_amp,
-    #    mean_amp + 2 * std_amp,
-    #    alpha=0.2,
-    #    label="Two sigma",
-    # )
-    plt.plot(T_val, phases_val.reshape(100, 100)[q_eval], linestyle="--", color="red")
-    plt.plot(t_eval, mean_phase, alpha=0.5, color="cyan")
+    mean = _predictive_dist.mean
+    std = jnp.sqrt(_predictive_dist.variance)
+    plt.fill_between(
+        t_eval,
+        mean - 2 * std,
+        mean + 2 * std,
+        alpha=0.2,
+        label="Two sigma",
+    )
+    plt.plot(T_val, y_val.reshape(100, 100)[q_eval], linestyle="--", color="red")
+    plt.plot(t_eval, mean, alpha=0.5, color="cyan")
     plt.gca()
-    return mean_phase, q_eval, std_phase, t_eval
+    return q_eval, t_eval
 
 
 @app.cell
-def _(P_val, T_val, amps_val, cond_posterior_amps, plt, q_eval, t_eval):
-    _latent_dist = cond_posterior_amps.predict(
-        P_val[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
-    )
-    _predictive_dist_amps = cond_posterior_amps.likelihood(_latent_dist)
-
-    mean_amps = _predictive_dist_amps.mean
-    # std_amps = jnp.sqrt(_predictive_dist_amps.variance)
-    # plt.fill_between(
-    #    t_transformed[::100],
-    #    mean_amp - 2 * std_amp,
-    #    mean_amp + 2 * std_amp,
-    #    alpha=0.2,
-    #    label="Two sigma",
-    # )
-    plt.plot(T_val, amps_val.reshape(100, 100)[q_eval], linestyle="--", color="red")
-    plt.plot(t_eval, mean_amps, alpha=0.5, color="cyan")
-    plt.gca()
+def _():
     return
 
 
