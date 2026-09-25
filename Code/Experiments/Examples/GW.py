@@ -148,7 +148,7 @@ def _(generate_or_load_dataset, gpx, mode, prefix, variable):
     )
 
     D_train = gpx.SeparableDataset(P_train, T_train, y_train)
-    return D_train, T_train
+    return D_train, T_train, n_train, train_data_path, train_seed
 
 
 @app.cell
@@ -187,27 +187,36 @@ def _(
     return P_test, T_test, hs, mode_test, qs, t
 
 
-@app.cell
-def _(D_train, Path, gpx, load_model, prefix):
-    # Load checkpoint
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Visualize single model's prediction in transformed input space
+    """)
+    return
 
+
+@app.cell
+def _(
+    D_train,
+    P_val,
+    Path,
+    T_val,
+    gpx,
+    jnp,
+    load_model,
+    np,
+    plt,
+    prefix,
+    y_val,
+):
     run_name = "Test-Amps"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
     likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_train.n, obs_stddev=0.001)
     opt_posterior = opt_prior * likelihood
-    return (opt_posterior,)
-
-
-@app.cell
-def _(D_train, opt_posterior):
     cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
-    return (cond_posterior,)
 
-
-@app.cell
-def _(P_val, T_val, cond_posterior, jnp, np, plt, y_val):
     q_eval = 17
     t_eval = np.linspace(0, 1, 1000)
     _latent_dist = cond_posterior.predict(
@@ -221,44 +230,75 @@ def _(P_val, T_val, cond_posterior, jnp, np, plt, y_val):
         t_eval,
         mean - 2 * std,
         mean + 2 * std,
-        alpha=0.2,
+        alpha=0.6,
         label="Two sigma",
     )
-    plt.plot(T_val, y_val.reshape(100, 100)[q_eval], linestyle="--", color="red")
+    plt.plot(T_val, y_val.reshape(256, 128)[q_eval], linestyle="--", color="red")
     plt.plot(t_eval, mean, alpha=0.5, color="cyan")
     plt.gca()
-    return q_eval, t_eval
+    return cond_posterior, q_eval, t_eval
 
 
-@app.cell
-def _():
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Prediction on test set
+    """)
     return
 
 
 @app.cell
 def _(
     P_test,
+    Path,
     T_test,
-    cond_posterior_amps,
-    cond_posterior_phase,
+    cond_posterior,
+    generate_or_load_dataset,
+    gpx,
+    load_model,
+    mode,
     mode_test,
+    n_train,
     np,
     plot_with_focus,
     plt,
+    prefix,
     q_eval,
     t_eval,
+    train_data_path,
+    train_seed,
 ):
-    _latent_dist = cond_posterior_amps.predict(
-        P_test[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
-    )
-    _predictive_dist_amps = cond_posterior_amps.likelihood(_latent_dist)
-    _mean_amps = _predictive_dist_amps.mean
+    _run_name = "Test"
 
-    _latent_dist = cond_posterior_phase.predict(
-        P_test[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
-    )
-    _predictive_dist_phase = cond_posterior_phase.likelihood(_latent_dist)
-    _mean_phase = _predictive_dist_phase.mean
+    variables = ["amplitude", "phase"]
+
+    means = []
+    for _variable in variables:
+        # Load checkpoint
+        _checkpoint_path = Path(
+            f"{prefix}/Checkpoints/{_run_name}-{mode}-{_variable}.eqx"
+        )
+        checkpoint = load_model(_checkpoint_path)
+
+        # Load conditioning sets
+        D_cond = gpx.SeparableDataset(
+            *generate_or_load_dataset(
+                train_data_path, train_seed, n_train, mode, _variable
+            )
+        )
+
+        # Conditioning
+        _likelihood = gpx.likelihoods.Gaussian(
+            num_datapoints=D_cond.n, obs_stddev=0.001
+        )
+        posterior = checkpoint * _likelihood
+        _cond_posterior = posterior.condition_on_data(D_cond, jitter=1e-9)
+        _latent_dist = _cond_posterior.predict(
+            P_test[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
+        )
+        _predictive_dist = cond_posterior.likelihood(_latent_dist)
+        mean_pred = _predictive_dist.mean
+        means.append(mean_pred)
 
     def back_transform(amplitudes, phases, t_max, t_min):
         N_eval = amplitudes.shape[-1]
@@ -267,7 +307,7 @@ def _(
         modes = amplitudes * np.exp(1j * phases)
         return t_rec, modes
 
-    t_rec, mode_rec = back_transform(_mean_amps[None], _mean_phase[None], 100, -4300)
+    t_rec, mode_rec = back_transform(means[0], means[1], 100, -4300)
 
     print(mode_test.shape)
     _fig, (_ax1, _ax2) = plt.subplots(2)
@@ -452,6 +492,13 @@ def _(hs, mode_rec, plot_with_focus, plt, q_index, t, t_rec):
     )
     _ax1.legend()
     return
+
+
+@app.cell
+def _():
+    import marimo as mo
+
+    return (mo,)
 
 
 if __name__ == "__main__":
