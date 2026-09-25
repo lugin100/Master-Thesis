@@ -6,6 +6,7 @@ import tueplots
 from tueplots import bundles
 
 import matplotlib.style
+from matplotlib.ticker import FixedLocator, ScalarFormatter
 
 matplotlib.style.use("default")
 plt.rcParams.update(bundles.beamer_moml())
@@ -256,3 +257,27 @@ def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
     plt.ylabel(axis_labels[1])
     plt.legend(facecolor="gray")
     return plt.gca()
+
+
+breakpoint = -500
+focus_multiplier = 3.0
+
+
+def forward(t):
+    return np.where(t < breakpoint, t, breakpoint + (t - breakpoint) * focus_multiplier)
+
+
+def backward(t):
+    return np.where(t < breakpoint, t, (t - breakpoint) / focus_multiplier + breakpoint)
+
+
+def plot_with_focus(ax, t, x, **kwargs):
+    ax.plot(t, x, **kwargs)
+    ax.set_xscale("function", functions=(forward, backward))
+    ax.grid(True, linewidth=1.0, axis="x")
+    major_tick_pos = [-4000, -3500, -3000, -2500, -2000, -1500, -1000, -500, 0]
+    minor_tick_pos = [-250, 100]
+    ax.xaxis.set_major_locator(FixedLocator(major_tick_pos))
+    ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
+    ax.xaxis.set_minor_formatter(ScalarFormatter())
+    ax.xaxis.set_label_text("Dimensionless time")

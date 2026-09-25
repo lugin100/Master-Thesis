@@ -24,6 +24,7 @@ def _():
 
     from utils.Model import load_model
     from utils.Training import load_dataset
+    from Plotting import plot_with_focus
 
     jax.config.update("jax_enable_x64", True)
     prefix = Path("Experiments/Examples/Data/GW")  # for file storage
@@ -36,6 +37,7 @@ def _():
         load_dataset,
         load_model,
         np,
+        plot_with_focus,
         plt,
         prefix,
     )
@@ -255,39 +257,6 @@ def _(mo):
 
 
 @app.cell
-def _(np, plt):
-    from matplotlib.ticker import FixedLocator, ScalarFormatter
-
-    breakpoint = -500
-    focus_multiplier = 3.0
-
-    def forward(t):
-        return np.where(
-            t < breakpoint, t, breakpoint + (t - breakpoint) * focus_multiplier
-        )
-
-    def backward(t):
-        return np.where(
-            t < breakpoint, t, (t - breakpoint) / focus_multiplier + breakpoint
-        )
-
-    # plt.plot(t, [backward(a) for a in t])
-    fig, ax = plt.subplots(layout="constrained")
-
-    def plot_with_focus(ax, t, x, **kwargs):
-        ax.plot(t, x, **kwargs)
-        ax.set_xscale("function", functions=(forward, backward))
-        ax.grid(True, linewidth=1.0, axis="x")
-        major_tick_pos = [-4000, -3500, -3000, -2500, -2000, -1500, -1000, -500, 0]
-        minor_tick_pos = [-250, 100]
-        ax.xaxis.set_major_locator(FixedLocator(major_tick_pos))
-        ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
-        ax.xaxis.set_minor_formatter(ScalarFormatter())
-
-    return (plot_with_focus,)
-
-
-@app.cell
 def _(
     P_test,
     Path,
@@ -349,7 +318,6 @@ def _(
 
     t_rec, mode_rec = back_transform(means[0], means[1], 100, -4300)
 
-    print(mode_test.shape)
     _fig, (_ax1, _ax2) = plt.subplots(2)
     plot_with_focus(
         _ax1,
