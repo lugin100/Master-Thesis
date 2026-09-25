@@ -25,6 +25,7 @@ def _():
     from utils.Model import load_model
     from utils.Training import load_dataset
     from Plotting import plot_with_focus
+    import re
 
     jax.config.update("jax_enable_x64", True)
     prefix = Path("Experiments/Examples/Data/GW")  # for file storage
@@ -40,6 +41,7 @@ def _():
         plot_with_focus,
         plt,
         prefix,
+        re,
     )
 
 
@@ -124,11 +126,12 @@ def _(
             print(
                 f"Generating dataset for mode {mode}, variable {variable} and with {n_P} samples."
             )
+            print(path)
             key = jax.random.key(seed)
             P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_P)
             t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
             t_new, amps, phases = input_transformation(t, hs)
-            y = amps if variable == "amplitude" else phases
+            y = amps if variable == "Amplitude" else phases
             jnp.savez(path, P=P, X=t_new, y=y.ravel())
 
         P, T, y = load_dataset(path)
@@ -143,7 +146,7 @@ def _(
 @app.cell
 def _():
     mode = (2, 2)
-    variable = "amplitude"
+    variable = "Amplitude"
     return mode, variable
 
 
@@ -218,7 +221,7 @@ def _(
     prefix,
     y_val,
 ):
-    run_name = "Test-Amps"
+    run_name = "More-Data_22_Amplitude"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -226,7 +229,7 @@ def _(
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
 
-    q_eval = 17
+    q_eval = 15
     t_eval = np.linspace(0, 1, 1000)
     _latent_dist = cond_posterior.predict(
         P_val[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
@@ -273,22 +276,22 @@ def _(
     plt,
     prefix,
     q_eval,
+    re,
     t_eval,
     train_data_path,
     train_seed,
 ):
-    _run_name = "Test"
+    _run_name = "More-Data"
 
-    variables = ["amplitude", "phase"]
-
+    variables = ["Amplitude", "Phase"]
+    mode_str = re.sub("\(|\ |\)|\,", "", str(mode))
     means = []
     for _variable in variables:
         # Load checkpoint
         _checkpoint_path = Path(
-            f"{prefix}/Checkpoints/{_run_name}-{mode}-{_variable}.eqx"
+            f"{prefix}/Checkpoints/{_run_name}_{mode_str}_{_variable}.eqx"
         )
         checkpoint = load_model(_checkpoint_path)
-
         # Load conditioning sets
         D_cond = gpx.SeparableDataset(
             *generate_or_load_dataset(
@@ -329,7 +332,6 @@ def _(
     plot_with_focus(
         _ax1, t_rec, mode_rec.T.real, label="Prediction", linestyle="--", linewidth=1.0
     )
-    _ax1.legend()
     plot_with_focus(
         _ax2,
         T_test,
@@ -340,7 +342,7 @@ def _(
     plot_with_focus(
         _ax2, t_rec, mode_rec.T.imag, label="Prediction", linestyle="--", linewidth=1.0
     )
-    _ax2.legend()
+    _fig.gca()
     return
 
 
