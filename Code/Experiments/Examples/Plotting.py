@@ -273,6 +273,7 @@ def backward(t):
 
 def plot_with_focus(ax, t, x, **kwargs):
     ax.plot(t, x, **kwargs)
+    ax.legend(loc="upper left")
     ax.set_xscale("function", functions=(forward, backward))
     ax.grid(True, linewidth=1.0, axis="x")
     major_tick_pos = [-4000, -3500, -3000, -2500, -2000, -1500, -1000, -500, 0]
