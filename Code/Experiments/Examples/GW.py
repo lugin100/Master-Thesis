@@ -76,6 +76,8 @@ def _(jax, np, sur):
 
 @app.cell
 def _(np):
+    n_t_train = 128
+
     def normalize(data):
         max = np.max(data, axis=0, keepdims=True)
         min = np.min(data, axis=0, keepdims=True)
@@ -88,22 +90,31 @@ def _(np):
 
         # Sample more close to end of interval
         t_normalized, max_t, min_t = normalize(t)
-        t_new = (1 - np.logspace(0, -1, 100, endpoint=True)) / 0.9
+        t_new = (1 - np.logspace(0, -1, n_t_train, endpoint=True)) / 0.9
         idx = np.searchsorted(t_normalized, t_new)
         amplitudes_new = amplitudes[:, idx]
         phases_new = phases[:, idx]
 
-        return np.linspace(0, 1, 100), amplitudes_new, phases_new
+        return np.linspace(0, 1, n_t_train), amplitudes_new, phases_new
 
-    return
+    return (input_transformation,)
 
 
-app._unparsable_cell(
-    r"""
+@app.cell
+def _(
+    generate_GW_modes,
+    generate_GW_parameters,
+    input_transformation,
+    jax,
+    jnp,
+    load_dataset,
+):
     def generate_or_load_dataset(base_path, seed, n_P, mode, variable):
         path = base_path / f"{n_P}/{mode}-{variable}.npz"
         if not path.exists():
-            print(f"Generating dataset for mode {mode}, variable {variable} and with {n_P} samples.")
+            print(
+                f"Generating dataset for mode {mode}, variable {variable} and with {n_P} samples."
+            )
             key = jax.random.key(seed)
             P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_P)
             t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
@@ -113,12 +124,11 @@ app._unparsable_cell(
 
         P, T, y = load_dataset(path)
         print(
-            f"Loaded {P.shape[0]} samples of {variable}s for mode {mode}} at {len(T)} timepoints."
+            f"Loaded {P.shape[0]} samples of {variable}s for mode {mode} at {len(T)} timepoints."
         )
         return P, T, y
-    """,
-    name="_",
-)
+
+    return (generate_or_load_dataset,)
 
 
 @app.cell
@@ -131,7 +141,7 @@ def _():
 @app.cell
 def _(generate_or_load_dataset, gpx, mode, prefix, variable):
     train_data_path = prefix / "Train-Data"
-    n_train = 512
+    n_train = 1024
     train_seed = 8928124
     P_train, T_train, y_train = generate_or_load_dataset(
         train_data_path, train_seed, n_train, mode, variable
@@ -144,7 +154,7 @@ def _(generate_or_load_dataset, gpx, mode, prefix, variable):
 @app.cell
 def _(generate_or_load_dataset, mode, prefix, variable):
     val_data_path = prefix / "Validation-Data"
-    n_val = 100
+    n_val = 256
     val_seed = 87387365
     P_val, T_val, y_val = generate_or_load_dataset(
         val_data_path, val_seed, n_val, mode, variable
@@ -163,7 +173,7 @@ def _(
     prefix,
 ):
     # Generate test set (without input transformation!)
-    n_test = 500
+    n_test = 512
     test_seed = 8658392
     test_data_path = prefix / f"Test-Data/{n_test}/{mode}.npz"
     if not test_data_path.exists():
@@ -187,7 +197,6 @@ def _(D_train, Path, gpx, load_model, prefix):
     opt_prior = load_model(checkpoint_path)
     likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_train.n, obs_stddev=0.001)
     opt_posterior = opt_prior * likelihood
-
     return (opt_posterior,)
 
 

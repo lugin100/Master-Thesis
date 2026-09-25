@@ -7,8 +7,8 @@ config = {
     "problem": "GW",
     "mode": "(2,2)",
     "variable": "amplitude",
-    "train_data_path": "Train-Data/512",
-    "val_data_path": "Validation-Data/100",
+    "train_data_path": "Train-Data/1024",
+    "val_data_path": "Validation-Data/256",
     # Model specification
     "layer_widths": [7, 4, 4],
     "activation_function": "sigmoid",
@@ -23,7 +23,7 @@ config = {
     "batch_size": 256,
     "val_every": 10,
     "early_stopping_patience": 4,
-    "val_batch_size": 100,
+    "val_batch_size": 128,
 }
 
 train_data_path = f"{config['data_path']}/{config['train_data_path']}/{config['mode']}-{config['variable'].npz}"
