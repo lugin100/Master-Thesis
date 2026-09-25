@@ -2,10 +2,10 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Test-Amps",
+    "run_name": "More-Data-(2, 2)-Amplitude",
     "data_path": "Experiments/Examples/Data/GW",
     "problem": "GW",
-    "mode": "(2,2)",
+    "mode": "(2, 2)",
     "variable": "amplitude",
     "train_data_path": "Train-Data/1024",
     "val_data_path": "Validation-Data/256",
@@ -20,16 +20,16 @@ config = {
     "lr_end": 0.1,
     "warmup_steps": 10,
     "total_steps": 400,
-    "batch_size": 256,
+    "batch_size": 128,
     "val_every": 10,
     "early_stopping_patience": 4,
     "val_batch_size": 128,
 }
 
-train_data_path = f"{config['data_path']}/{config['train_data_path']}/{config['mode']}-{config['variable'].npz}"
+train_data_path = f"{config['data_path']}/{config['train_data_path']}/{config['mode']}-{config['variable']}.npz"
 D_train = gpx.SeparableDataset(*load_dataset(train_data_path))
 
-validation_data_path = f"{config['data_path']}/{config['val_data_path']}/{config['mode']}-{config['variable'].npz}"
+validation_data_path = f"{config['data_path']}/{config['val_data_path']}/{config['mode']}-{config['variable']}.npz"
 D_val = gpx.SeparableDataset(*load_dataset(validation_data_path))
 
 train(config, D_train, D_val)
