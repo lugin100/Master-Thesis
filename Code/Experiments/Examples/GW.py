@@ -6,6 +6,13 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import marimo as mo
+
+    return (mo,)
+
+
+@app.cell
+def _():
     import numpy as np
     from matplotlib import pyplot as plt
     import gwsurrogate
@@ -148,7 +155,7 @@ def _(generate_or_load_dataset, gpx, mode, prefix, variable):
     )
 
     D_train = gpx.SeparableDataset(P_train, T_train, y_train)
-    return D_train, T_train, n_train, train_data_path, train_seed
+    return D_train, n_train, train_data_path, train_seed
 
 
 @app.cell
@@ -184,7 +191,7 @@ def _(
         jnp.savez(test_data_path, P=P, X=t, y=hs)
 
     P_test, T_test, mode_test = load_dataset(test_data_path)
-    return P_test, T_test, hs, mode_test, qs, t
+    return P_test, T_test, hs, mode_test, t
 
 
 @app.cell(hide_code=True)
@@ -247,7 +254,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     P_test,
     Path,
@@ -333,19 +340,6 @@ def _(
         _ax2, t_rec, mode_rec.T.imag, label="Prediction", linestyle="--", linewidth=1.0
     )
     _ax2.legend()
-    return mode_rec, t_rec
-
-
-@app.cell
-def _(T_train, amps_train, phases_train, plt):
-    q_plot = 0
-
-    _fig, (_ax1, _ax2) = plt.subplots(1, 2)
-    _ax1.plot(T_train, amps_train.reshape(512, 100)[q_plot])
-    _ax1.set_title("Amplitudes")
-    _ax2.plot(T_train, phases_train.reshape(512, 100)[q_plot])
-    _ax2.set_title("Phases")
-    _fig.gca()
     return
 
 
@@ -391,114 +385,6 @@ def _(hs, plot_with_focus, plt, t):
     _ax2.set_title("Imaginary part")
     _fig.gca()
     return
-
-
-@app.cell
-def _():
-    return
-
-
-@app.cell
-def _():
-    # D_amp_train = gpx.SeparableDataset(A=P_train, B=T_train, y=amps_train)
-    # D_phase_train = gpx.SeparableDataset(A=P_train, B=T_train, y=phases_train)
-    return
-
-
-@app.cell(disabled=True)
-def _():
-    """
-    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_amp.n)
-    kernel_P = gpx.kernels.RBF()
-    kernel_X = gpx.kernels.RBF()
-    meanf = gpx.mean_functions.Zero()
-    prior_P = gpx.gps.Prior(mean_function=meanf, kernel=kernel_P)
-    prior_X = gpx.gps.Prior(mean_function=meanf, kernel=kernel_X)
-    prior = gpx.separable_gps.SeparablePrior(prior_P, prior_X)
-    posterior = prior * likelihood
-
-    optimizer = ox.chain(ox.clip(1.0), ox.adamw(learning_rate=1e-1))
-    posterior_amp, history = gpx.fit(
-        model=posterior,
-        objective=lambda p, d: -gpx.objectives.separable_conjugate_mll(p, d),
-        train_data=D_amp,
-        optim=optimizer,
-        num_iters=1000,
-    )
-
-    posterior_amp = posterior_amp.condition_on_data(D_amp)
-
-    posterior_phase, history = gpx.fit(
-        model=posterior,
-        objective=lambda p, d: -gpx.objectives.separable_conjugate_mll(p, d),
-        train_data=D_phase,
-        optim=optimizer,
-        num_iters=1000,
-    )
-
-    posterior_phase = posterior_phase.condition_on_data(D_phase)
-    """
-    return
-
-
-@app.cell
-def _():
-    return
-
-
-@app.cell
-def _(
-    mean_phase,
-    phases_transformed,
-    plt,
-    posterior_phase,
-    q_index,
-    qs,
-    std_phase,
-    t_eval,
-    t_transformed,
-):
-    _latent_dist = posterior_phase.predict(
-        qs[q_index][None, None], t_eval[:, None], return_covariance_type="diagonal"
-    )
-    _predictive_dist = posterior_phase.likelihood(_latent_dist)
-
-    # mean_phase = _predictive_dist.mean
-    # std_phase = jnp.sqrt(_predictive_dist.variance)
-    plt.fill_between(
-        t_transformed[::100],
-        mean_phase - 2 * std_phase,
-        mean_phase + 2 * std_phase,
-        alpha=0.2,
-        label="Two sigma",
-    )
-    plt.plot(t_transformed, phases_transformed[q_index], linestyle="--", color="red")
-    plt.plot(t_eval, mean_phase, alpha=0.5, color="cyan")
-    plt.gca()
-    return
-
-
-@app.cell
-def _(hs, mode_rec, plot_with_focus, plt, q_index, t, t_rec):
-    _fig, (_ax1, _ax2) = plt.subplots(2)
-    plot_with_focus(_ax1, t, hs[q_index].real, label="Ground Truth", linewidth=1.0)
-    plot_with_focus(
-        _ax1, t_rec, mode_rec.T.real, label="Prediction", linestyle="--", linewidth=1.0
-    )
-    _ax1.legend()
-    plot_with_focus(_ax2, t, hs[q_index].imag, label="Ground Truth", linewidth=1.0)
-    plot_with_focus(
-        _ax2, t_rec, mode_rec.T.imag, label="Prediction", linestyle="--", linewidth=1.0
-    )
-    _ax1.legend()
-    return
-
-
-@app.cell
-def _():
-    import marimo as mo
-
-    return (mo,)
 
 
 if __name__ == "__main__":
