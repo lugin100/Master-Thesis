@@ -32,21 +32,9 @@ def _():
     import exponax as ex
     import gpjax as gpx
     from Examples.Plotting import plot_trajectory_animation
-    from gpjax.mean_functions import Zero as zero_mean
-    from gpjax.kernels import Matern32
-    from gpjax import separable_gps
 
     jax.config.update("jax_enable_x64", True)  # Double precision
-    return (
-        Matern32,
-        ex,
-        gpx,
-        jax,
-        jnp,
-        plot_trajectory_animation,
-        separable_gps,
-        zero_mean,
-    )
+    return ex, gpx, jax, jnp, plot_trajectory_animation
 
 
 @app.cell(hide_code=True)
@@ -130,15 +118,30 @@ def _(S_test, compute_numerical_ground_truth, mo, plot_trajectory_animation):
 
 
 @app.cell
-def _(P_test, S_test, T_test, gpx, solution_test):
+def _(P_test, S_test, T_test, gpx, jnp, solution_test):
     # Training data is sparse subset of test data
     P_train = P_test[::2]
     T_train = T_test[::5]
     S_train = S_test[::10]
     solution_train = solution_test[::2, ::5, ::10]
+
+    print(solution_train.shape)
+    # y_train_ravelled = solution_train.ravel()
+    # y_train_multioutput = jnp.array([y_train_ravelled, 1.0*y_train_ravelled, 1.3*y_train_ravelled]).mT
+    solution_train_multioutput = jnp.stack(
+        [solution_train, 1.3 * solution_train, 1.5 * solution_train], axis=3
+    )
+    print(solution_train_multioutput.shape)
+    y_train_multioutput = (
+        solution_train_multioutput.reshape(5, -1, 3)
+        .reshape(5, -1)
+        .reshape(-1)
+        .reshape(300, 3)
+    )
+    print(y_train_multioutput.shape)
     X_train = gpx.cartesian_concatenation(T_train, S_train)
-    y_train = solution_train.ravel()
-    D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
+    D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train_multioutput)
+    # print(D.__repr__())
     return D, P_train, S_train, T_train, solution_train
 
 
@@ -154,20 +157,29 @@ def _(mo):
     return
 
 
-@app.cell
-def _(D, Matern32, gpx, separable_gps, zero_mean):
+app._unparsable_cell(
+    r"""
     kernel_X = Matern32(active_dims=[0, 1])
-
+    coreg_key = jax.random.key(78421782)
+    coreg = gpx.parameters.CoregionalizationMatrix(num_outputs=3, rank=0, key=coreg_key)
+    print(coreg.B)
+    kernel_X = gpx.kernels.ICMKernel(
+        base_kernel=kernel_X,
+        coregionalization_matrix=coreg,
+    )
     meanf_X = zero_mean()
     prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
     kernel_P = Matern32(active_dims=[0])
     meanf_P = zero_mean()
     prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
-    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
+    prior.
+    likelihood = gpx.likelihoods.MultiOutputGaussian(num_datapoints=D.n, num_outputs=3, obs_stddev=0.001)
 
     posterior = prior * likelihood
-    return (posterior,)
+    """,
+    name="_",
+)
 
 
 @app.cell(hide_code=True)
@@ -217,30 +229,30 @@ def _(mo):
 
 
 @app.cell
-def _(T_train, cond_posterior, gpx, jax, jnp):
+def _(T_train, gpx, jnp):
     # Middle is fixed
 
     middle = jnp.atleast_2d(jnp.array((0.5)))
     X_middle = gpx.cartesian_concatenation(T_train, middle)
     y_middle = jnp.zeros((len(X_middle), 1))
-    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
+    # cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
     return
 
 
 @app.cell
-def _(T_train, cond_posterior, gpx, jax, jnp):
+def _(T_train, gpx, jnp):
     # Boundaries are fixed
 
     boundaries = jnp.array([0.0, 1.0])
     X_BC = gpx.cartesian_concatenation(T_train, boundaries)
 
     y_BC = jnp.zeros((len(X_BC), 1))
-    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
+    # cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
     return
 
 
 @app.cell
-def _(T_train, cond_posterior, gpx, jax, jnp):
+def _(T_train, gpx, jax, jnp):
     # Solution is differentiable at the boundary
 
     X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
@@ -256,7 +268,7 @@ def _(T_train, cond_posterior, gpx, jax, jnp):
         return res
 
     y_smooth = jnp.zeros((len(X_left), 1))
-    cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    # cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
@@ -275,9 +287,9 @@ def _(P_test, X_test, cond_posterior, jnp, n_P_test, n_S_test, n_T_test):
     )
     predictive_dist = latent_dist
 
-    predictive_mean = predictive_dist.mean.reshape((n_P_test, n_T_test, n_S_test))
+    predictive_mean = predictive_dist.mean.reshape((n_P_test, n_T_test, n_S_test, 3))
     predictive_std = jnp.sqrt(predictive_dist.variance).reshape(
-        (n_P_test, n_T_test, n_S_test)
+        (n_P_test, n_T_test, n_S_test, 3)
     )
 
     print("Mean has Nan: ", jnp.any(jnp.isnan(predictive_mean)))
@@ -299,7 +311,9 @@ def _(
     solution_train,
 ):
     index_P_test = 0
+    index_y_test = 0
     _y_train = solution_train[P_train.squeeze() == P_test[index_P_test]].ravel()
+    print(_y_train.shape)
     if len(_y_train) == 0:
         _y_train = None
     plot_trajectory_animation(
@@ -307,8 +321,8 @@ def _(
         solution_test[index_P_test],
         S_train,
         _y_train,
-        predictive_mean[index_P_test],
-        predictive_std[index_P_test],
+        predictive_mean[index_P_test, :, :, index_y_test],
+        predictive_std[index_P_test, :, :, index_y_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
