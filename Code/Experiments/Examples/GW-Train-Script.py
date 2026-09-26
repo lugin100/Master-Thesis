@@ -2,7 +2,7 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Even-Deeper_22_Phase",
+    "run_name": "Even-Deeper-And-More-Patience_22_Phase",
     "data_path": "Experiments/Examples/Data/GW",
     "problem": "GW",
     "mode": "(2, 2)",
@@ -22,7 +22,7 @@ config = {
     "total_steps": 400,
     "batch_size": 128,
     "val_every": 10,
-    "early_stopping_patience": 4,
+    "early_stopping_patience": 8,
     "val_batch_size": 128,
 }
 
