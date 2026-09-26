@@ -2,7 +2,7 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Different-T-Val_22_Phase",
+    "run_name": "RBF-Base-Kernel_22_Phase",
     "data_path": "Experiments/Examples/Data/GW",
     "problem": "GW",
     "mode": "(2, 2)",
