@@ -86,22 +86,20 @@ def _(jax, np, sur):
 
 
 @app.cell
-def _(np):
-    n_t_train = 128
-
+def _(n_t_train, np):
     def normalize(data):
         max = np.max(data, axis=0, keepdims=True)
         min = np.min(data, axis=0, keepdims=True)
         normalized_data = (data - min) / (max - min)
         return normalized_data, max, min
 
-    def input_transformation(t, mode):
+    def input_transformation(t, mode, n_t):
         amplitudes = np.abs(mode)
         phases = np.unwrap(np.angle(mode))
 
         # Sample more close to end of interval
         t_normalized, max_t, min_t = normalize(t)
-        t_new = (1 - np.logspace(0, -1, n_t_train, endpoint=True)) / 0.9
+        t_new = (1 - np.logspace(0, -1, n_t, endpoint=True)) / 0.9
         idx = np.searchsorted(t_normalized, t_new)
         amplitudes_new = amplitudes[:, idx]
         phases_new = phases[:, idx]
@@ -120,7 +118,7 @@ def _(
     jnp,
     load_dataset,
 ):
-    def generate_or_load_dataset(base_path, seed, n_P, mode, variable):
+    def generate_or_load_dataset(base_path, seed, n_P, n_t, mode, variable):
         path = base_path / f"{n_P}/{mode}-{variable}.npz"
         if not path.exists():
             print(
@@ -130,7 +128,7 @@ def _(
             key = jax.random.key(seed)
             P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_P)
             t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
-            t_new, amps, phases = input_transformation(t, hs)
+            t_new, amps, phases = input_transformation(t, hs, n_t)
             y = amps if variable == "Amplitude" else phases
             jnp.savez(path, P=P, X=t_new, y=y.ravel())
 
@@ -154,22 +152,24 @@ def _():
 def _(generate_or_load_dataset, gpx, mode, prefix, variable):
     train_data_path = prefix / "Train-Data"
     n_train = 1024
+    n_t_train = 128
     train_seed = 8928124
     P_train, T_train, y_train = generate_or_load_dataset(
-        train_data_path, train_seed, n_train, mode, variable
+        train_data_path, train_seed, n_train, n_t_train, mode, variable
     )
 
     D_train = gpx.SeparableDataset(P_train, T_train, y_train)
-    return D_train, n_train, train_data_path, train_seed
+    return D_train, n_t_train, n_train, train_data_path, train_seed
 
 
 @app.cell
 def _(generate_or_load_dataset, mode, prefix, variable):
     val_data_path = prefix / "Validation-Data"
     n_val = 256
+    n_t_val = 100
     val_seed = 87387365
     P_val, T_val, y_val = generate_or_load_dataset(
-        val_data_path, val_seed, n_val, mode, variable
+        val_data_path, val_seed, n_val, n_t_val, mode, variable
     )
     return P_val, T_val, y_val
 
