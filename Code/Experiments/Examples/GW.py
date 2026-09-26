@@ -86,7 +86,7 @@ def _(jax, np, sur):
 
 
 @app.cell
-def _(n_t_train, np):
+def _(np):
     def normalize(data):
         max = np.max(data, axis=0, keepdims=True)
         min = np.min(data, axis=0, keepdims=True)
@@ -104,7 +104,7 @@ def _(n_t_train, np):
         amplitudes_new = amplitudes[:, idx]
         phases_new = phases[:, idx]
 
-        return np.linspace(0, 1, n_t_train), amplitudes_new, phases_new
+        return np.linspace(0, 1, n_t), amplitudes_new, phases_new
 
     return (input_transformation,)
 
@@ -144,7 +144,7 @@ def _(
 @app.cell
 def _():
     mode = (2, 2)
-    variable = "Amplitude"
+    variable = "Phase"
     return mode, variable
 
 
@@ -171,7 +171,7 @@ def _(generate_or_load_dataset, mode, prefix, variable):
     P_val, T_val, y_val = generate_or_load_dataset(
         val_data_path, val_seed, n_val, n_t_val, mode, variable
     )
-    return P_val, T_val, y_val
+    return P_val, T_val, n_t_val, n_val, y_val
 
 
 @app.cell
@@ -216,6 +216,8 @@ def _(
     gpx,
     jnp,
     load_model,
+    n_t_val,
+    n_val,
     np,
     plt,
     prefix,
@@ -245,7 +247,7 @@ def _(
         alpha=0.6,
         label="Two sigma",
     )
-    plt.plot(T_val, y_val.reshape(256, 128)[q_eval], linestyle="--", color="red")
+    plt.plot(T_val, y_val.reshape(n_val, n_t_val)[q_eval], linestyle="--", color="red")
     plt.plot(t_eval, mean, alpha=0.5, color="cyan")
     plt.gca()
     return cond_posterior, q_eval, t_eval
@@ -270,6 +272,7 @@ def _(
     load_model,
     mode,
     mode_test,
+    n_t_train,
     n_train,
     np,
     plot_with_focus,
@@ -295,7 +298,7 @@ def _(
         # Load conditioning sets
         D_cond = gpx.SeparableDataset(
             *generate_or_load_dataset(
-                train_data_path, train_seed, n_train, mode, _variable
+                train_data_path, train_seed, n_train, n_t_train, mode, _variable
             )
         )
 
