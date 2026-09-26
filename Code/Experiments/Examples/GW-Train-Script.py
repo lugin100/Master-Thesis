@@ -2,11 +2,11 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "More-Data_22_Phase",
+    "run_name": "Different-T-Val_22_Phase",
     "data_path": "Experiments/Examples/Data/GW",
     "problem": "GW",
     "mode": "(2, 2)",
-    "variable": "phase",
+    "variable": "Phase",
     "train_data_path": "Train-Data/1024",
     "val_data_path": "Validation-Data/256",
     # Model specification
