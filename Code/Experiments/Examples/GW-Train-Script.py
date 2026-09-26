@@ -2,7 +2,7 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Wieder-Model_22_Phase",
+    "run_name": "Wider-And-Deeper_22_Phase",
     "data_path": "Experiments/Examples/Data/GW",
     "problem": "GW",
     "mode": "(2, 2)",
@@ -10,7 +10,7 @@ config = {
     "train_data_path": "Train-Data/1024",
     "val_data_path": "Validation-Data/256",
     # Model specification
-    "layer_widths": [7, 16, 4],
+    "layer_widths": [7, 16, 8, 8],
     "activation_function": "sigmoid",
     "model_init_seed": 7574832,
     # Training
