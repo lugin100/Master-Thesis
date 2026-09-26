@@ -2,11 +2,11 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Even-Deeper-And-More-Patience_22_Phase",
+    "run_name": "Best-Model_22_Amplitude",
     "data_path": "Experiments/Examples/Data/GW",
     "problem": "GW",
     "mode": "(2, 2)",
-    "variable": "Phase",
+    "variable": "Amplitude",
     "train_data_path": "Train-Data/1024",
     "val_data_path": "Validation-Data/256",
     # Model specification
