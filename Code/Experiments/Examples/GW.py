@@ -24,20 +24,25 @@ def _():
 
     from utils.Model import load_model
     from utils.Training import load_dataset
-    from Plotting import plot_with_focus
+    from Plotting import plot_with_focus, plot_RMSEs
     import re
+
+    from utils.Evaluation import inference, RMSE
 
     jax.config.update("jax_enable_x64", True)
     prefix = Path("Experiments/Examples/Data/GW")  # for file storage
     return (
         Path,
+        RMSE,
         gpx,
         gwsurrogate,
+        inference,
         jax,
         jnp,
         load_dataset,
         load_model,
         np,
+        plot_RMSEs,
         plot_with_focus,
         plt,
         prefix,
@@ -185,7 +190,7 @@ def _(
     prefix,
 ):
     # Generate test set (without input transformation!)
-    n_test = 512
+    n_test = 20
     test_seed = 8658392
     test_data_path = prefix / f"Test-Data/{n_test}/{mode}.npz"
     if not test_data_path.exists():
@@ -196,7 +201,7 @@ def _(
         jnp.savez(test_data_path, P=P, X=t, y=hs)
 
     P_test, T_test, mode_test = load_dataset(test_data_path)
-    return P_test, T_test, mode_test
+    return P_test, T_test, mode_test, n_test
 
 
 @app.cell(hide_code=True)
@@ -232,7 +237,8 @@ def _(
     cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
 
     q_eval = 15
-    t_eval = np.linspace(0, 1, 1000)
+    n_t_eval = 1000
+    t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
         P_val[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
     )
@@ -250,7 +256,7 @@ def _(
     plt.plot(T_val, y_val.reshape(n_val, n_t_val)[q_eval], linestyle="--", color="red")
     plt.plot(t_eval, mean, alpha=0.5, color="cyan")
     plt.gca()
-    return cond_posterior, q_eval, t_eval
+    return n_t_eval, q_eval, t_eval
 
 
 @app.cell(hide_code=True)
@@ -266,13 +272,15 @@ def _(
     P_test,
     Path,
     T_test,
-    cond_posterior,
     generate_or_load_dataset,
     gpx,
+    inference,
     load_model,
     mode,
     mode_test,
+    n_t_eval,
     n_t_train,
+    n_test,
     n_train,
     np,
     plot_with_focus,
@@ -284,16 +292,15 @@ def _(
     train_data_path,
     train_seed,
 ):
-    _run_name = "More-Data"
+    _run_name = "Best"
 
     variables = ["Amplitude", "Phase"]
     mode_str = re.sub("\(|\ |\)|\,", "", str(mode))
     means = []
     for _variable in variables:
         # Load checkpoint
-        _checkpoint_path = Path(
-            f"{prefix}/Checkpoints/{_run_name}_{mode_str}_{_variable}.eqx"
-        )
+        _checkpoint_name = f"{_run_name}_{mode_str}_{_variable}"
+        _checkpoint_path = Path(f"{prefix}/Checkpoints/{_checkpoint_name}.eqx")
         checkpoint = load_model(_checkpoint_path)
         # Load conditioning sets
         D_cond = gpx.SeparableDataset(
@@ -308,22 +315,24 @@ def _(
         )
         posterior = checkpoint * _likelihood
         _cond_posterior = posterior.condition_on_data(D_cond, jitter=1e-9)
-        _latent_dist = _cond_posterior.predict(
-            P_test[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
+
+        print(f"Running inference for model {_checkpoint_name}")
+        _mean, _std = inference(
+            _cond_posterior, P_test, t_eval[:, None], batch_size_P=128
         )
-        _predictive_dist = cond_posterior.likelihood(_latent_dist)
-        mean_pred = _predictive_dist.mean
-        means.append(mean_pred)
+        _mean = _mean.reshape(n_test, n_t_eval)
+        _std = _std.reshape(n_test, n_t_eval)
+        means.append(_mean)
 
     def back_transform(amplitudes, phases, t_max, t_min):
-        N_eval = amplitudes.shape[-1]
-        t_rec_norm = (1 - np.logspace(0, -1, N_eval, endpoint=True)) / 0.9
+        t_rec_norm = (1 - np.logspace(0, -1, n_t_eval, endpoint=True)) / 0.9
         t_rec = t_rec_norm * (t_max - t_min) + t_min
         modes = amplitudes * np.exp(1j * phases)
         return t_rec, modes
 
     t_rec, mode_rec = back_transform(means[0], means[1], 100, -4300)
 
+    prediction = mode_rec[q_eval]
     _fig, (_ax1, _ax2) = plt.subplots(2)
     plot_with_focus(
         _ax1,
@@ -333,7 +342,12 @@ def _(
         linewidth=1.0,
     )
     plot_with_focus(
-        _ax1, t_rec, mode_rec.T.real, label="Prediction", linestyle="--", linewidth=1.0
+        _ax1,
+        t_rec,
+        prediction.T.real,
+        label="Prediction",
+        linestyle="--",
+        linewidth=1.0,
     )
     plot_with_focus(
         _ax2,
@@ -343,9 +357,31 @@ def _(
         linewidth=1.0,
     )
     plot_with_focus(
-        _ax2, t_rec, mode_rec.T.imag, label="Prediction", linestyle="--", linewidth=1.0
+        _ax2,
+        t_rec,
+        prediction.T.imag,
+        label="Prediction",
+        linestyle="--",
+        linewidth=1.0,
     )
     _fig.gca()
+    return mode_rec, t_rec
+
+
+@app.cell
+def _(T_test, jax, jnp, mode_rec, mode_test, plt, q_eval, t_rec):
+    y_pred = mode_rec
+    y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_test)
+    print(y_pred.shape)
+    print(y_true.shape)
+    plt.plot(y_pred[q_eval])
+    plt.plot(y_true[q_eval])
+    return y_pred, y_true
+
+
+@app.cell
+def _(RMSE, plot_RMSEs, t_rec, y_pred, y_true):
+    plot_RMSEs(y_true.real, y_pred.real, RMSE, t_rec, [0], ["Test"])
     return
 
 
