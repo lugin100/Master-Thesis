@@ -63,11 +63,7 @@ def get_spatiotemporal_kernel(config):
 def get_parameter_kernel(config):
     r"""Defines the kernel for parameter space, depending on the problem"""
     kernel_dim = config["layer_widths"][-1]
-    problem = config["problem"]
-    if problem == "GW":
-        return RBF(active_dims=list(range(kernel_dim)))
-    else:
-        return Matern32(active_dims=list(range(kernel_dim)))
+    return Matern32(active_dims=list(range(kernel_dim)))
 
 
 def make_model(config):
