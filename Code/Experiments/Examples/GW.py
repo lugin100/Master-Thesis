@@ -379,13 +379,14 @@ def _(
 
 
 @app.cell
-def _(T_test, jax, jnp, mode_rec, mode_test, p_eval, plt, t_rec):
+def _(T_test, jax, jnp, mode_rec, mode_test, t_rec):
+    # Interpolate ground truth to grid of predictions
     y_pred = mode_rec
     y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_test)
-    print(y_pred.shape)
-    print(y_true.shape)
-    plt.plot(y_pred[p_eval])
-    plt.plot(y_true[p_eval])
+    # print(y_pred.shape)
+    # print(y_true.shape)
+    # plt.plot(y_pred[p_eval])
+    # plt.plot(y_true[p_eval])
     return y_pred, y_true
 
 
@@ -406,7 +407,7 @@ def _(mo):
 
 @app.cell
 def _(P_test, dt, f_low, np, q_bounds, spin_bounds, sur):
-    def generate_ground_truth_polarizations(P, inclination, azimuth):
+    def generate_ground_truth_polarizations(P, inclination, azimuth, ell_max):
         # Uses GWSurrogate to directly generate the polarizations without explicitly constructing the modes. This is the gold standard ground truth that I want to obtain.
         # Depends not just on the BBH parameters 'P', but also on the observer inclination and azimuth.
         qs = P[:, 0] * (q_bounds[1] - q_bounds[0]) + q_bounds[0]
@@ -420,7 +421,7 @@ def _(P_test, dt, f_low, np, q_bounds, spin_bounds, sur):
                 chiB,
                 dt=dt,
                 f_low=f_low,
-                ellMax=2,
+                ellMax=ell_max,
                 inclination=inclination,
                 phi_ref=azimuth,
             )
@@ -432,7 +433,9 @@ def _(P_test, dt, f_low, np, q_bounds, spin_bounds, sur):
     inclination = 1.1
     azimuth = 1.1
 
-    pols_true = generate_ground_truth_polarizations(P_test, inclination, azimuth)
+    pols_true = generate_ground_truth_polarizations(
+        P_test, inclination, azimuth, ell_max=4
+    )
     return azimuth, inclination, pols_true
 
 
@@ -463,6 +466,7 @@ def _(
         return pols_rec
 
     included_modes = [(2, 2), (2, 1), (2, 0), (2, -1), (2, -2)]
+    # included_modes = [(2,2), (2,-2)]
 
     pols_rec = reconstruct_polarizations_from_modes(
         included_modes, inclination, azimuth
