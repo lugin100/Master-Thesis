@@ -15,6 +15,8 @@ def _():
 def _():
     import numpy as np
     from matplotlib import pyplot as plt
+
+    import lal
     import gwsurrogate
 
     import gpjax as gpx
@@ -39,6 +41,7 @@ def _():
         inference,
         jax,
         jnp,
+        lal,
         load_dataset,
         load_model,
         np,
@@ -87,7 +90,14 @@ def _(jax, np, sur):
         hs = np.array(hs)
         return t, hs
 
-    return generate_GW_modes, generate_GW_parameters
+    return (
+        dt,
+        f_low,
+        generate_GW_modes,
+        generate_GW_parameters,
+        q_bounds,
+        spin_bounds,
+    )
 
 
 @app.cell
@@ -383,6 +393,83 @@ def _(T_test, jax, jnp, mode_rec, mode_test, p_eval, plt, t_rec):
 def _(RMSE, plot_RMSEs, t_rec, y_pred, y_true):
     print(RMSE(y_true.real, 0))
     plot_RMSEs(y_true.real, y_pred.real, RMSE, t_rec, [0], ["Test"])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Evaluation of produced polarizations
+    """)
+    return
+
+
+@app.cell
+def _(P_test, dt, f_low, np, q_bounds, spin_bounds, sur):
+    def generate_ground_truth_polarizations(P, inclination, azimuth):
+        # Uses GWSurrogate to directly generate the polarizations without explicitly constructing the modes. This is the gold standard ground truth that I want to obtain.
+        # Depends not just on the BBH parameters 'P', but also on the observer inclination and azimuth.
+        qs = P[:, 0] * (q_bounds[1] - q_bounds[0]) + q_bounds[0]
+        A_spins = P[:, 1:4] * (spin_bounds[1] - spin_bounds[0]) + spin_bounds[0]
+        B_spins = P[:, 4:] * (spin_bounds[1] - spin_bounds[0]) + spin_bounds[0]
+        polarizations = []
+        for q, chiA, chiB in zip(qs, A_spins, B_spins):
+            t, h, _ = sur(
+                q,
+                chiA,
+                chiB,
+                dt=dt,
+                f_low=f_low,
+                ellMax=2,
+                inclination=inclination,
+                phi_ref=azimuth,
+            )
+            polarizations.append(h)
+        polarizations = np.array(polarizations)
+        return polarizations
+
+    # Observer position in the BBH frame, in radians
+    inclination = 1.1
+    azimuth = 1.1
+
+    pols_true = generate_ground_truth_polarizations(P_test, inclination, azimuth)
+    return azimuth, inclination, pols_true
+
+
+@app.cell
+def _(
+    azimuth,
+    inclination,
+    lal,
+    load_dataset,
+    mode_test,
+    n_test,
+    np,
+    p_eval,
+    plt,
+    pols_true,
+    prefix,
+):
+    def reconstruct_polarizations_from_modes(mode_list, inclination, azimuth):
+        pols_rec = np.zeros_like(mode_test, dtype=complex)
+        for lm in mode_list:
+            ell, m = lm
+            _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
+            _, _, _mode = load_dataset(_path)
+            Y_lm = lal.SpinWeightedSphericalHarmonic(
+                inclination, np.pi / 2.0 - azimuth, -2, ell, m
+            )
+            pols_rec += Y_lm * _mode
+        return pols_rec
+
+    included_modes = [(2, 2), (2, 1), (2, 0), (2, -1), (2, -2)]
+
+    pols_rec = reconstruct_polarizations_from_modes(
+        included_modes, inclination, azimuth
+    )
+
+    plt.plot(pols_rec.real[p_eval])
+    plt.plot(pols_true.real[p_eval])
     return
 
 
