@@ -4,6 +4,7 @@
 // Optional: Todo notes
 #import "@preview/drafting:0.2.2": inline-note, margin-note
 
+#set math.equation(numbering: "(1)")
 
 // Metadata
 #show: thesis_template.with(
@@ -16,8 +17,8 @@
   _advisors: "Tim Weiland",
   _examinerone: "Prof. Dr. Philipp Hennig",
   _examinertwo: "Prof. Dr. Jakob Macke",
-  _startdate: datetime(day: 1, month: 10, year: 2025),
-  _submissiondate: datetime(day: 30, month: 9, year: 2024),
+  _startdate: datetime(day: 25, month: 05, year: 2026),
+  _submissiondate: datetime(day: 25, month: 11, year: 2026),
   _abstractenglish: [This is the English abstract. It should provide a concise summary of the thesis, including the problem statement, methods, results, and conclusions.],
   _abstractgerman: [Dies ist die deutsche Zusammenfassung. Sie sollte eine prägnante Zusammenfassung der Arbeit enthalten, einschließlich der Problemstellung, der Methoden, der Ergebnisse und der Schlussfolgerungen.],
   _acknowledgments: [This is the acknowledgments section. It should contain a list of people who have helped you with your thesis, including your advisors, examiners, and other important people.
@@ -26,13 +27,6 @@
   ],
 )
 #makeTueAIfrontmatter()
-
-// Main content
-= Introduction
-
-This is a minimal working example of the thesis template.
-The font should be Computer Modern Roman. The text is single-column, with a width of \the\textwidth.
-
 
 /*
 === Syntax Lookup
@@ -85,9 +79,23 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 #margin-note[This is a margin todo note.] #inline-note[This is an inline todo note.]
 
 */
+
+= Introduction
+
 = Background
 
 == Gaussian Processes
+
+Gaussian processes are the most fundamental concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by Rasmussen and Williams @GPs-book.
+A Gaussian process (GP) is a stochastic process, i.e. a distribution over functions $f$. It is called Gaussian due to its defining property: Given a set of evaluation points ${x_i| i in {1,...,n}}$ on the domain of $f$, the joint distribution of $(f(x_i))_i$ under the GP is a multivariate Gaussian distribution.
+Let $m(x) := EE[f(x)]$ the function mapping a point $x$ to the mean of $f(x)$ under the distribution of $f$, and similarly, $k(x,x') := CC"ov"[f(x), f(x')]$ the function for the covariance.
+Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ f(x) ~ cal(G P)(m(x), k(x,x')) $
+This mathematical construct draws its practical importance from the fact that it allows Bayesian inference in closed form.
+Given a dataset $cal(D) = {(x_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $f$ that explains the relationship of $x$ and $y$ up to Gaussian noise:
+$ y_i = f(x_i) + epsilon_i, epsilon_i ~ cal(N)(0,sigma^2) forall i $<modelassumption>
+For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on with the likelihood as described by @modelassumption using Bayes rule. This resultant posterior is again a GP, parameterized by the following mean and covariance function:
+$ m_"post" (dot) &= m(dot)& +k(dot,X)(k(X,X) + sigma^2 I)^(-1) (y - m(X)) \
+k_"post" (dot,dot') &= k(dot,dot')& -k(dot,X)(k(X,X) + sigma^2 I)^(-1) k(X,dot') $
 
 == Functional Conditioning
 
