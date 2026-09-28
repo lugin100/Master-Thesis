@@ -240,3 +240,22 @@ For DLR, follow the IEEE standard or make lots of simplifications?
 
 How to incorporate the time-dependent variables such as wind speed?
 -> Discretize them on a time grid and feed that into the network. Just like with the ICs over space, but over time here.
+
+
+Meeting Tim 28.09
+-----------------
+
+What I did: Found out that there aren't really any good fuctionals to condition on in DLR either,
+	so decided to invest just a little more time into GW. There, I got a breakthrough:
+	I found a rescaling of the time axis which led to good GP fits of the amplitude/data.
+	Created datasets for modes nd {amplitude/phase}, and trained a good model for mode (2,2).
+	Compared back-transformed complex mode against ground truth.
+	Create dataset of polarizations without the modes intermediary, and reconstruct polarizations from modes -> They finally agree!
+
+
+What to do next:
+	- Implement quantifiable analysis of reconstructed polarizations vs. true polarizations
+	- Find out which modes to model and which ones to ignore.
+
+Questions:
+	How does the printer in the office work?
