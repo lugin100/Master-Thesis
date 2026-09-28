@@ -23,6 +23,12 @@ Plots:
 	- Runtime/memory comparison against naive implementation
 	- Calibration histogram
 
+GW:
+	Training data is itself from a surrogate, for a finished model, one would of course use NR data
+
+Discussion:
+	Make list of strengths and weknesses
+
 Strengths:
 	- Amortization
 	- Flexibility
