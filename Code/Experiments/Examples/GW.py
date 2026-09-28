@@ -236,11 +236,11 @@ def _(
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
 
-    q_eval = 15
+    p_eval = 11
     n_t_eval = 1000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
-        P_val[q_eval][None], t_eval[:, None], return_covariance_type="diagonal"
+        P_val[p_eval][None], t_eval[:, None], return_covariance_type="diagonal"
     )
     _predictive_dist = cond_posterior.likelihood(_latent_dist)
 
@@ -253,10 +253,10 @@ def _(
         alpha=0.6,
         label="Two sigma",
     )
-    plt.plot(T_val, y_val.reshape(n_val, n_t_val)[q_eval], linestyle="--", color="red")
+    plt.plot(T_val, y_val.reshape(n_val, n_t_val)[p_eval], linestyle="--", color="red")
     plt.plot(t_eval, mean, alpha=0.5, color="cyan")
     plt.gca()
-    return n_t_eval, q_eval, t_eval
+    return n_t_eval, p_eval, t_eval
 
 
 @app.cell(hide_code=True)
@@ -283,10 +283,10 @@ def _(
     n_test,
     n_train,
     np,
+    p_eval,
     plot_with_focus,
     plt,
     prefix,
-    q_eval,
     re,
     t_eval,
     train_data_path,
@@ -332,12 +332,12 @@ def _(
 
     t_rec, mode_rec = back_transform(means[0], means[1], 100, -4300)
 
-    prediction = mode_rec[q_eval]
+    prediction = mode_rec[p_eval]
     _fig, (_ax1, _ax2) = plt.subplots(2)
     plot_with_focus(
         _ax1,
         T_test,
-        mode_test[q_eval].real,
+        mode_test[p_eval].real,
         label="Ground Truth",
         linewidth=1.0,
     )
@@ -352,7 +352,7 @@ def _(
     plot_with_focus(
         _ax2,
         T_test,
-        mode_test[q_eval].imag,
+        mode_test[p_eval].imag,
         label="Ground Truth",
         linewidth=1.0,
     )
@@ -369,18 +369,19 @@ def _(
 
 
 @app.cell
-def _(T_test, jax, jnp, mode_rec, mode_test, plt, q_eval, t_rec):
+def _(T_test, jax, jnp, mode_rec, mode_test, p_eval, plt, t_rec):
     y_pred = mode_rec
     y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_test)
     print(y_pred.shape)
     print(y_true.shape)
-    plt.plot(y_pred[q_eval])
-    plt.plot(y_true[q_eval])
+    plt.plot(y_pred[p_eval])
+    plt.plot(y_true[p_eval])
     return y_pred, y_true
 
 
 @app.cell
 def _(RMSE, plot_RMSEs, t_rec, y_pred, y_true):
+    print(RMSE(y_true.real, 0))
     plot_RMSEs(y_true.real, y_pred.real, RMSE, t_rec, [0], ["Test"])
     return
 
