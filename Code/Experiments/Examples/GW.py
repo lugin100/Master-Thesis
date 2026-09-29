@@ -238,7 +238,7 @@ def _(
     prefix,
     y_val,
 ):
-    run_name = "More-Data_22_Amplitude"
+    run_name = "Best_22_Phase"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -246,7 +246,7 @@ def _(
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
 
-    p_eval = 11
+    p_eval = 10
     n_t_eval = 1000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
@@ -262,6 +262,7 @@ def _(
         mean + 2 * std,
         alpha=0.6,
         label="Two sigma",
+        color="cyan",
     )
     plt.plot(T_val, y_val.reshape(n_val, n_t_val)[p_eval], linestyle="--", color="red")
     plt.plot(t_eval, mean, alpha=0.5, color="cyan")
@@ -434,7 +435,7 @@ def _(P_test, dt, f_low, np, q_bounds, spin_bounds, sur):
     azimuth = 1.1
 
     pols_true = generate_ground_truth_polarizations(
-        P_test, inclination, azimuth, ell_max=4
+        P_test, inclination, azimuth, ell_max=2
     )
     return azimuth, inclination, pols_true
 
@@ -466,7 +467,6 @@ def _(
         return pols_rec
 
     included_modes = [(2, 2), (2, 1), (2, 0), (2, -1), (2, -2)]
-    # included_modes = [(2,2), (2,-2)]
 
     pols_rec = reconstruct_polarizations_from_modes(
         included_modes, inclination, azimuth
@@ -474,6 +474,60 @@ def _(
 
     plt.plot(pols_rec.real[p_eval])
     plt.plot(pols_true.real[p_eval])
+    return (pols_rec,)
+
+
+@app.cell
+def _(T_test, np, p_eval, pols_rec, pols_true):
+    def time_series_to_frequency_series(t, x):
+        fft_result = np.fft.fft(x, axis=-1)
+        freqs = np.fft.fftfreq(len(t), d=t[1] - t[0])
+        return freqs, fft_result
+
+    # Function taken from script given to me by Maximilian Dax
+    def mismatch(h_ref, h_model, frequencies, f_min, maximize=False, pad_factor=4):
+        """Mismatch between two frequency-domain waveforms on a uniform grid,
+        with a flat PSD. By default the raw, convention-preserving mismatch;
+        with maximize=True, maximized over relative time and phase shifts.
+        (To use a detector PSD instead, divide both waveforms by sqrt(PSD).)"""
+        mask = frequencies >= f_min
+        a = np.where(mask, h_ref, 0.0)
+        b = np.where(mask, h_model, 0.0)
+        norm = np.sqrt(np.sum(np.abs(a) ** 2) * np.sum(np.abs(b) ** 2))
+        if norm == 0.0:
+            return np.nan
+        if not maximize:
+            return 1.0 - np.real(np.sum(a * np.conj(b))) / norm
+        # ifft of a * conj(b) evaluates the complex overlap on a grid of time
+        # shifts; |.| maximizes over the phase, padding refines the time grid.
+        n_fft = pad_factor * len(frequencies)
+        correlation = np.abs(np.fft.ifft(a * np.conj(b), n=n_fft)) * n_fft
+        k = np.argmax(correlation)
+        # Parabolic interpolation around the peak for sub-grid time shifts.
+        y_minus, y_0, y_plus = (
+            correlation[k - 1],
+            correlation[k],
+            correlation[(k + 1) % n_fft],
+        )
+        denominator = y_minus - 2 * y_0 + y_plus
+        peak = y_0
+        if denominator < 0:
+            delta = 0.5 * (y_minus - y_plus) / denominator
+            peak = y_0 - 0.25 * (y_minus - y_plus) * delta
+        return 1.0 - peak / norm
+
+    def mismatch_time_domain(
+        pol_ref, pol_model, times, f_min, maximize=False, pad_factor=4
+    ):
+        freqs, h_ref = time_series_to_frequency_series(times, pol_ref)
+        freqs, h_model = time_series_to_frequency_series(times, pol_model)
+        return mismatch(h_ref, h_model, freqs, f_min, maximize, pad_factor)
+
+    print(
+        mismatch_time_domain(
+            pols_true[p_eval], pols_rec[p_eval], T_test, f_min=0, maximize=False
+        )
+    )
     return
 
 
