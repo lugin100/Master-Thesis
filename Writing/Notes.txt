@@ -25,6 +25,7 @@ Plots:
 
 GW:
 	Training data is itself from a surrogate, for a finished model, one would of course use NR data
+	Mode symmetry does not hold due to precession
 
 Discussion:
 	Make list of strengths and weknesses
