@@ -158,7 +158,7 @@ def _(
 
 @app.cell
 def _():
-    mode = (2, 2)
+    mode = (2, 1)
     variable = "Phase"
     return mode, variable
 
@@ -238,7 +238,7 @@ def _(
     prefix,
     y_val,
 ):
-    run_name = "Best_22_Phase"
+    run_name = "Best_21_Phase"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -246,7 +246,7 @@ def _(
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
 
-    p_eval = 10
+    p_eval = 11
     n_t_eval = 1000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
@@ -289,6 +289,7 @@ def _(
     load_model,
     mode,
     mode_test,
+    modes,
     n_t_eval,
     n_t_train,
     n_test,
@@ -306,34 +307,43 @@ def _(
     _run_name = "Best"
 
     variables = ["Amplitude", "Phase"]
-    mode_str = re.sub("\(|\ |\)|\,", "", str(mode))
-    means = []
+
+    amplitude_means = []
+    phase_means = []
     for _variable in variables:
-        # Load checkpoint
-        _checkpoint_name = f"{_run_name}_{mode_str}_{_variable}"
-        _checkpoint_path = Path(f"{prefix}/Checkpoints/{_checkpoint_name}.eqx")
-        checkpoint = load_model(_checkpoint_path)
-        # Load conditioning sets
-        D_cond = gpx.SeparableDataset(
-            *generate_or_load_dataset(
-                train_data_path, train_seed, n_train, n_t_train, mode, _variable
+        for _mode in modes:
+            # Load checkpoint
+            mode_str = re.sub("\(|\ |\)|\,", "", str(_mode))
+            _checkpoint_name = f"{_run_name}_{mode_str}_{_variable}"
+            _checkpoint_path = Path(f"{prefix}/Checkpoints/{_checkpoint_name}.eqx")
+            checkpoint = load_model(_checkpoint_path)
+            # Load conditioning sets
+            D_cond = gpx.SeparableDataset(
+                *generate_or_load_dataset(
+                    train_data_path, train_seed, n_train, n_t_train, _mode, _variable
+                )
             )
-        )
 
-        # Conditioning
-        _likelihood = gpx.likelihoods.Gaussian(
-            num_datapoints=D_cond.n, obs_stddev=0.001
-        )
-        posterior = checkpoint * _likelihood
-        _cond_posterior = posterior.condition_on_data(D_cond, jitter=1e-9)
+            # Conditioning
+            _likelihood = gpx.likelihoods.Gaussian(
+                num_datapoints=D_cond.n, obs_stddev=0.001
+            )
+            posterior = checkpoint * _likelihood
+            _cond_posterior = posterior.condition_on_data(D_cond, jitter=1e-9)
 
-        print(f"Running inference for model {_checkpoint_name}")
-        _mean, _std = inference(
-            _cond_posterior, P_test, t_eval[:, None], batch_size_P=128
-        )
-        _mean = _mean.reshape(n_test, n_t_eval)
-        _std = _std.reshape(n_test, n_t_eval)
-        means.append(_mean)
+            print(f"Running inference for model {_checkpoint_name}")
+            _mean, _std = inference(
+                _cond_posterior, P_test, t_eval[:, None], batch_size_P=128
+            )
+            _mean = _mean.reshape(n_test, n_t_eval)
+            # _std = _std.reshape(n_test, n_t_eval)
+            if _variable == "Amplitude":
+                amplitude_means.append(_mean)
+            else:
+                phase_means.append(_mean)
+
+    amplitude_means = np.array(amplitude_means)
+    phase_means = np.array(phase_means)
 
     def back_transform(amplitudes, phases, t_max, t_min):
         t_rec_norm = (1 - np.logspace(0, -1, n_t_eval, endpoint=True)) / 0.9
@@ -341,9 +351,9 @@ def _(
         modes = amplitudes * np.exp(1j * phases)
         return t_rec, modes
 
-    t_rec, mode_rec = back_transform(means[0], means[1], 100, -4300)
+    t_rec, mode_rec = back_transform(amplitude_means, phase_means, 100, -4300)
 
-    prediction = mode_rec[p_eval]
+    prediction = mode_rec[mode, p_eval]
     _fig, (_ax1, _ax2) = plt.subplots(2)
     plot_with_focus(
         _ax1,
@@ -528,6 +538,11 @@ def _(T_test, np, p_eval, pols_rec, pols_true):
             pols_true[p_eval], pols_rec[p_eval], T_test, f_min=0, maximize=False
         )
     )
+    return
+
+
+@app.cell
+def _():
     return
 
 
