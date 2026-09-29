@@ -488,7 +488,7 @@ def _(
 
 
 @app.cell
-def _(T_test, np, p_eval, pols_rec, pols_true):
+def _(T_test, np, pols_rec, pols_true):
     def time_series_to_frequency_series(t, x):
         fft_result = np.fft.fft(x, axis=-1)
         freqs = np.fft.fftfreq(len(t), d=t[1] - t[0])
@@ -526,18 +526,25 @@ def _(T_test, np, p_eval, pols_rec, pols_true):
             peak = y_0 - 0.25 * (y_minus - y_plus) * delta
         return 1.0 - peak / norm
 
-    def mismatch_time_domain(
-        pol_ref, pol_model, times, f_min, maximize=False, pad_factor=4
+    def mismatches_time_domain(
+        # Wraps function 'mismatch' but calculates mean mismatch across samples
+        # and transforms time series into frequency series first
+        pol_ref,
+        pol_model,
+        times,
+        f_min,
+        maximize=False,
+        pad_factor=4,
     ):
         freqs, h_ref = time_series_to_frequency_series(times, pol_ref)
         freqs, h_model = time_series_to_frequency_series(times, pol_model)
-        return mismatch(h_ref, h_model, freqs, f_min, maximize, pad_factor)
+        mismatches = [
+            mismatch(a, b, freqs, f_min, maximize, pad_factor)
+            for a, b in zip(h_ref, h_model)
+        ]
+        return np.array(mismatches).mean()
 
-    print(
-        mismatch_time_domain(
-            pols_true[p_eval], pols_rec[p_eval], T_test, f_min=0, maximize=False
-        )
-    )
+    print(mismatches_time_domain(pols_true, pols_rec, T_test, f_min=0, maximize=False))
     return
 
 
