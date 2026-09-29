@@ -468,11 +468,17 @@ def _(
         pols_rec = np.zeros_like(mode_test, dtype=complex)
         for lm in mode_list:
             ell, m = lm
+            conjugate = False
+            if m < 0:
+                m = -m
+                conjugate = True
             _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
             _, _, _mode = load_dataset(_path)
             Y_lm = lal.SpinWeightedSphericalHarmonic(
                 inclination, np.pi / 2.0 - azimuth, -2, ell, m
             )
+            if conjugate:
+                _mode = _mode.conj()
             pols_rec += Y_lm * _mode
         return pols_rec
 
@@ -542,7 +548,18 @@ def _(T_test, np, p_eval, pols_rec, pols_true):
 
 
 @app.cell
-def _():
+def _(load_dataset, n_test, np, p_eval, plt, prefix):
+    # Check symmetry of modes
+
+    def load_mode(ell, m):
+        _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
+        _, _, _mode = load_dataset(_path)
+        return _mode
+
+    mode_22 = load_mode(2, 1)
+    mode_2minus2 = load_mode(2, -1)
+    np.abs(mode_22 - mode_2minus2.conj()).mean()
+    plt.plot((mode_22 - mode_2minus2.conj())[p_eval])
     return
 
 
