@@ -3,7 +3,8 @@
 
 // Optional: Todo notes
 #import "@preview/drafting:0.2.2": inline-note, margin-note
-
+#margin-note["Change color scheme to Uni Tübingen, not AI center?"]
+#margin-note["Add this to the template?"]
 #set math.equation(numbering: "(1)")
 
 // Metadata
@@ -93,9 +94,25 @@ Because the Gaussian distribution is completely parameterized by its mean and co
 This mathematical construct draws its practical importance from the fact that it allows Bayesian inference in closed form.
 Given a dataset $cal(D) = {(x_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $f$ that explains the relationship of $x$ and $y$ up to Gaussian noise:
 $ y_i = f(x_i) + epsilon_i, epsilon_i ~ cal(N)(0,sigma^2) forall i $<modelassumption>
-For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on with the likelihood as described by @modelassumption using Bayes rule. This resultant posterior is again a GP, parameterized by the following mean and covariance function:
-$ m_"post" (dot) &= m(dot)& +k(dot,X)(k(X,X) + sigma^2 I)^(-1) (y - m(X)) \
-k_"post" (dot,dot') &= k(dot,dot')& -k(dot,X)(k(X,X) + sigma^2 I)^(-1) k(X,dot') $
+For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @modelassumption using Bayes rule. This resultant posterior is again a GP, parameterized by the following mean and covariance function:
+$ m_"post" (dot) &= m(dot)&& +k(dot,X)(k(X,X) + sigma^2 I)^(-1) (y - m(X)) \
+k_"post" (dot,dot') &= k(dot,dot')&& -k(dot,X)(k(X,X) + sigma^2 I)^(-1) k(X,dot') $
+These equations produce the posterior mean and covariance of $f|cal(D)$ evaluated at arbitrary points. The notation $k(X,dot)$ designated the vector of prior kernel evaluations $k(x_i,dot) forall i$, and $k(X,X)$ the matrix of evaluations $k(x_i, x_j) forall i,j$.
+#inline-note[Add syntax for $K_(X X)$ ?]
+The matrix $k(X,X) + sigma^2I$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of training points.
+In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels include the radial basis function (RBF) and Matérn-Family of kernels
+$ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
+  k_("Matérn",nu=1/2) (x,x') &= sigma^2 exp(-(||x-x'||)/rho) \
+  k_("Matérn",nu=3/2) (x,x') &= sigma^2 (1+(sqrt(3)||x-x'||)/rho) exp(-( sqrt(3)||x-x'||)/rho) \
+  k_("Matérn",nu=5/2) (x,x') &= sigma^2 (1+(sqrt(5)||x-x'||)/rho + (5||x-x'||^2)/(3 rho^2))exp(-( sqrt(5)||x-x'||)/rho)
+  $
+#inline-note[Missing kernel definitions?]
+$rho$ and $sigma$ are hyperparameters that can be tuned to the problem using maximum likelihood in order to find a representative prior.
+#footnote("Strictly speaking, the unconditioned GP with optimized hyperparameters is not a prior anymore, in the sense that it did see training data. Nevertheless it will still be referred to as a prior throughout this work, since it is the object that is conditioned on data to produce the posterior.")
+
+=== Deep Kernel Learning
+
+
 
 == Functional Conditioning
 
