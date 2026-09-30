@@ -26,16 +26,15 @@ def _():
 
     from utils.Model import load_model
     from utils.Training import load_dataset
-    from Plotting import plot_with_focus, plot_RMSEs
+    from Plotting import plot_with_focus
     import re
 
-    from utils.Evaluation import inference, RMSE
+    from utils.Evaluation import inference
 
     jax.config.update("jax_enable_x64", True)
     prefix = Path("Experiments/Examples/Data/GW")  # for file storage
     return (
         Path,
-        RMSE,
         gpx,
         gwsurrogate,
         inference,
@@ -45,7 +44,6 @@ def _():
         load_dataset,
         load_model,
         np,
-        plot_RMSEs,
         plot_with_focus,
         plt,
         prefix,
@@ -158,13 +156,14 @@ def _(
 
 @app.cell
 def _():
+    # Define which dataset to generate
     mode = (2, 1)
-    variable = "Phase"
+    variable = "Amplitude"
     return mode, variable
 
 
 @app.cell
-def _(generate_or_load_dataset, gpx, mode, prefix, variable):
+def _(generate_or_load_dataset, mode, prefix, variable):
     train_data_path = prefix / "Train-Data"
     n_train = 1024
     n_t_train = 128
@@ -173,8 +172,12 @@ def _(generate_or_load_dataset, gpx, mode, prefix, variable):
         train_data_path, train_seed, n_train, n_t_train, mode, variable
     )
 
-    D_train = gpx.SeparableDataset(P_train, T_train, y_train)
-    return D_train, n_t_train, n_train, train_data_path, train_seed
+    return n_t_train, n_train, train_data_path, train_seed
+
+
+@app.cell
+def _():
+    return
 
 
 @app.cell
@@ -187,31 +190,6 @@ def _(generate_or_load_dataset, mode, prefix, variable):
         val_data_path, val_seed, n_val, n_t_val, mode, variable
     )
     return P_val, T_val, n_t_val, n_val, y_val
-
-
-@app.cell
-def _(
-    generate_GW_modes,
-    generate_GW_parameters,
-    jax,
-    jnp,
-    load_dataset,
-    mode,
-    prefix,
-):
-    # Generate test set (without input transformation!)
-    n_test = 20
-    test_seed = 8658392
-    test_data_path = prefix / f"Test-Data/{n_test}/{mode}.npz"
-    if not test_data_path.exists():
-        print(f"Generating testset with seed {test_seed} and {n_test} samples.")
-        key = jax.random.key(test_seed)
-        P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_test)
-        t, hs = generate_GW_modes(mode, qs, chiAs, chiBs)
-        jnp.savez(test_data_path, P=P, X=t, y=hs)
-
-    P_test, T_test, mode_test = load_dataset(test_data_path)
-    return P_test, T_test, mode_test, n_test
 
 
 @app.cell(hide_code=True)
@@ -238,7 +216,7 @@ def _(
     prefix,
     y_val,
 ):
-    run_name = "Best_21_Phase"
+    run_name = "Best_21_Amplitude"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -246,7 +224,7 @@ def _(
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
 
-    p_eval = 11
+    p_eval = 3
     n_t_eval = 1000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
@@ -280,6 +258,32 @@ def _(mo):
 
 @app.cell
 def _(
+    generate_GW_modes,
+    generate_GW_parameters,
+    jax,
+    jnp,
+    load_dataset,
+    prefix,
+):
+    test_mode = (2, 1)
+
+    # Generate test set (without input transformation!)
+    n_test = 20
+    test_seed = 8658392
+    test_data_path = prefix / f"Test-Data/{n_test}/{test_mode}.npz"
+    if not test_data_path.exists():
+        print(f"Generating testset with seed {test_seed} and {n_test} samples.")
+        key = jax.random.key(test_seed)
+        P, (qs, chiAs, chiBs) = generate_GW_parameters(key, n_test)
+        t, hs = generate_GW_modes(test_mode, qs, chiAs, chiBs)
+        jnp.savez(test_data_path, P=P, X=t, y=hs)
+
+    P_test, T_test, mode_true = load_dataset(test_data_path)
+    return P_test, T_test, mode_true, n_test, test_mode
+
+
+@app.cell
+def _(
     P_test,
     Path,
     T_test,
@@ -287,9 +291,7 @@ def _(
     gpx,
     inference,
     load_model,
-    mode,
-    mode_test,
-    modes,
+    mode_true,
     n_t_eval,
     n_t_train,
     n_test,
@@ -301,17 +303,19 @@ def _(
     prefix,
     re,
     t_eval,
+    test_mode,
     train_data_path,
     train_seed,
 ):
     _run_name = "Best"
 
     variables = ["Amplitude", "Phase"]
+    included_modes = [(2, 2), (2, 1), (2, 0), (2, -1), (2, -2)]
 
     amplitude_means = []
     phase_means = []
     for _variable in variables:
-        for _mode in modes:
+        for _mode in included_modes:
             # Load checkpoint
             mode_str = re.sub("\(|\ |\)|\,", "", str(_mode))
             _checkpoint_name = f"{_run_name}_{mode_str}_{_variable}"
@@ -353,19 +357,21 @@ def _(
 
     t_rec, mode_rec = back_transform(amplitude_means, phase_means, 100, -4300)
 
-    prediction = mode_rec[mode, p_eval]
+    print(mode_rec.shape)
+    mode_index = included_modes.index(test_mode)
+    prediction = mode_rec[mode_index]
     _fig, (_ax1, _ax2) = plt.subplots(2)
     plot_with_focus(
         _ax1,
         T_test,
-        mode_test[p_eval].real,
+        mode_true[p_eval].real,
         label="Ground Truth",
         linewidth=1.0,
     )
     plot_with_focus(
         _ax1,
         t_rec,
-        prediction.T.real,
+        prediction[p_eval].real,
         label="Prediction",
         linestyle="--",
         linewidth=1.0,
@@ -373,38 +379,46 @@ def _(
     plot_with_focus(
         _ax2,
         T_test,
-        mode_test[p_eval].imag,
+        mode_true[p_eval].imag,
         label="Ground Truth",
         linewidth=1.0,
     )
     plot_with_focus(
         _ax2,
         t_rec,
-        prediction.T.imag,
+        prediction[p_eval].imag,
         label="Prediction",
         linestyle="--",
         linewidth=1.0,
     )
     _fig.gca()
-    return mode_rec, t_rec
+    return (included_modes,)
 
 
-@app.cell
-def _(T_test, jax, jnp, mode_rec, mode_test, t_rec):
+app._unparsable_cell(
+    r"""
     # Interpolate ground truth to grid of predictions
-    y_pred = mode_rec
-    y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_test)
+    interpolation =
+    mode_rec_int = jax.vmap(
+        jax.vmap(
+            lambda mode: jnp.interp(T_test, t_rec, mode),
+            in_axes=0, out_axes=0),
+        in_axes=1, out_axes=1)
+    (mode_rec)
+    #y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_true)
     # print(y_pred.shape)
     # print(y_true.shape)
     # plt.plot(y_pred[p_eval])
     # plt.plot(y_true[p_eval])
-    return y_pred, y_true
+    """,
+    name="_",
+)
 
 
 @app.cell
-def _(RMSE, plot_RMSEs, t_rec, y_pred, y_true):
-    print(RMSE(y_true.real, 0))
-    plot_RMSEs(y_true.real, y_pred.real, RMSE, t_rec, [0], ["Test"])
+def _():
+    # print(RMSE(y_true.real, 0))
+    # plot_RMSEs(y_true.real, y_pred.real, RMSE, t_rec, [0], ["Test"])
     return
 
 
@@ -454,36 +468,34 @@ def _(P_test, dt, f_low, np, q_bounds, spin_bounds, sur):
 def _(
     azimuth,
     inclination,
+    included_modes,
     lal,
-    load_dataset,
-    mode_test,
-    n_test,
+    mode_rec_int,
     np,
-    p_eval,
     plt,
     pols_true,
-    prefix,
 ):
     def reconstruct_polarizations_from_modes(mode_list, inclination, azimuth):
-        pols_rec = np.zeros_like(mode_test, dtype=complex)
+        pols_rec = np.zeros_like(pols_true, dtype=complex)
+        print(pols_rec.shape)
         for lm in mode_list:
             ell, m = lm
-            _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
-            _, _, _mode = load_dataset(_path)
+            # _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
+            # _, _, _mode = load_dataset(_path)
+            lm_index = included_modes.index(lm)
+            _mode = mode_rec_int[lm_index]
             Y_lm = lal.SpinWeightedSphericalHarmonic(
                 inclination, np.pi / 2.0 - azimuth, -2, ell, m
             )
             pols_rec += Y_lm * _mode
         return pols_rec
 
-    included_modes = [(2, 2), (2, 1), (2, 0), (2, -1), (2, -2)]
-
     pols_rec = reconstruct_polarizations_from_modes(
         included_modes, inclination, azimuth
     )
-
-    plt.plot(pols_rec.real[p_eval])
-    plt.plot(pols_true.real[p_eval])
+    _p_eval = 11
+    plt.plot(pols_rec.real[_p_eval])
+    plt.plot(pols_true.real[_p_eval])
     return (pols_rec,)
 
 
