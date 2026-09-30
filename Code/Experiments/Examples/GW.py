@@ -172,12 +172,21 @@ def _(generate_or_load_dataset, mode, prefix, variable):
         train_data_path, train_seed, n_train, n_t_train, mode, variable
     )
 
-    return n_t_train, n_train, train_data_path, train_seed
+    return
 
 
 @app.cell
-def _():
-    return
+def _(generate_or_load_dataset, gpx, mode, prefix, variable):
+    cond_data_path = prefix / "Conditioning-Data"
+    n_cond = 1024
+    n_t_cond = 128
+    cond_seed = 6593756
+    P_cond, T_cond, y_cond = generate_or_load_dataset(
+        cond_data_path, cond_seed, n_cond, n_t_cond, mode, variable
+    )
+
+    D_cond = gpx.SeparableDataset(P_cond, T_cond, y_cond)
+    return D_cond, cond_data_path, cond_seed, n_cond, n_t_cond
 
 
 @app.cell
@@ -202,7 +211,7 @@ def _(mo):
 
 @app.cell
 def _(
-    D_train,
+    D_cond,
     P_val,
     Path,
     T_val,
@@ -220,9 +229,9 @@ def _(
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
-    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_train.n, obs_stddev=0.001)
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_cond.n, obs_stddev=0.001)
     opt_posterior = opt_prior * likelihood
-    cond_posterior = opt_posterior.condition_on_data(D_train, jitter=1e-9)
+    cond_posterior = opt_posterior.condition_on_data(D_cond, jitter=1e-9)
 
     p_eval = 3
     n_t_eval = 1000
@@ -287,15 +296,17 @@ def _(
     P_test,
     Path,
     T_test,
+    cond_data_path,
+    cond_seed,
     generate_or_load_dataset,
     gpx,
     inference,
     load_model,
     mode_true,
+    n_cond,
+    n_t_cond,
     n_t_eval,
-    n_t_train,
     n_test,
-    n_train,
     np,
     p_eval,
     plot_with_focus,
@@ -304,8 +315,6 @@ def _(
     re,
     t_eval,
     test_mode,
-    train_data_path,
-    train_seed,
 ):
     _run_name = "Best"
 
@@ -324,7 +333,7 @@ def _(
             # Load conditioning sets
             D_cond = gpx.SeparableDataset(
                 *generate_or_load_dataset(
-                    train_data_path, train_seed, n_train, n_t_train, _mode, _variable
+                    cond_data_path, cond_seed, n_cond, n_t_cond, _mode, _variable
                 )
             )
 
@@ -392,7 +401,7 @@ def _(
         linewidth=1.0,
     )
     _fig.gca()
-    return (included_modes,)
+    return D_cond, included_modes
 
 
 app._unparsable_cell(
