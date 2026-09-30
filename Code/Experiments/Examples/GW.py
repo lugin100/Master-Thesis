@@ -331,7 +331,7 @@ def _(
             _checkpoint_path = Path(f"{prefix}/Checkpoints/{_checkpoint_name}.eqx")
             checkpoint = load_model(_checkpoint_path)
             # Load conditioning sets
-            D_cond = gpx.SeparableDataset(
+            _D_cond = gpx.SeparableDataset(
                 *generate_or_load_dataset(
                     cond_data_path, cond_seed, n_cond, n_t_cond, _mode, _variable
                 )
@@ -339,10 +339,10 @@ def _(
 
             # Conditioning
             _likelihood = gpx.likelihoods.Gaussian(
-                num_datapoints=D_cond.n, obs_stddev=0.001
+                num_datapoints=_D_cond.n, obs_stddev=0.001
             )
             posterior = checkpoint * _likelihood
-            _cond_posterior = posterior.condition_on_data(D_cond, jitter=1e-9)
+            _cond_posterior = posterior.condition_on_data(_D_cond, jitter=1e-9)
 
             print(f"Running inference for model {_checkpoint_name}")
             _mean, _std = inference(
@@ -401,27 +401,24 @@ def _(
         linewidth=1.0,
     )
     _fig.gca()
-    return D_cond, included_modes
+    return included_modes, mode_rec, t_rec
 
 
-app._unparsable_cell(
-    r"""
+@app.cell
+def _(T_test, jax, jnp, mode_rec, t_rec):
     # Interpolate ground truth to grid of predictions
-    interpolation =
     mode_rec_int = jax.vmap(
-        jax.vmap(
-            lambda mode: jnp.interp(T_test, t_rec, mode),
-            in_axes=0, out_axes=0),
-        in_axes=1, out_axes=1)
+        jax.vmap(lambda mode: jnp.interp(T_test, t_rec, mode), in_axes=0, out_axes=0),
+        in_axes=1,
+        out_axes=1,
+    )
     (mode_rec)
-    #y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_true)
+    # y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_true)
     # print(y_pred.shape)
     # print(y_true.shape)
     # plt.plot(y_pred[p_eval])
     # plt.plot(y_true[p_eval])
-    """,
-    name="_",
-)
+    return (mode_rec_int,)
 
 
 @app.cell
