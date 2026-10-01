@@ -83,7 +83,7 @@ def _(jax, np, sur):
         # GWSurroate is not vmappable and has no vectorized API, so a for loop must do :(
         hs = []
         for q, chiA, chiB in zip(qs, chiAs, chiBs):
-            t, h, _ = sur(q, chiA, chiB, dt=dt, f_low=f_low)
+            t, h, _ = sur(q, chiA, chiB, dt=dt, f_low=f_low, ellMax=2)
             hs.append(h[mode])
         hs = np.array(hs)
         return t, hs
@@ -171,15 +171,14 @@ def _(generate_or_load_dataset, mode, prefix, variable):
     P_train, T_train, y_train = generate_or_load_dataset(
         train_data_path, train_seed, n_train, n_t_train, mode, variable
     )
-
     return
 
 
 @app.cell
 def _(generate_or_load_dataset, gpx, mode, prefix, variable):
     cond_data_path = prefix / "Conditioning-Data"
-    n_cond = 1024
-    n_t_cond = 128
+    n_cond = 2500
+    n_t_cond = 64
     cond_seed = 6593756
     P_cond, T_cond, y_cond = generate_or_load_dataset(
         cond_data_path, cond_seed, n_cond, n_t_cond, mode, variable
@@ -229,11 +228,12 @@ def _(
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
+    print(D_cond.__repr__())
     likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_cond.n, obs_stddev=0.001)
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_cond, jitter=1e-9)
 
-    p_eval = 3
+    p_eval = 8
     n_t_eval = 1000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
@@ -291,7 +291,7 @@ def _(
     return P_test, T_test, mode_true, n_test, test_mode
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     P_test,
     Path,
@@ -357,6 +357,7 @@ def _(
 
     amplitude_means = np.array(amplitude_means)
     phase_means = np.array(phase_means)
+    print(_D_cond.__repr__())
 
     def back_transform(amplitudes, phases, t_max, t_min):
         t_rec_norm = (1 - np.logspace(0, -1, n_t_eval, endpoint=True)) / 0.9
@@ -411,8 +412,7 @@ def _(T_test, jax, jnp, mode_rec, t_rec):
         jax.vmap(lambda mode: jnp.interp(T_test, t_rec, mode), in_axes=0, out_axes=0),
         in_axes=1,
         out_axes=1,
-    )
-    (mode_rec)
+    )(mode_rec)
     # y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_true)
     # print(y_pred.shape)
     # print(y_true.shape)
@@ -478,6 +478,7 @@ def _(
     lal,
     mode_rec_int,
     np,
+    p_eval,
     plt,
     pols_true,
 ):
@@ -499,9 +500,8 @@ def _(
     pols_rec = reconstruct_polarizations_from_modes(
         included_modes, inclination, azimuth
     )
-    _p_eval = 11
-    plt.plot(pols_rec.real[_p_eval])
-    plt.plot(pols_true.real[_p_eval])
+    plt.plot(pols_rec.real[p_eval])
+    plt.plot(pols_true.real[p_eval])
     return (pols_rec,)
 
 
@@ -562,6 +562,7 @@ def _(T_test, np, pols_rec, pols_true):
         ]
         return np.array(mismatches).mean()
 
+    print(pols_true.shape)
     print(mismatches_time_domain(pols_true, pols_rec, T_test, f_min=0, maximize=False))
     return
 
