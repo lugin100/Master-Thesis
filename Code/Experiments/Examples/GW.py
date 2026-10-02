@@ -157,7 +157,7 @@ def _(
 @app.cell
 def _():
     # Define which dataset to generate
-    mode = (2, 1)
+    mode = (2, 0)
     variable = "Amplitude"
     return mode, variable
 
@@ -177,8 +177,8 @@ def _(generate_or_load_dataset, mode, prefix, variable):
 @app.cell
 def _(generate_or_load_dataset, gpx, mode, prefix, variable):
     cond_data_path = prefix / "Conditioning-Data"
-    n_cond = 2500
-    n_t_cond = 64
+    n_cond = 2000
+    n_t_cond = 256
     cond_seed = 6593756
     P_cond, T_cond, y_cond = generate_or_load_dataset(
         cond_data_path, cond_seed, n_cond, n_t_cond, mode, variable
@@ -233,7 +233,7 @@ def _(
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_cond, jitter=1e-9)
 
-    p_eval = 8
+    p_eval = 0
     n_t_eval = 1000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
@@ -498,7 +498,7 @@ def _(
         return pols_rec
 
     pols_rec = reconstruct_polarizations_from_modes(
-        included_modes, inclination, azimuth
+        [(2, -2), (2, 1), (2, -1), (2, 2)], inclination, azimuth
     )
     plt.plot(pols_rec.real[p_eval])
     plt.plot(pols_true.real[p_eval])
@@ -562,7 +562,6 @@ def _(T_test, np, pols_rec, pols_true):
         ]
         return np.array(mismatches).mean()
 
-    print(pols_true.shape)
     print(mismatches_time_domain(pols_true, pols_rec, T_test, f_min=0, maximize=False))
     return
 
