@@ -35,7 +35,7 @@ def _():
 
     jax.config.update("jax_enable_x64", True)  # Double precision
 
-    prefix = "Experiments/Examples/Data/Navier-Stokes"
+    prefix = "Experiments/Navier-Stokes/Data"
     return (
         CRPS,
         Path,
@@ -288,62 +288,10 @@ def _(P_test, P_train, P_val, plot_parameter_coverage_2D):
 @app.cell
 def _(S_test, mo, plot_trajectory_animation_2D, y_test):
     # Plot datasets
-    _index_P_test = 2
+    _index_P_test = 4
     # print(P_test[_index_P_test])
     plot_trajectory_animation_2D(S_test, y_test[_index_P_test])
     mo.video("Experiments/Animation-Buffer/animation.mp4")
-    return
-
-
-@app.cell
-def _():
-    # Train standard GP for (X,y) to find good model for this problem
-    """
-    from gpjax.mean_functions import Zero
-    from gpjax.kernels import Linear, RBF, Matern12
-    import numpy as np
-
-    index_P_test = 74
-    y_select = y_train[index_P_test].reshape(-1, 1)
-    D_X = gpx.Dataset(X_train, y_select)
-    mean = Zero()
-    kernel = RBF(active_dims=[0, 1, 2]) * Linear(active_dims=[0, 1, 2]) + Matern12(
-        active_dims=[1, 2]
-    )
-
-    prior = gpx.gps.Prior(mean_function=mean, kernel=kernel)
-    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_X.n, obs_stddev=0.001)
-    posterior = prior * likelihood
-    opt_posterior, history = gpx.fit_scipy(
-        model=posterior,
-        objective=lambda p, d: -gpx.objectives.conjugate_mll(p, d),
-        train_data=D_X,
-    )
-    # print(opt_posterior)
-
-    mean = np.zeros(100000)
-    std = np.zeros(100000)
-    batch_size = 5000
-    for batch_idx in range(0, len(X_test), batch_size):
-        batch = X_test[batch_idx : batch_idx + batch_size]
-        latent_dist = opt_posterior.predict(
-            batch, train_data=D_X, return_covariance_type="diagonal"
-        )
-        predictive_dist = opt_posterior.likelihood(latent_dist)
-        mean[batch_idx : batch_idx + batch_size] = predictive_dist.mean
-        std[batch_idx : batch_idx + batch_size] = jnp.sqrt(predictive_dist.variance)
-    mean = mean.reshape(n_T_test, n_S_test, n_S_test)
-    std = std.reshape(n_T_test, n_S_test, n_S_test)
-
-    plot_RMSEs(
-        y_test[index_P_test][None],
-        mean,
-        RMSE,
-        T_test,
-        jnp.linspace(0, S_max, n_S_test),
-        "X Model",
-    )
-    """
     return
 
 
