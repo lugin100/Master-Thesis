@@ -36,7 +36,7 @@ def _():
     from utils.Training import load_dataset
 
     jax.config.update("jax_enable_x64", True)  # Double precision
-    prefix = "Experiments/Examples/Data/Burgers-Equation"  # for file storage
+    prefix = "Experiments/Burgers-Equation/Data"  # for file storage
     return (
         CRPS,
         Path,
@@ -59,179 +59,9 @@ def _():
     )
 
 
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ## Domain configuration
-
-    Space and time values for which the PDE is solved
-    """)
-    return
-
-
-@app.cell
-def _(ex, jnp):
-    # Space domain
-    S_max = 5.0
-    n_S_test = 80
-    n_S_train = 20
-    S_test = ex.make_grid(1, S_max, n_S_test).squeeze()
-    S_train = ex.make_grid(1, S_max, n_S_train).squeeze()
-
-    # Time domain
-    T_max = 5.0
-    n_T_test = 70
-    T_test, dT = jnp.linspace(0, T_max, n_T_test, retstep=True, endpoint=False)
-    # Subsample time by slicing
-    T_train = T_test[::5]
-    return (
-        S_max,
-        S_test,
-        S_train,
-        T_test,
-        T_train,
-        dT,
-        n_S_test,
-        n_S_train,
-        n_T_test,
-    )
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ## Data generation
-    """)
-    return
-
-
-@app.cell
-def _(S_max, S_test, dT, ex, jax, jnp, n_S_test, n_T_test):
-    def generate_initial_conditions(key, n):
-        sine_ic_gen = ex.ic.RandomSineWaves1d(
-            1,
-            domain_extent=S_max,
-            cutoff=2,  # number of modes
-        )
-        keys = jax.random.split(key, n)
-
-        initial_fns = [sine_ic_gen.gen_ic_fun(key=key) for key in keys]
-
-        amplitudes = jnp.array([initial_fn.amplitudes for initial_fn in initial_fns])
-        phases = jnp.array([initial_fn.phases for initial_fn in initial_fns])
-        ic_params = jnp.concatenate([amplitudes, phases], axis=1)
-
-        ic_discretizations = jnp.stack(
-            [initial_fn(S_test[None, :]) for initial_fn in initial_fns]
-        )
-        return ic_params, ic_discretizations.squeeze()
-
-    def compute_numerical_ground_truth(ics):
-        def compute_single_trajectory(p):
-            stepper = ex.stepper.Burgers(
-                1, S_max, n_S_test, dT, conservative=True, order=4
-            )
-            return ex.rollout(stepper, n_T_test - 1, include_init=True)(p[None, :])
-
-        trajectories = jax.vmap(compute_single_trajectory)(ics)
-        return trajectories[:, :, 0, :]  # Extract displacement dimension
-
-    return compute_numerical_ground_truth, generate_initial_conditions
-
-
 @app.cell
 def _(
     Path,
-    S_train,
-    T_train,
-    compute_numerical_ground_truth,
-    ex,
-    generate_initial_conditions,
-    gpx,
-    jax,
-    jnp,
-    n_S_train,
-    prefix,
-):
-    # Train data
-    train_data_path = Path(f"{prefix}/Train-Data/5000-ic-values.npz")
-    n_P_train = 5000
-
-    def generate_training_data(seed, n_P_train, path):
-        ic_train_key = jax.random.PRNGKey(seed)
-        P_train, ics_train = generate_initial_conditions(ic_train_key, n_P_train)
-        trajectories = compute_numerical_ground_truth(ics_train)
-        X_train = gpx.cartesian_concatenation(T_train, S_train)
-        trajectories = trajectories[:, ::5, :]
-
-        def downsample(u):
-            return ex.map_between_resolutions(u[None, :], n_S_train)
-
-        trajectories_train = jax.vmap(jax.vmap(downsample))(trajectories).squeeze(
-            -2
-        )  # Subsample space with ex.map_between_resolutions
-        trajectories_train = trajectories_train.ravel()
-        jnp.savez(path, P=ics_train, X=X_train, y=trajectories_train)
-
-    if not train_data_path.exists():
-        generate_training_data(13278923, n_P_train, train_data_path)
-    return generate_training_data, n_P_train, train_data_path
-
-
-@app.cell
-def _(Path, generate_training_data, prefix):
-    # Validation data
-    val_data_path = Path(f"{prefix}/Validation-Data/128-ic-values.npz")
-    n_P_val = 128
-
-    if not val_data_path.exists():
-        generate_training_data(89342892, n_P_val, val_data_path)
-    return
-
-
-@app.cell
-def _(Path, generate_training_data, prefix):
-    # Conditioning data
-    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
-    n_P_cond = 1024
-
-    if not cond_data_path.exists():
-        generate_training_data(89824903, n_P_cond, cond_data_path)
-    return (cond_data_path,)
-
-
-@app.cell
-def _(
-    Path,
-    S_test,
-    T_test,
-    compute_numerical_ground_truth,
-    generate_initial_conditions,
-    gpx,
-    jax,
-    jnp,
-    prefix,
-):
-    # Test data
-    n_P_test = 100
-    test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
-
-    def generate_test_data(seed, n_P_test, path):
-        ic_test_key = jax.random.PRNGKey(_seed)
-        P_test, ics_test = generate_initial_conditions(ic_test_key, n_P_test)
-        X_test = gpx.cartesian_concatenation(T_test, S_test)
-        trajectories_test = compute_numerical_ground_truth(ics_test)
-        jnp.savez(test_data_path, P=ics_test, X=X_test, y=trajectories_test)
-
-    if not test_data_path.exists():
-        _seed = 76218727
-        generate_test_data(_seed, n_P_test, test_data_path)
-    return n_P_test, test_data_path
-
-
-@app.cell
-def _(
-    cond_data_path,
     gpx,
     load_dataset,
     n_P_test,
@@ -239,9 +69,11 @@ def _(
     n_S_test,
     n_S_train,
     n_T_test,
-    test_data_path,
-    train_data_path,
+    prefix,
 ):
+    train_data_path = Path(f"{prefix}/Train-Data/5000-ic-values.npz")
+    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
+    test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
     P_train, X_train, trajectories_train = load_dataset(train_data_path)
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
