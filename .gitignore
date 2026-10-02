@@ -4,7 +4,7 @@ Implementation/.venv
 __pycache__
 __marimo__
 .ipynb_checkpoints
-Code/Experiments/Examples/Data
+Code/Experiments/**/Data
 Code/Experiments/GW-Simulation/Datasets
 Code/Experiments/GW-Simulation/Checkpoints
 wandb
