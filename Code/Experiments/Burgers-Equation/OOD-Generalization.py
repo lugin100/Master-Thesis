@@ -223,8 +223,18 @@ def _():
 @app.cell
 def _(S, S_new, ood_trajectories, plot_initial_conditions, trajectories_test):
     plot_initial_conditions(S, trajectories_test[:10, 0, :], "Original Test set")
-    plot_initial_conditions(S_new, ood_trajectories[:10, 0, :], "OOD Test set")
+    plot_initial_conditions(
+        S_new, ood_trajectories[:10, 0, :], "OOD Test set", alt_color=True
+    )
     return
+
+
+@app.cell
+def _():
+    means = []
+    stds = []
+    labels = []
+    return labels, means, stds
 
 
 @app.cell
@@ -264,17 +274,10 @@ def _(
 
 
 @app.cell
-def _(
-    S_test_new,
-    means,
-    mo,
-    ood_trajectories,
-    plot_trajectory_animation,
-    stds,
-):
+def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
     _index_P_test = 1
     plot_trajectory_animation(
-        S_test_new,
+        S_new,
         ood_trajectories[_index_P_test],
         pred=means[0][_index_P_test],
         std=stds[0][_index_P_test],
@@ -284,8 +287,8 @@ def _(
 
 
 @app.cell
-def _(RMSE, S_test_new, T_test, labels, means, ood_trajectories, plot_RMSEs):
-    plot_RMSEs(ood_trajectories, means, RMSE, T_test, S_test_new, labels)
+def _(RMSE, S_new, T, labels, means, ood_trajectories, plot_RMSEs):
+    plot_RMSEs(ood_trajectories, means, RMSE, T, S_new, labels)
     return
 
 
@@ -304,34 +307,20 @@ def _(
 
 
 @app.cell
-def _(analyze_functional_errors, labels, means):
+def _(S, jax, jnp, labels, means):
+    def analyze_functional_errors(means, labels):
+        print("Average space integral error:")
+        for _mean, _label in zip(means, labels):
+            integrals = jax.scipy.integrate.trapezoid(_mean, S, axis=-1)
+            integral_error = jnp.abs(integrals).mean()
+            print(f"   {_label}: {integral_error:.{3}g}")
+        print("Average bc discontinuity error:")
+        for _mean, _label in zip(means, labels):
+            bc_diff = _mean[:, :, 0] - _mean[:, :, -1]
+            bc_error = jnp.abs(bc_diff).mean()
+            print(f"   {_label}: {bc_error:.{3}g}")
+
     analyze_functional_errors(means, labels)
-    return
-
-
-@app.cell
-def _(S_test, plot_initial_conditions, trajectories_test):
-    plot_initial_conditions(S_test, trajectories_test[:10, 0, :], "Original Test set")
-    return
-
-
-@app.cell
-def _(
-    S_test_new,
-    means,
-    mo,
-    ood_trajectories,
-    plot_trajectory_animation,
-    stds,
-):
-    _index_P_test = 1
-    plot_trajectory_animation(
-        S_test_new,
-        ood_trajectories[_index_P_test],
-        pred=means[0][_index_P_test],
-        std=stds[0][_index_P_test],
-    )
-    mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 

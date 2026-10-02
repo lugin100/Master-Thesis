@@ -73,8 +73,9 @@ def plot_trajectory_animation(
     )
 
 
-def plot_initial_conditions(S, ics, title):
-    plt.plot(S, ics.mT, c=c1)
+def plot_initial_conditions(S, ics, title, alt_color=False):
+    c = c1 if alt_color else c0
+    plt.plot(S, ics.mT, color=c)
     plt.xlabel("S")
     plt.ylabel("u")
     plt.grid()
