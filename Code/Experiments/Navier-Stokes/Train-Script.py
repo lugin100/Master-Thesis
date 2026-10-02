@@ -3,7 +3,7 @@ import gpjax as gpx
 
 config = {
     "run_name": "Test",
-    "data_path": "Experiments/Examples/Data/Navier-Stokes",
+    "data_path": "Experiments/Navier-Stokes/Data/",
     "problem": "Navier-Stokes",
     "train_data_path": "Train-Data/1000.npz",
     "val_data_path": "Validation-Data/64.npz",
