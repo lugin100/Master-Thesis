@@ -32,7 +32,7 @@ def _():
     from utils.Evaluation import inference
 
     jax.config.update("jax_enable_x64", True)
-    prefix = Path("Experiments/Examples/Data/GW")  # for file storage
+    prefix = Path("Experiments/GW-Simulation/Data/")  # for file storage
     return (
         Path,
         gpx,
@@ -291,7 +291,7 @@ def _(
     return P_test, T_test, mode_true, n_test, test_mode
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     P_test,
     Path,

@@ -3,7 +3,7 @@ import gpjax as gpx
 
 config = {
     "run_name": "Best-Model_22_Amplitude",
-    "data_path": "Experiments/Examples/Data/GW",
+    "data_path": "Experiments/GW-Simulation/Data/",
     "problem": "GW",
     "mode": "(2, 2)",
     "variable": "Amplitude",
