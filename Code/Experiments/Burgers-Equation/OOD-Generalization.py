@@ -62,7 +62,7 @@ def _(ex, jnp):
     T_max = 5.0
     n_T = 70
     T, dT = jnp.linspace(0, T_max, n_T, retstep=True, endpoint=False)
-    return S, S_max, T, T_max, dT, n_S, n_T
+    return S, S_max, T_max, dT, n_S, n_T
 
 
 @app.cell
@@ -74,7 +74,7 @@ def _(Path, gpx, load_dataset, prefix):
     test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     trajectories_test = trajectories_test.reshape(100, 70, 80)
-    return D, X_test, trajectories_test
+    return D, trajectories_test
 
 
 @app.cell(hide_code=True)
@@ -113,17 +113,147 @@ def _(D, opt_posterior):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ## Out of distribution data
+    """)
+    return
+
+
+@app.cell
+def _(S_max, T_max, dT, ex, gpx, jax, n_S, n_T):
+    S_max_new = 5.0  # Keep the same as old, because this is a bad example:
+    # The model learns the BC and integral conditions even
+    # when not conditioning on them, and on the new data,
+    # they are wrong, hence the model is really bad.
+    n_S_new = int(n_S * S_max_new / S_max)
+    S_new = ex.make_grid(1, S_max_new, n_S_new).squeeze()
+    T_max_new = 7.0
+    n_T_new = int(n_T * T_max_new / T_max)
+    T_new = ex.make_grid(1, T_max_new, n_T_new).squeeze()
+
+    X_new = gpx.cartesian_concatenation(T_new, S_new)
+
+    def generate_ood_ics(key, n):
+        keys = jax.random.split(key, n)
+
+        # sine_ic_gen = ex.ic.RandomSineWaves1d(
+        #    1,
+        #    domain_extent=S_max_new,
+        #    cutoff=2,  # number of modes
+        # )
+        # initial_fns = [sine_ic_gen.gen_ic_fun(key=key) for key in keys]
+        # ic_discretizations = jnp.stack(
+        #   [initial_fn(S_new[None, :]) for initial_fn in initial_fns]
+        # )
+        # return ic_discretizations.squeeze()
+        ic_gen = ex.ic.DiffusedNoise(
+            1,
+            domain_extent=S_max_new,
+            intensity=0.1,
+        )
+        ics = jax.vmap(lambda key: ic_gen(num_points=n_S_new, key=key))(keys)
+        ics = 3 * ics
+        return ics.squeeze()
+
+    def compute_numerical_ground_truth(ics):
+        def compute_single_trajectory(p):
+            stepper = ex.stepper.Burgers(
+                1, S_max_new, n_S_new, dT, conservative=True, order=4
+            )
+            return ex.rollout(stepper, n_T_new - 1, include_init=True)(p[None, :])
+
+        trajectories = jax.vmap(compute_single_trajectory)(ics)
+        return trajectories[:, :, 0, :]  # Extract displacement dimension
+
+    def generate_ood_data(seed, n_P):
+        key = jax.random.PRNGKey(seed)
+        ics = generate_ood_ics(key, n_P)
+        trajectories = compute_numerical_ground_truth(ics)
+        return ics, X_new, trajectories
+
+    ood_seed = 892489
+    n_P_ood = 100
+    ood_ics, X_new, ood_trajectories = generate_ood_data(ood_seed, n_P_ood)
+    ood_ics = ood_ics[:, :n_S]
+    return (
+        S_max_new,
+        S_new,
+        T_max_new,
+        T_new,
+        X_new,
+        n_P_ood,
+        n_S_new,
+        n_T_new,
+        ood_ics,
+        ood_trajectories,
+    )
+
+
+@app.cell
+def _(S, S_new, ood_trajectories, plot_initial_conditions, trajectories_test):
+    plot_initial_conditions(S, trajectories_test[:10, 0, :], title=None)
+    plot_initial_conditions(
+        S_new,
+        ood_trajectories[:10, 0, :],
+        title="Original vs OOD Test set",
+        alt_color=True,
+    )
+    return
+
+
+@app.cell
+def _(
+    Path,
+    X_new,
+    cond_posterior,
+    inference,
+    jnp,
+    n_P_ood,
+    n_S_new,
+    n_T_new,
+    ood_ics,
+    prefix,
+):
+    # Inference without functionals
+    means = []
+    stds = []
+    labels = []
+
+    _name = "Current-Best-Model_On-New-OOD-Data_without-functionals"
+    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+    if _path.exists():
+        _results = jnp.load(_path)
+        _mean, _std = (_results["mean"], _results["std"])
+    else:
+        print(f"Running inference for model {_name}")
+        _mean, _std = inference(
+            cond_posterior, ood_ics, X_new, batch_size_P=2, batch_size_X=None
+        )
+        _mean = _mean.reshape(n_P_ood, n_T_new, n_S_new)
+        _std = _std.reshape(n_P_ood, n_T_new, n_S_new)
+        jnp.savez(_path, mean=_mean, std=_std)
+
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("OOD, without functionals")
+    return labels, means, stds
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## Conditioning on functionals
     """)
     return
 
 
 @app.cell
-def _(S_max, T_max, cond_posterior, gpx, jax, jnp):
+def _(S_max_new, T_max_new, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
-    T_func = jnp.linspace(0, T_max, 50)
+    T_func = jnp.linspace(0, T_max_new, 50)
     X_left = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((0.0))))
-    X_right = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((S_max))))
+    X_right = gpx.cartesian_concatenation(
+        T_func, jnp.atleast_2d(jnp.array((S_max_new)))
+    )
 
     def L_cont(u):
         def diff(x_left, x_right):
@@ -156,104 +286,49 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
 
 
 @app.cell
-def _(S, T, cond_posterior, gpx, jax, jnp, n_S, n_T):
+def _(S_new, T_new, cond_posterior, gpx, jax, jnp, n_S_new, n_T_new):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
-    integration_points = gpx.cartesian_concatenation(T, S)
+    integration_points = gpx.cartesian_concatenation(T_new, S_new)
 
     def space_integral(u):
         values = jax.vmap(u)(integration_points)
-        values = values.reshape(n_T, n_S)
-        return jax.scipy.integrate.trapezoid(values, S, axis=-1)
+        values = values.reshape(n_T_new, n_S_new)
+        return jax.scipy.integrate.trapezoid(values, S_new, axis=-1)
 
-    y_int = jnp.zeros((n_T, 1))
+    y_int = jnp.zeros((n_T_new, 1))
     cond_posterior.condition_on_functional(space_integral, y_int)
     return
 
 
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ## Out of distribution data
-    """)
+@app.cell
+def _(S_new, gpx, jax, jnp):
+    T_inf = jnp.atleast_2d(jnp.array((10.0)))
+    X_inf = gpx.cartesian_concatenation(T_inf, S_new)
+
+    def lim(u):
+        return jax.vmap(u)(X_inf)
+
+    # cond_posterior.condition_on_functional(lim, jnp.zeros((n_S_new,1)))
     return
-
-
-@app.cell
-def _(S, S_max, T, dT, ex, gpx, jax, n_S, n_T):
-    S_max_new = 7.0
-    S_new = ex.make_grid(1, S_max_new, n_S).squeeze()
-
-    def generate_ood_ics(key, n):
-        ic_gen = ex.ic.DiffusedNoise(
-            1,
-            domain_extent=S_max_new,
-            intensity=0.1,
-        )
-        keys = jax.random.split(key, n)
-
-        ics = jax.vmap(lambda key: ic_gen(num_points=len(S), key=key))(keys)
-        return ics.squeeze()
-
-    def compute_numerical_ground_truth(ics):
-        def compute_single_trajectory(p):
-            stepper = ex.stepper.Burgers(1, S_max, n_S, dT, conservative=True, order=4)
-            return ex.rollout(stepper, n_T - 1, include_init=True)(p[None, :])
-
-        trajectories = jax.vmap(compute_single_trajectory)(ics)
-        return trajectories[:, :, 0, :]  # Extract displacement dimension
-
-    def generate_ood_data(seed, n_P):
-        key = jax.random.PRNGKey(seed)
-        ics = generate_ood_ics(key, n_P)
-        X_new = gpx.cartesian_concatenation(T, S_new)
-        trajectories = compute_numerical_ground_truth(ics)
-        return ics, X_new, trajectories
-
-    ood_seed = 892489
-    n_P_ood = 100
-    ood_ics, X_new, ood_trajectories = generate_ood_data(ood_seed, n_P_ood)
-    return S_new, ood_ics, ood_trajectories
-
-
-@app.cell
-def _():
-    return
-
-
-@app.cell
-def _(S, S_new, ood_trajectories, plot_initial_conditions, trajectories_test):
-    plot_initial_conditions(S, trajectories_test[:10, 0, :], "Original Test set")
-    plot_initial_conditions(
-        S_new, ood_trajectories[:10, 0, :], "OOD Test set", alt_color=True
-    )
-    return
-
-
-@app.cell
-def _():
-    means = []
-    stds = []
-    labels = []
-    return labels, means, stds
 
 
 @app.cell
 def _(
     Path,
-    X_test,
+    X_new,
     cond_posterior,
     inference,
     jnp,
     labels,
     means,
-    n_P_test,
-    n_S_test,
-    n_T_test,
+    n_P_ood,
+    n_S_new,
+    n_T_new,
     ood_ics,
     prefix,
     stds,
 ):
-    _name = "Current-Best-Model_On-OOD-Data_with-BC-and-integral-functionals"
+    _name = "Current-Best-Model_On-New-OOD-Data_with-BC-and-Integral-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -261,10 +336,10 @@ def _(
     else:
         print(f"Running inference for model {_name}")
         _mean, _std = inference(
-            cond_posterior, ood_ics, X_test, batch_size_P=2, batch_size_X=5600
+            cond_posterior, ood_ics, X_new, batch_size_P=2, batch_size_X=None
         )
-        _mean = _mean.reshape(n_P_test, n_T_test, n_S_test)
-        _std = _std.reshape(n_P_test, n_T_test, n_S_test)
+        _mean = _mean.reshape(n_P_ood, n_T_new, n_S_new)
+        _std = _std.reshape(n_P_ood, n_T_new, n_S_new)
         jnp.savez(_path, mean=_mean, std=_std)
 
     means.append(_mean)
@@ -275,20 +350,20 @@ def _(
 
 @app.cell
 def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
-    _index_P_test = 1
+    _index_P_test = 2
     plot_trajectory_animation(
         S_new,
         ood_trajectories[_index_P_test],
-        pred=means[0][_index_P_test],
-        std=stds[0][_index_P_test],
+        pred=means[1][_index_P_test],
+        std=stds[1][_index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 
 @app.cell
-def _(RMSE, S_new, T, labels, means, ood_trajectories, plot_RMSEs):
-    plot_RMSEs(ood_trajectories, means, RMSE, T, S_new, labels)
+def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs):
+    plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
     return
 
 
