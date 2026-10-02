@@ -17,10 +17,12 @@ def _():
     import jax.numpy as jnp
     import exponax as ex
     from pathlib import Path
+    from utils.Training import load_dataset
+    from Plotting import plot_initial_conditions
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Burgers-Equation/Data"  # for file storage
-    return Path, ex, jax, jnp, prefix
+    return Path, ex, jax, jnp, load_dataset, plot_initial_conditions, prefix
 
 
 @app.cell(hide_code=True)
@@ -34,17 +36,17 @@ def _(mo):
 
 
 @app.cell
-def _(ex, jnp, n_S_test):
+def _(ex, jnp):
     # Space domain
     S_max = 5.0
     n_S = 80
-    S = ex.make_grid(1, S_max, n_S_test).squeeze()
+    S = ex.make_grid(1, S_max, n_S).squeeze()
 
     # Time domain
     T_max = 5.0
     n_T = 70
     T, dT = jnp.linspace(0, T_max, n_T, retstep=True, endpoint=False)
-    time_subsample_factor = 5  # for training, vaidation and conditioning data
+    time_subsample_factor = 5  # for training, validation and conditioning data
     return S, S_max, T, dT, n_S, n_T, time_subsample_factor
 
 
@@ -131,7 +133,7 @@ def _(Path, generate_dataset, prefix, time_subsample_factor):
         generate_dataset(
             seed_train, train_data_path, n_P_train, time_subsample_factor, n_S_train
         )
-    return (n_S_train,)
+    return n_S_train, train_data_path
 
 
 @app.cell
@@ -145,11 +147,11 @@ def _(Path, generate_training_data, n_S_train, prefix, time_subsample_factor):
         generate_training_data(
             seed_cond, cond_data_path, n_P_cond, time_subsample_factor, n_S_cond
         )
-    return
+    return (cond_data_path,)
 
 
-app._unparsable_cell(
-    r"""
+@app.cell
+def _(Path, generate_training_data, n_S_train, prefix, time_subsample_factor):
     # Validation data
     val_data_path = Path(f"{prefix}/Validation-Data/128-ic-values.npz")
     n_P_val = 128
@@ -157,10 +159,10 @@ app._unparsable_cell(
     n_S_val = n_S_train
 
     if not val_data_path.exists():
-        generate_training_data(seed_val, val_data_path, n_P_val, ,time_subsample_factor, n_S_val)
-    """,
-    name="_",
-)
+        generate_training_data(
+            seed_val, val_data_path, n_P_val, time_subsample_factor, n_S_val
+        )
+    return
 
 
 @app.cell
@@ -172,6 +174,40 @@ def _(Path, generate_test_data, prefix):
 
     if not test_data_path.exists():
         generate_test_data(seed_test, test_data_path, n_P_test)
+    return (test_data_path,)
+
+
+@app.cell
+def _(cond_data_path, load_dataset, test_data_path, train_data_path):
+    P_train, X_train, trajectories_train = load_dataset(train_data_path)
+    P_test, X_test, trajectories_test = load_dataset(test_data_path)
+    P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
+
+    trajectories_train = trajectories_train.reshape(5000, 14, 20)
+    trajectories_test = trajectories_test.reshape(100, 70, 80)
+    return P_train, X_train, trajectories_test, trajectories_train
+
+
+@app.cell
+def _(P_train, X_train, trajectories_train):
+    print(P_train.shape)
+    print(X_train.shape)
+    print(trajectories_train.shape)
+    return
+
+
+@app.cell
+def _(S, plot_initial_conditions, trajectories_test):
+    # Data visualizations
+    plot_initial_conditions(S, trajectories_test[:20, 0, :], "Test set")
+    return
+
+
+@app.cell
+def _(S_max, jnp, n_S_train, plot_initial_conditions, trajectories_train):
+    plot_initial_conditions(
+        jnp.linspace(0, S_max, n_S_train), trajectories_train[:20, 0, :], "Train set"
+    )
     return
 
 

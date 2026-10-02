@@ -19,7 +19,6 @@ def _():
     import gpjax as gpx
     from Plotting import (
         plot_trajectory_animation,
-        plot_initial_conditions,
         plot_RMSEs,
         plot_difficulty_vs_error,
         plot_calibration_curve,
@@ -53,24 +52,25 @@ def _():
         plot_RMSEs,
         plot_calibration_curve,
         plot_difficulty_vs_error,
-        plot_initial_conditions,
         plot_trajectory_animation,
         prefix,
     )
 
 
 @app.cell
-def _(
-    Path,
-    gpx,
-    load_dataset,
-    n_P_test,
-    n_P_train,
-    n_S_test,
-    n_S_train,
-    n_T_test,
-    prefix,
-):
+def _(ex, jnp):
+    S_max = 5.0
+    n_S = 80
+    S = ex.make_grid(1, S_max, n_S).squeeze()
+
+    T_max = 5.0
+    n_T = 70
+    T, dT = jnp.linspace(0, T_max, n_T, retstep=True, endpoint=False)
+    return S, S_max, T, T_max, n_S, n_T
+
+
+@app.cell
+def _(Path, gpx, load_dataset, prefix):
     train_data_path = Path(f"{prefix}/Train-Data/5000-ic-values.npz")
     cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
     test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
@@ -79,39 +79,9 @@ def _(
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
 
     D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
-    trajectories_train = trajectories_train.reshape(n_P_train, -1, n_S_train)
-    trajectories_test = trajectories_test.reshape(n_P_test, n_T_test, n_S_test)
-    return (
-        D,
-        P_test,
-        P_train,
-        X_test,
-        X_train,
-        trajectories_test,
-        trajectories_train,
-    )
-
-
-@app.cell
-def _(D, P_train, X_train, trajectories_train):
-    print(P_train.shape)
-    print(X_train.shape)
-    print(D.y.shape)
-    print(trajectories_train.shape)
-    return
-
-
-@app.cell
-def _(S_test, plot_initial_conditions, trajectories_test):
-    # Data visualizations
-    plot_initial_conditions(S_test, trajectories_test[:20, 0, :], "Test set")
-    return
-
-
-@app.cell
-def _(S_train, plot_initial_conditions, trajectories_train):
-    plot_initial_conditions(S_train, trajectories_train[:20, 0, :], "Train set")
-    return
+    trajectories_train = trajectories_train.reshape(5000, 14, 20)
+    trajectories_test = trajectories_test.reshape(100, 70, 80)
+    return D, P_test, X_test, trajectories_test, trajectories_train
 
 
 @app.cell(hide_code=True)
@@ -156,11 +126,11 @@ def _(mo):
 
 
 @app.cell
-def _(S_max, T_train, cond_posterior, gpx, jax, jnp):
+def _(S_max, T_max, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
-
-    X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
-    X_right = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((S_max))))
+    T_func = jnp.linspace(0, T_max, 50)
+    X_left = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((0.0))))
+    X_right = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((S_max))))
 
     def L_cont(u):
         def diff(x_left, x_right):
@@ -193,16 +163,16 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
 
 
 @app.cell
-def _(S_test, T_test, cond_posterior, gpx, jax, jnp, n_S_test, n_T_test):
+def _(S, T, cond_posterior, gpx, jax, jnp, n_S, n_T):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
-    integration_points = gpx.cartesian_concatenation(T_test, S_test)
+    integration_points = gpx.cartesian_concatenation(T, S)
 
     def space_integral(u):
         values = jax.vmap(u)(integration_points)
-        values = values.reshape(n_T_test, n_S_test)
-        return jax.scipy.integrate.trapezoid(values, S_test, axis=-1)
+        values = values.reshape(n_T, n_S)
+        return jax.scipy.integrate.trapezoid(values, S, axis=-1)
 
-    y_int = jnp.zeros((n_T_test, 1))
+    y_int = jnp.zeros((n_T, 1))
     cond_posterior.condition_on_functional(space_integral, y_int)
     return
 
@@ -216,14 +186,6 @@ def _(mo):
 
 
 @app.cell
-def _():
-    means = []
-    stds = []
-    labels = []
-    return labels, means, stds
-
-
-@app.cell
 def _(
     P_test,
     Path,
@@ -231,14 +193,15 @@ def _(
     cond_posterior,
     inference,
     jnp,
-    labels,
-    means,
     n_P_test,
     n_S_test,
     n_T_test,
     prefix,
-    stds,
 ):
+    means = []
+    stds = []
+    labels = []
+
     _name = "Current-Best-Model_with-bc-and-integral-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
@@ -256,11 +219,7 @@ def _(
     means.append(_mean)
     stds.append(_std)
     labels.append("With functionals")
-    return
 
-
-@app.cell
-def _(Path, jnp, labels, means, prefix, stds):
     # Load inference results to compare against
     _name = "Current-Best-Model_Baseline"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
@@ -270,7 +229,7 @@ def _(Path, jnp, labels, means, prefix, stds):
     means.append(_mean)
     stds.append(_std)
     labels.append("Baseline")
-    return
+    return labels, means, stds
 
 
 @app.cell(hide_code=True)
@@ -282,13 +241,13 @@ def _(mo):
 
 
 @app.cell
-def _(S_test, means, mo, plot_trajectory_animation, stds, trajectories_test):
+def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
     index_P_test = 5
     plot_trajectory_animation(
-        S_test,
+        S,
         trajectories_test[index_P_test],
-        pred=means[0][index_P_test],
-        std=stds[0][index_P_test],
+        pred=means[1][index_P_test],
+        std=stds[1][index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
@@ -303,9 +262,9 @@ def _(mo):
 
 
 @app.cell
-def _(RMSE, S_test, T_test, labels, means, plot_RMSEs, trajectories_test):
+def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
     # RMSE
-    plot_RMSEs(trajectories_test, means, RMSE, T_test, S_test, labels)
+    plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
     return
 
 
@@ -361,11 +320,11 @@ def _(mo):
 
 
 @app.cell
-def _(S_test, jax, jnp, labels, means):
+def _(S, jax, jnp, labels, means):
     def analyze_functional_errors(means, labels):
         print("Average space integral error:")
         for _mean, _label in zip(means, labels):
-            integrals = jax.scipy.integrate.trapezoid(_mean, S_test, axis=-1)
+            integrals = jax.scipy.integrate.trapezoid(_mean, S, axis=-1)
             integral_error = jnp.abs(integrals).mean()
             print(f"   {_label}: {integral_error:.{3}g}")
         print("Average bc discontinuity error:")
@@ -395,10 +354,10 @@ def _(
     gpx,
     jax,
     n_P_test,
-    n_S_test,
+    n_S,
 ):
     S_max_new = 7.0
-    S_test_new = ex.make_grid(1, S_max_new, n_S_test).squeeze()
+    S_test_new = ex.make_grid(1, S_max_new, n_S).squeeze()
 
     def generate_ood_ics(key, n):
         ic_gen = ex.ic.DiffusedNoise(
@@ -434,7 +393,7 @@ def _(S_test_new, ood_trajectories, plot_initial_conditions):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(labels, means, stds):
     means.clear()
     stds.clear()
