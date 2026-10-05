@@ -274,12 +274,20 @@ Overview of status quo:
 
 Questions:
 	For DLR, which variable is to be modelled? T or I?
+	-> Model T, because I is the inverse model and obtaining the training data is not as easy. Stick with the framework of surrogate modelling for SBI.
+
 	How to split the rest of the variables?
+	-> One space is discretized v_wind and T_ambient + I(t), one space is time
 	How exactly to generate training data? Solve for every day separately or once for all days? What should I(t) be?
+	-> Solve for all days in order to not have to choose T_0 every time. For the training data, choose time window in which the temperature is raised over time in different ways. Split whole data into these time windows, and each of these becomes one sample from A by discretizing over time.
+
 	Which functionals exist for modelling this?
+	-> Initial condition, PDE linearization, direct measurements.
 
 	Which example should be the priority for implementation right now? DLR?
+	-> Yes, DLR and PDE conditioning for Burgers. Navier if time permits, do not spend more time on GW.
 
 	Overarching question: Is my work good and the results just unsatisfactory, or should I have put in more effort? How would my work be evaluated when finishing at the end of November at the current pace?
-
+	-> I am doing good. I do not need super well-working exampes for the thesis. End of november is totally fine.
 	How to linearize the PDE?
+	-> Exactly as thought: Take the RHS, and do an analytical taylor expansion up to first order for each term that is non-linear. Condition on the residual between d/dx and this new rhs being zero.
