@@ -566,12 +566,15 @@ def _(T_test, np, pols_rec, pols_true):
             mismatch(a, b, freqs, f_min, maximize, pad_factor)
             for a, b in zip(h_ref, h_model)
         ]
-        print(np.median(mismatches))
-        print(np.mean(mismatches))
-        # return mismatches
+
+        return mismatches
         # return np.array(mismatches).median()
 
-    print(mismatches_time_domain(pols_true, pols_rec, T_test, f_min=0, maximize=False))
+    mismatches = mismatches_time_domain(
+        pols_true, pols_rec, T_test, f_min=0, maximize=False
+    )
+    print("Median mismatch: ", np.median(mismatches))
+    print("Mean mismatch: ", np.mean(mismatches))
     return
 
 
