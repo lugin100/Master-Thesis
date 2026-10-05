@@ -259,3 +259,27 @@ What to do next:
 
 Questions:
 	How does the printer in the office work?
+--> See tutorial in the Bayescamp
+
+Meeting Tim 05.10
+-----------------
+
+Overview of status quo:
+	Burgers Example works, analyzed effect of functional conditioning on generalization. Only slight positive effect on spatial generalization, no help for time or IC shape generalizations.
+	Navier Stokes: Functioning & okay performing model,
+		but no functional conditioning. Want to do SBI on this example.
+	GW: Okay-ish models for everything except for amplitude of mode (2,-1). Will not be able to reach Max's goals in either accuracy or speed. No functionals to condition on.
+	DLR: Working on idea on how to model. Variables are:
+	T_ambient, v_wind, I, T_initial, time.
+
+Questions:
+	For DLR, which variable is to be modelled? T or I?
+	How to split the rest of the variables?
+	How exactly to generate training data? Solve for every day separately or once for all days? What should I(t) be?
+	Which functionals exist for modelling this?
+
+	Which example should be the priority for implementation right now? DLR?
+
+	Overarching question: Is my work good and the results just unsatisfactory, or should I have put in more effort? How would my work be evaluated when finishing at the end of November at the current pace?
+
+	How to linearize the PDE?
