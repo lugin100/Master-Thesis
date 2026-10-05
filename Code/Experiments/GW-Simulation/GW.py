@@ -157,7 +157,7 @@ def _(
 @app.cell
 def _():
     # Define which dataset to generate
-    mode = (2, 0)
+    mode = (2, -1)
     variable = "Amplitude"
     return mode, variable
 
@@ -224,7 +224,7 @@ def _(
     prefix,
     y_val,
 ):
-    run_name = "Best_21_Amplitude"
+    run_name = "Best_2-1_Amplitude"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -233,7 +233,7 @@ def _(
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_cond, jitter=1e-9)
 
-    p_eval = 0
+    p_eval = 1
     n_t_eval = 1000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
@@ -274,7 +274,7 @@ def _(
     load_dataset,
     prefix,
 ):
-    test_mode = (2, 1)
+    test_mode = (2, -1)
 
     # Generate test set (without input transformation!)
     n_test = 20
@@ -476,21 +476,26 @@ def _(
     inclination,
     included_modes,
     lal,
+    load_dataset,
     mode_rec_int,
+    n_test,
     np,
-    p_eval,
     plt,
     pols_true,
+    prefix,
 ):
     def reconstruct_polarizations_from_modes(mode_list, inclination, azimuth):
         pols_rec = np.zeros_like(pols_true, dtype=complex)
         print(pols_rec.shape)
         for lm in mode_list:
             ell, m = lm
-            # _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
-            # _, _, _mode = load_dataset(_path)
-            lm_index = included_modes.index(lm)
-            _mode = mode_rec_int[lm_index]
+            if m != -1:
+                lm_index = included_modes.index(lm)
+                _mode = mode_rec_int[lm_index]
+            else:
+                _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
+                _, _, _mode = load_dataset(_path)
+
             Y_lm = lal.SpinWeightedSphericalHarmonic(
                 inclination, np.pi / 2.0 - azimuth, -2, ell, m
             )
@@ -498,10 +503,11 @@ def _(
         return pols_rec
 
     pols_rec = reconstruct_polarizations_from_modes(
-        [(2, -2), (2, 1), (2, -1), (2, 2)], inclination, azimuth
+        [(2, -2), (2, 1), (2, 0), (2, -1), (2, 2)], inclination, azimuth
     )
-    plt.plot(pols_rec.real[p_eval])
-    plt.plot(pols_true.real[p_eval])
+    _p_eval = 2
+    plt.plot(pols_rec.real[_p_eval])
+    plt.plot(pols_true.real[_p_eval])
     return (pols_rec,)
 
 
@@ -560,7 +566,10 @@ def _(T_test, np, pols_rec, pols_true):
             mismatch(a, b, freqs, f_min, maximize, pad_factor)
             for a, b in zip(h_ref, h_model)
         ]
-        return np.array(mismatches).mean()
+        print(np.median(mismatches))
+        print(np.mean(mismatches))
+        # return mismatches
+        # return np.array(mismatches).median()
 
     print(mismatches_time_domain(pols_true, pols_rec, T_test, f_min=0, maximize=False))
     return
