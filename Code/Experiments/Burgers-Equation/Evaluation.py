@@ -126,6 +126,51 @@ def _(D, opt_posterior):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ## Inference without functional conditioning
+    """)
+    return
+
+
+@app.cell
+def _(
+    P_test,
+    Path,
+    X_test,
+    cond_posterior,
+    inference,
+    jnp,
+    n_P_test,
+    n_S,
+    n_T,
+    prefix,
+):
+    means = []
+    stds = []
+    labels = []
+
+    _name = "Current-Best-Model_Baseline"
+    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+    if _path.exists():
+        _results = jnp.load(_path)
+        _mean, _std = (_results["mean"], _results["std"])
+    else:
+        print(f"Running inference for model {_name}")
+        _mean, _std = inference(
+            cond_posterior, P_test, X_test, batch_size_P=2, batch_size_X=5600
+        )
+        _mean = _mean.reshape(n_P_test, n_T, n_S)
+        _std = _std.reshape(n_P_test, n_T, n_S)
+        jnp.savez(_path, mean=_mean, std=_std)
+
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("Baseline")
+    return labels, means, stds
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## Conditioning on functionals
     """)
     return
@@ -212,14 +257,6 @@ def _(S, T, cond_posterior, dT, gpx, jax, jnp):
     return
 
 
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ## Inference
-    """)
-    return
-
-
 @app.cell
 def _(
     P_test,
@@ -228,14 +265,15 @@ def _(
     cond_posterior,
     inference,
     jnp,
+    labels,
+    means,
     n_P_test,
     n_S,
     n_T,
     prefix,
+    stds,
 ):
-    means = []
-    stds = []
-    labels = []
+    # Inference with functionals
 
     _name = "Current-Best-Model_test"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
@@ -254,17 +292,7 @@ def _(
     means.append(_mean)
     stds.append(_std)
     labels.append("Test")
-
-    # Load inference results to compare against
-    _name = "Current-Best-Model_Baseline"
-    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
-    if _path.exists():
-        _results = jnp.load(_path)
-        _mean, _std = (_results["mean"], _results["std"])
-    means.append(_mean)
-    stds.append(_std)
-    labels.append("Baseline")
-    return labels, means, stds
+    return
 
 
 @app.cell(hide_code=True)
@@ -281,8 +309,8 @@ def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
     plot_trajectory_animation(
         S,
         trajectories_test[index_P_test],
-        pred=means[0][index_P_test],
-        std=stds[0][index_P_test],
+        pred=means[1][index_P_test],
+        std=stds[1][index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
