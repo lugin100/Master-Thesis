@@ -177,7 +177,7 @@ def _(mo):
 
 
 @app.cell
-def _(S_max, T_max, cond_posterior, gpx, jax, jnp):
+def _(S_max, T_max, gpx, jax, jnp):
     # Solution is continuous at the boundary
     T_func = jnp.linspace(0, T_max, 50)
     X_left = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((0.0))))
@@ -190,13 +190,13 @@ def _(S_max, T_max, cond_posterior, gpx, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    y_cont = jnp.zeros((X_left.shape[0], 1))
-    cond_posterior.condition_on_functional(L_cont, y_cont)
+    # y_cont = jnp.zeros((X_left.shape[0], 1))
+    # cond_posterior.condition_on_functional(L_cont, y_cont)
     return X_left, X_right
 
 
 @app.cell
-def _(X_left, X_right, cond_posterior, jax, jnp):
+def _(X_left, X_right, jax):
     # Solution is differentiable at the boundary
 
     def L_smooth(u):
@@ -208,13 +208,13 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    y_smooth = jnp.zeros((X_left.shape[0], 1))
-    cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    # y_smooth = jnp.zeros((X_left.shape[0], 1))
+    # cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
 @app.cell
-def _(S, T, cond_posterior, gpx, jax, jnp, n_S, n_T):
+def _(S, T, gpx, jax, n_S, n_T):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     integration_points = gpx.cartesian_concatenation(T, S)
 
@@ -223,8 +223,8 @@ def _(S, T, cond_posterior, gpx, jax, jnp, n_S, n_T):
         values = values.reshape(n_T, n_S)
         return jax.scipy.integrate.trapezoid(values, S, axis=-1)
 
-    y_int = jnp.zeros((n_T, 1))
-    cond_posterior.condition_on_functional(space_integral, y_int)
+    # y_int = jnp.zeros((n_T, 1))
+    # cond_posterior.condition_on_functional(space_integral, y_int)
     return
 
 
@@ -237,15 +237,15 @@ def _(S, T, cond_posterior, dT, gpx, jax, jnp):
     nu = 0.1
 
     def pde(u):
-        grad = jax.grad(u)
+        jac = jax.jacfwd(u)
 
         def pde_at(x):
             m_x = 0
             dm_ds = 0
             u_x = u(x)
-            du_dt = grad(x)[0]
-            du_ds = grad(x)[1]
-            du_dss = jax.grad(lambda x: grad(x)[1])(x)[1]
+            du_dt = jac(x)[..., 0]
+            du_ds = jac(x)[..., 1]
+            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
             # result = du_dt(x) + u(x) * du_ds(x) - nu * du_dss(x) #nonlinear
             result = du_dt + m_x * du_ds + dm_ds * u_x - nu * du_dss
             return result
@@ -253,7 +253,7 @@ def _(S, T, cond_posterior, dT, gpx, jax, jnp):
         return jax.vmap(pde_at)(evaluation_points)
 
     y_pde = jnp.zeros((len(evaluation_points), 1))
-    cond_posterior.condition_on_functional(pde, y_pde, 1e-1)
+    cond_posterior.condition_on_functional(pde, y_pde, 1e-1, vectorize=True)
     return
 
 
