@@ -1,0 +1,158 @@
+import marimo
+
+__generated_with = "0.23.16"
+app = marimo.App(width="medium")
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Try out functionals and the computation of LkL from them in a controlled environment
+    """)
+    return
+
+
+@app.cell
+def _():
+    import marimo as mo
+    import time
+    import jax
+    from jax import numpy as jnp
+
+    import gpjax as gpx
+
+    return gpx, jax, jnp, mo, time
+
+
+@app.cell
+def _(gpx):
+    k = gpx.kernels.RBF(active_dims=[0, 1])
+    return (k,)
+
+
+@app.cell
+def _(gpx, jax, jnp):
+    def make_integral(vec):
+        n_T = 7
+        n_S = 30
+        T = jnp.linspace(0, 1, n_T)
+        S = jnp.linspace(0, 1, n_S)
+        eval_points = gpx.cartesian_concatenation(T, S)
+
+        def space_integral(u):
+            values = jax.vmap(u)(eval_points)
+            values = values.reshape(n_T, n_S)
+            return jax.scipy.integrate.trapezoid(values, S, axis=-1)
+
+        def space_integral_vec(u):
+            values = jax.vmap(u)(eval_points)
+            values = values.reshape(n_T, n_S, -1)
+            return jax.scipy.integrate.trapezoid(values, S, axis=1)
+
+        L = space_integral_vec if vec else space_integral
+        return L, n_T
+
+    def make_first_derivative(vec):
+        n_T = 10
+        T_func = jnp.linspace(0.0, 1.0, n_T)
+        X_left = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((0.0))))
+        X_right = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((1.0))))
+
+        def L_smooth(u):
+            grad = jax.grad(u)
+
+            def diff(x_left, x_right):
+                return grad(x_left)[1] - grad(x_right)[1]
+
+            res = jax.vmap(diff)(X_left, X_right)
+            return res
+
+        def L_smooth_vec(u):
+            grad = jax.jacfwd(u)
+
+            def diff(x_left, x_right):
+                return grad(x_left)[..., 1] - grad(x_right)[..., 1]
+
+            res = jax.vmap(diff)(X_left, X_right)
+            return res
+
+        L = L_smooth_vec if vec else L_smooth
+        return L, n_T
+
+    def make_linearized_pde(vec):
+        T_pde = jnp.linspace(0.1, 4.9, 20)
+        S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
+        evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
+        nu = 0.1
+
+        def pde(u):
+            grad = jax.grad(u)
+
+            @jax.jit
+            def pde_at(x):
+                m_x = 0
+                dm_ds = 0
+                u_x = u(x)
+                du_dt = grad(x)[0]
+                du_ds = grad(x)[1]
+                du_dss = jax.grad(lambda x: grad(x)[1])(x)[1]
+                # result = du_dt(x) + u(x) * du_ds(x) - nu * du_dss(x) #nonlinear
+                result = du_dt + m_x * du_ds + dm_ds * u_x - nu * du_dss
+                return result
+
+            return jax.vmap(pde_at)(evaluation_points)
+
+        def pde_vec(u):
+            jac = jax.jacfwd(u)
+
+            def pde_at(x):
+                m_x = 0
+                dm_ds = 0
+                u_x = u(x)
+                du_dt = jac(x)[..., 0]
+                du_ds = jac(x)[..., 1]
+                du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
+                # result = du_dt(x) + u(x) * du_ds(x) - nu * du_dss(x) #nonlinear
+                result = du_dt + m_x * du_ds + dm_ds * u_x - nu * du_dss
+                return result
+
+            return jax.vmap(pde_at)(evaluation_points)
+
+        L = pde_vec if vec else pde
+        return L, len(evaluation_points)
+
+    return (make_linearized_pde,)
+
+
+@app.cell
+def _(jax, jnp, k, make_linearized_pde, time):
+    def compute_LkL(L, k, ell, promise_vec=False):
+        def kL(x):
+            return L(lambda y: k(x, y))
+
+        if promise_vec:
+            LkL = L(kL)
+        else:
+            LkL = jax.vmap(lambda i: L(lambda x: kL(x)[i]))(jnp.arange(ell))
+        return LkL
+
+    L, ell = make_linearized_pde(vec=True)
+    start = time.perf_counter()
+    LkL = compute_LkL(L, k, ell, promise_vec=True).block_until_ready()
+    print(time.perf_counter() - start)
+    assert LkL.shape == (ell, ell), f"{LkL.shape}"
+    assert not jnp.any(jnp.isnan(LkL))
+    # assert jnp.allclose(LkL, LkL.mT, atol=1e-12), f"{(LkL - LkL.mT).max()}"
+    # assert not jnp.any(jnp.isnan(jnp.linalg.cholesky(LkL)))
+
+    L_normal, _ = make_linearized_pde(vec=False)
+    start = time.perf_counter()
+    LkL_comp = compute_LkL(L_normal, k, ell, promise_vec=False)
+    print(time.perf_counter() - start)
+
+    assert jnp.allclose(LkL, LkL_comp), f"{LkL} =/= {LkL_comp}"
+    return
+
+
+if __name__ == "__main__":
+    app.run()
