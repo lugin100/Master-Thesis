@@ -66,7 +66,7 @@ def _(ex, jnp):
     T_max = 5.0
     n_T = 70
     T, dT = jnp.linspace(0, T_max, n_T, retstep=True, endpoint=False)
-    return S, S_max, T, T_max, n_S, n_T
+    return S, S_max, T, T_max, dT, n_S, n_T
 
 
 @app.cell
@@ -82,6 +82,12 @@ def _(Path, gpx, load_dataset, prefix):
     trajectories_train = trajectories_train.reshape(5000, 14, 20)
     trajectories_test = trajectories_test.reshape(100, 70, 80)
     return D, P_test, X_test, trajectories_test, trajectories_train
+
+
+@app.cell
+def _(P_test):
+    n_P_test = P_test.shape[0]
+    return (n_P_test,)
 
 
 @app.cell(hide_code=True)
@@ -177,6 +183,35 @@ def _(S, T, cond_posterior, gpx, jax, jnp, n_S, n_T):
     return
 
 
+@app.cell
+def _(S, T, cond_posterior, dT, gpx, jax, jnp):
+    # Linearized PDE
+    T_pde = T[::5] + dT * 2.4  # jnp.linspace(0.1, 4.9, 2)
+    S_pde = S[::5] + dT * 2.5  # jnp.linspace(0.1, 4.9, 3)
+    evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
+    nu = 0.1
+
+    def pde(u):
+        grad = jax.grad(u)
+
+        def pde_at(x):
+            m_x = 0
+            dm_ds = 0
+            u_x = u(x)
+            du_dt = grad(x)[0]
+            du_ds = grad(x)[1]
+            du_dss = jax.grad(lambda x: grad(x)[1])(x)[1]
+            # result = du_dt(x) + u(x) * du_ds(x) - nu * du_dss(x) #nonlinear
+            result = du_dt + m_x * du_ds + dm_ds * u_x - nu * du_dss
+            return result
+
+        return jax.vmap(pde_at)(evaluation_points)
+
+    y_pde = jnp.zeros((len(evaluation_points), 1))
+    cond_posterior.condition_on_functional(pde, y_pde, 1e-1)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -194,15 +229,15 @@ def _(
     inference,
     jnp,
     n_P_test,
-    n_S_test,
-    n_T_test,
+    n_S,
+    n_T,
     prefix,
 ):
     means = []
     stds = []
     labels = []
 
-    _name = "Current-Best-Model_with-bc-and-integral-functionals"
+    _name = "Current-Best-Model_test"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -212,13 +247,13 @@ def _(
         _mean, _std = inference(
             cond_posterior, P_test, X_test, batch_size_P=2, batch_size_X=5600
         )
-        _mean = _mean.reshape(n_P_test, n_T_test, n_S_test)
-        _std = _std.reshape(n_P_test, n_T_test, n_S_test)
+        _mean = _mean.reshape(n_P_test, n_T, n_S)
+        _std = _std.reshape(n_P_test, n_T, n_S)
         jnp.savez(_path, mean=_mean, std=_std)
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("With functionals")
+    labels.append("Test")
 
     # Load inference results to compare against
     _name = "Current-Best-Model_Baseline"
@@ -246,8 +281,8 @@ def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
     plot_trajectory_animation(
         S,
         trajectories_test[index_P_test],
-        pred=means[1][index_P_test],
-        std=stds[1][index_P_test],
+        pred=means[0][index_P_test],
+        std=stds[0][index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
