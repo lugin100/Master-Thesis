@@ -83,10 +83,12 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 */
 #margin-note[Add list of used acronyms]
 
+#pagebreak()
 = Introduction
 
 Define acronym DE
 
+#pagebreak()
 = Background
 
 == Gaussian Processes
@@ -131,6 +133,7 @@ It turns out that this mechanism works for a much broader class of functionals t
 
 //== Gravitational Wave Surrogate Modelling
 
+#pagebreak()
 = Methodology & Implementation
 
 == Kronecker Linear Operators
@@ -198,6 +201,7 @@ The optimization is performed via gradient descent using the machinery for optim
 
 === Functional Conditioning
 
+#pagebreak()
 = Results
 
 == Burgers Equation
@@ -214,6 +218,7 @@ The optimization is performed via gradient descent using the machinery for optim
 
 === Flexible Reduced Order Modelling
 
+#pagebreak()
 = Discussion
 
 
