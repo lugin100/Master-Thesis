@@ -4,7 +4,8 @@
 // Optional: Todo notes
 #import "@preview/drafting:0.2.2": inline-note, margin-note
 #margin-note["Change color scheme to Uni Tübingen, not AI center?"]
-#margin-note["Add this to the template?"]
+
+#margin-note["Add these to the template?"]
 #set math.equation(numbering: "(1)")
 
 // Metadata
@@ -126,9 +127,9 @@ It turns out that this mechanism works for a much broader class of functionals t
 
 == Existing Operator Learning Frameworks
 
-== Simulation-Based Inference
+//== Simulation-Based Inference
 
-== Gravitational Wave Surrogate Modelling
+//== Gravitational Wave Surrogate Modelling
 
 = Methodology & Implementation
 
@@ -140,7 +141,25 @@ Here, $"mat"(v)$ denotes the $(m_A times m_B)$-matrix produced from reordering t
 $ (A times.o B)(C times.o D) = (A C) times.o (B D) $<mixed-product>
 which again saves computation by operating exclusively on the smaller constituent operators. \
 In the inference mechanism, the most expensive operation is that of matrix multiplication with the inverse of the (Kronecer-structured) Gram matrix.
-Because matrix inversion propagates to the Kronecker factors ($(A times.o B)^(-1) = A^(-1) times.o B^(-1)$), this is in theory easy to implement: The inverse of a ``` KroneckerLinearOperator``` is another ``` KroneckerLinearOperator``` with inverted factors, and all the previous efficient implementations  are directly available. Though, in practice, one of course wants to avoid explicit construction of the matrix inverses for numerical stability. Hence, following the ``` lineax``` architecture, a solver class is implemented that handles linear solves with the KroneckerLinearOperator. Using the rules from above (@vec-trick and @mixed-product), it dispatches the computation to linear solves on the factor operators. This also realizes efficiency gains from exploiting potential structure of the factors (such as triagonality).
+Because matrix inversion propagates to the Kronecker factors ($(A times.o B)^(-1) = A^(-1) times.o B^(-1)$), this is in theory easy to implement: The inverse of a ``` KroneckerLinearOperator``` is another ``` KroneckerLinearOperator``` with inverted factors, and all the previous efficient implementations  are directly available. Though, in practice, one of course wants to avoid explicit construction of the matrix inverses for numerical stability. Hence, following the ``` lineax``` architecture, a solver class is implemented that handles linear solves with the KroneckerLinearOperator. Using the rules from above (@vec-trick and @mixed-product), it dispatches the computation to linear solves on the factor operators. This also realizes efficiency gains from exploiting potential structure of the factors (such as triagonality). @tab:kronecker-operations sums up the implementation of the discussed operation.
+
+
+#figure(
+table(
+  columns: (auto, auto, auto),
+  inset: 10pt,
+  align: horizon,
+  table.header(
+    [*Operation*], [*Algebraic Trick*], [*Implementation*],
+  ),
+  $(A times.o B)^T$, $=A^T times.o B^T$, [Return new ``` KroneckerLinearOperator``` with transposed factors.],
+  $(A times.o B)v$, $="vec"(B "mat"(v) A^T)$, [Matrix multiplication with factors],
+  $(A times.o B)(C times.o D)$, $=(A C) times.o (B D)$, [Matrix multiplication of factors],
+  $(A times.o B)^(-1) v$, $="vec"(B^(-1) "mat"(v) A^(-T))$, [Linear solves with factors],
+  $(A times.o B)^(-1)(C times.o D)$, $=(A^(-1) C) times.o (B^(-1) D)$, [Linear solves with factors]
+), caption: "Kronecker-matrix operations and their efficient implementation."
+)<tab:kronecker-operations>
+
 
 == Deep Kernel Learning & Training
 
