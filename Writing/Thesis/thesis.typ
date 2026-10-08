@@ -80,8 +80,11 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 #margin-note[This is a margin todo note.] #inline-note[This is an inline todo note.]
 
 */
+#margin-note[Add list of used acronyms]
 
 = Introduction
+
+Define acronym PDE
 
 = Background
 
@@ -93,11 +96,11 @@ Let $m(x) := EE[f(x)]$ the function mapping a point $x$ to the mean of $f(x)$ un
 Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ f(x) ~ cal(G P)(m(x), k(x,x')) $
 This mathematical construct draws its practical importance from the fact that it allows Bayesian inference in closed form.
 Given a dataset $cal(D) = {(x_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $f$ that explains the relationship of $x$ and $y$ up to Gaussian noise:
-$ y_i = f(x_i) + epsilon_i, epsilon_i ~ cal(N)(0,sigma^2) forall i $<modelassumption>
+$ forall i: y_i = f(x_i) + epsilon_i, quad epsilon_i ~ cal(N)(0,sigma^2) $<modelassumption>
 For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @modelassumption using Bayes rule. This resultant posterior is again a GP, parameterized by the following mean and covariance function:
 $ m_"post" (dot) &= m(dot)&& +k(dot,X)(k(X,X) + sigma^2 I)^(-1) (y - m(X)) \
-k_"post" (dot,dot') &= k(dot,dot')&& -k(dot,X)(k(X,X) + sigma^2 I)^(-1) k(X,dot') $
-These equations produce the posterior mean and covariance of $f|cal(D)$ evaluated at arbitrary points. The notation $k(X,dot)$ designated the vector of prior kernel evaluations $k(x_i,dot) forall i$, and $k(X,X)$ the matrix of evaluations $k(x_i, x_j) forall i,j$.
+k_"post" (dot,dot') &= k(dot,dot')&& -k(dot,X)(k(X,X) + sigma^2 I)^(-1) k(X,dot') $<posterior-update>
+These equations produce the posterior mean and covariance of $f|cal(D)$ evaluated at arbitrary points. The notation $k(X,dot)$ designated the vector of prior kernel evaluations $k(x_i,dot) quad forall i$, and $k(X,X)$ the matrix of evaluations $k(x_i, x_j) quad forall i,j$.
 #inline-note[Add syntax for $K_(X X)$ ?]
 The matrix $k(X,X) + sigma^2I$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of training points.
 In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels include the radial basis function (RBF) and Matérn-Family of kernels
@@ -107,26 +110,35 @@ $ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
   k_("Matérn",nu=5/2) (x,x') &= sigma^2 (1+(sqrt(5)||x-x'||)/rho + (5||x-x'||^2)/(3 rho^2))exp(-( sqrt(5)||x-x'||)/rho)
   $
 #inline-note[Missing kernel definitions?]
-$rho$ and $sigma$ are hyperparameters that can be tuned to the problem using maximum likelihood in order to find a representative prior.
+where $rho$ and $sigma$ are hyperparameters that can be tuned to the problem using maximum likelihood in order to find a representative prior.
 #footnote("Strictly speaking, the unconditioned GP with optimized hyperparameters is not a prior anymore, in the sense that it did see training data. Nevertheless it will still be referred to as a prior throughout this work, since it is the object that is conditioned on data to produce the posterior.")
-
-=== Deep Kernel Learning
-
-
 
 == Functional Conditioning
 
-== Fourier Neural Operators
+Especially, but not restricted to, the case of learning the solution function of a differential equation, one might want to condition the GP not just on data, but on more abstract physical information. These information can often be described by a functional, that is a function $cal(L)$ mapping the solution function $u$ to a vector $cal(L)[u] in RR^l$. The standard process of conditioning on data is an instance of this: In this case, the functional $cal(L)$ _evaluates_ the function $u$ at data points $x_i$: $cal(L)[u] = (u(x_i))_i$. The usual condition (see @modelassumption) can then be stated in terms of the functional as $ y = cal(L)[u] + epsilon, quad epsilon ~ cal(N)(0,sigma^2I_l). $ The posterior update formulas (see @posterior-update)
+can also be expressed with the functional by replacing the explicit evaluation at $X$:
+$ m(X) &"becomes" cal(L)[m] &&=: cal(L)m \
+k(dot, X) &"becomes" cal(L)[y mapsto k(dot, y)] &&=: k cal(L)(dot) \
+k(X, dot) &"becomes" cal(L)[x mapsto k(x, dot)] &&=: cal(L)k(dot)\
+k(X,X) &"becomes" cal(L)[x mapsto cal(L)[y mapsto k(x,y)]] &&=: cal(L)k cal(L) $
+This already gives the flexibility to condition on for example a periodic boundary condition $u(x_"left") = u(x_"right")$: Using $cal(L)[u] = u(x_"left") - u(x_"right")$ and $y=0$, the GP can be conditioned exactly on the information that the solution function shall have equal value at the left and right domain boundaries, without constraining the actual value.
+It turns out that this mechanism works for a much broader class of functionals than those that merely evaluate the function. #margin-note[Include citation names? Citation style in general?] @linpde proof that the conditioning theorem holds exactly for any functional that is bounded and linear. This enables conditioning on integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself). An important limitation of this method is that the functional must be linear. If it is not, the matrix $cal(L)k cal(L)$ becomes asymmetric, in which case the inference computation fails. To condition on a nonlinear PDE, it must be linearized first.
+
+== Existing Operator Learning Frameworks
 
 == Simulation-Based Inference
 
 == Gravitational Wave Surrogate Modelling
 
-= Methodology
+= Methodology & Implementation
 
 == Kronecker Linear Operators
 
-== Implementation
+== Deep Kernel Learning & Training
+
+== Conditioning
+
+== Functional Conditioning
 
 = Results
 
