@@ -1,52 +1,3 @@
-
-@inproceedings{gatys2016image,
-  author = {Gatys, Leon A. and Ecker, Alexander S. and Bethge, Matthias},
-  booktitle = {2016 IEEE Conference on Computer Vision and Pattern Recognition
-               (CVPR)},
-  title = {Image Style Transfer Using Convolutional Neural Networks},
-  year = {2016},
-  volume = {},
-  number = {},
-  pages = {2414-2423},
-  keywords = {Image reconstruction;Neural networks;Image
-              representation;Semantics;Neuroscience;Feature
-              extraction;Visualization},
-  doi = {10.1109/CVPR.2016.265},
-}
-@article{von2008consistency,
-  title = {Consistency of Spectral Clustering},
-  journal = {Annals of Statistics},
-  abstract = {Consistency is a key property of statistical algorithms when the
-              data is drawn from some underlying probability distribution.
-              Surprisingly, despite decades of work, little is known about
-              consistency of most clustering algorithms. In this paper we
-              investigate consistency of the popular family of spectral
-              clustering algorithms, which clusters the data with the help of
-              eigenvectors of graph Laplacian matrices. We develop new methods to
-              establish that for increasing sample size, those eigenvectors
-              converge to the eigenvectors of certain limit operators. As a
-              result we can prove that one of the two major classes of spectral
-              clustering (normalized clustering) converges under very general
-              conditions, while the other (unnormalized clustering) is only
-              consistent under strong additional assumptions, which are not
-              always satisfied in real data. We conclude that our analysis
-              provides strong evidence for the superiority of normalized spectral
-              clustering.},
-  volume = {36},
-  number = {2},
-  pages = {555-586},
-  organization = {Max-Planck-Gesellschaft},
-  school = {Biologische Kybernetik},
-  month = apr,
-  year = {2008},
-  author = {von Luxburg, U. and Belkin, M. and Bousquet, O.},
-  doi = {10.1214/009053607000000640},
-  month_numeric = {4},
-}
-
-
-
-
 @book{GPs-book,
   title = {Gaussian Processes for Machine Learning},
   author = {Rasmussen, Carl Edward and Williams, Christopher K. I.},
@@ -72,8 +23,7 @@ pages = {85-100},
 year = {2000},
 note = {Numerical Analysis 2000. Vol. III: Linear Algebra},
 issn = {0377-0427},
-doi = {https://doi.org/10.1016/S0377-0427(00)00393-9},
-url = {https://www.sciencedirect.com/science/article/pii/S0377042700003939},
+doi = {/10.1016/S0377-0427(00)00393-9},
 author = {Charles F.Van Loan},
 }
 
@@ -84,4 +34,55 @@ author = {Charles F.Van Loan},
         AI for science workshop at Neural Information Processing Systems},
     doi={/10.48550/arXiv.2311.17283},
     year={2023},
+}
+
+@article{DKL,
+  title = {Deep Kernel Learning},
+  journal = {arXiv},
+  month = Nov,
+  year = {2015},
+  author = {Andrew Gordon Wilson and Zhiting Hu and Ruslan Salakhutdinov and Eric P. Xing},
+  doi = {/10.48550/arXiv.1511.02222},
+}
+
+@online{DKL-impl,
+  title={GPJax Documentation: Deep Kernel Learning},
+  author={Thomas Pinder},
+  year={2026},
+  url={https://gpjax.quantclimate.com/examples/deep_kernels.html},
+  urldate={2026-10-08}
+}
+
+@article{equinox,
+    author={Patrick Kidger and Cristian Garcia},
+    title={{E}quinox: neural networks in {JAX} via callable {P}y{T}rees and filtered transformations},
+    year={2021},
+    journal={Differentiable Programming workshop at Neural Information Processing Systems 2021},
+    doi={/10.48550/arXiv.2111.00254}
+}
+
+@article{gpjax,
+  doi = {10.21105/joss.04455},
+  year = {2022},
+  publisher = {The Open Journal},
+  volume = {7},
+  number = {75},
+  pages = {4455},
+  author = {Thomas Pinder and Daniel Dodd},
+  title = {GPJax: A Gaussian Process Framework in JAX},
+  journal = {Journal of Open Source Software}
+}
+
+@software{optax,
+  title = {The {D}eep{M}ind {JAX} {E}cosystem},
+  author = {DeepMind and Babuschkin, Igor and Baumli, Kate and Bell, Alison and Bhupatiraju, Surya and Bruce, Jake and Buchlovsky, Peter and Budden, David and Cai, Trevor and Clark, Aidan and Danihelka, Ivo and Dedieu, Antoine and Fantacci, Claudio and Godwin, Jonathan and Jones, Chris and Hemsley, Ross and Hennigan, Tom and Hessel, Matteo and Hou, Shaobo and Kapturowski, Steven and Keck, Thomas and Kemaev, Iurii and King, Michael and Kunesch, Markus and Martens, Lena and Merzic, Hamza and Mikulik, Vladimir and Norman, Tamara and Papamakarios, George and Quan, John and Ring, Roman and Ruiz, Francisco and Sanchez, Alvaro and Sartran, Laurent and Schneider, Rosalia and Sezener, Eren and Spencer, Stephen and Srinivasan, Srivatsan and Stanojevi\'{c}, Milo\v{s} and Stokowiec, Wojciech and Wang, Luyu and Zhou, Guangyao and Viola, Fabio},
+  url = {http://github.com/google-deepmind},
+  year = {2020}
+}
+
+@software{paramax,
+  title={Paramax},
+  author={Daniel Ward},
+  url={https://danielward27.github.io/paramax/index.html},
+  year={2022}
 }

@@ -85,7 +85,7 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 
 = Introduction
 
-Define acronym PDE
+Define acronym DE
 
 = Background
 
@@ -94,7 +94,7 @@ Define acronym PDE
 Gaussian processes are the most fundamental concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by Rasmussen and Williams @GPs-book.
 A Gaussian process (GP) is a stochastic process, i.e. a distribution over functions $f$. It is called Gaussian due to its defining property: Given a set of evaluation points ${x_i| i in {1,...,n}}$ on the domain of $f$, the joint distribution of $(f(x_i))_i$ under the GP is a multivariate Gaussian distribution.
 Let $m(x) := EE[f(x)]$ the function mapping a point $x$ to the mean of $f(x)$ under the distribution of $f$, and similarly, $k(x,x') := CC"ov"[f(x), f(x')]$ the function for the covariance.
-Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ f(x) ~ cal(G P)(m(x), k(x,x')) $
+Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ f(x) ~ cal(G P)(m(x), k(x,x)) $
 This mathematical construct draws its practical importance from the fact that it allows Bayesian inference in closed form.
 Given a dataset $cal(D) = {(x_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $f$ that explains the relationship of $x$ and $y$ up to Gaussian noise:
 $ forall i: y_i = f(x_i) + epsilon_i, quad epsilon_i ~ cal(N)(0,sigma^2) $<modelassumption>
@@ -161,12 +161,42 @@ table(
 )<tab:kronecker-operations>
 
 
-== Deep Kernel Learning & Training
+== Implementation
 
-DKL Motivation: Relationship between IC and trajectory can be arbitrarily complex (example: chaotic DE's)
-== Conditioning
+#inline-note[Explain decision to extend GPJax]
 
-== Functional Conditioning
+=== Setup
+
+Let $XX subset RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset RR^(d_P)$ some parameter space. \
+The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints (and functional information, which is introduced later).
+Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$. \
+The data is given in the form of a set of points from both spaces, $P_"train" in PP^(n_P_"train")$ and $X_"train" in XX^(n_X_"train")$, and their corresponding function values $y=mat(u_(P_"train" [i])(X_"train" [j]))_(i j) in RR^(n_P_"train" times n_X_"train")$, where $n_P_"train"$ and $n_X_"train"$ are integers. In this setup, $y$ contains the true value of the latent function at every combination of inputs from $P_"train"$ and $X_"train"$.
+The latent function is modelled through a Gaussian process:
+$ u_p (x) ~ cal(G P)(m((p,x)), thick k((p,x),(p',x')) $
+The prior mean and covariance function are defined as the product of functions on the spaces $PP$ and $XX$ respectively:
+$ m((p,x)) &= m_P (p) dot m_X(x) \
+k((p,x),(p',x')) &= k_P(p,p') dot k_X(x,x') $
+This is the central assumption of the model that together with the regular grid of the training data allows the Kronecker structure of the kernel matrices:
+$ K((P_"train",X_"train"),(P_"train",X_"train")) = K_P (P_"train",P_"train") times.o K_X (X_"train",X_"train") $
+
+In the implementation, this is reflected by constructing a prior over $P$ and $X$ independently following the usual ``` GPJax``` workflow. These are then combined by constructing a ``` SeparablePrior``` object from the two priors.
+
+=== Deep Kernel Learning & Training
+
+As is usual in GP regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
+For the purpose of learning a DE solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic DE from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
+In practice, this means that simple, off-the-shelf kernels are unable to encompass the complexity of the true function even with optimized hyperparameters.
+For this reason, this work uses deep kernel learning, a technique first described in @DKL. Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
+$ k_P (p,p') = k_"base" (f(p), f(p')) $
+The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$.
+
+The deep kernel learning implementation for this work follows @DKL-impl, and the neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
+The optimization is performed via gradient descent using the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax.#inline-note[Fix multiple citations] This is extended with intermittent validation loops, logging and early stopping.
+
+
+=== Conditioning
+
+=== Functional Conditioning
 
 = Results
 
