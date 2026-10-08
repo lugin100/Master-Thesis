@@ -28,7 +28,7 @@ GW:
 	Mode symmetry does not hold due to precession
 
 Discussion:
-	Make list of strengths and weknesses
+	Make list of strengths and weaknesses
 
 Strengths:
 	- Amortization
@@ -43,6 +43,7 @@ Weaknesses:
 	    (But this is the same assumption as in operator learning)
 	- DKL voids guarantee of calibration: OOD prediction is (more or less) random,
 		which can lead to low covariance estimate -> Overconfidence
+	- Does not exploit semantics of parameters (e.g. discretized IC)
 
 Possible extensions:
 	- Multi-output (systems of DEs)
