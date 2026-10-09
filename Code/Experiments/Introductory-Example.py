@@ -31,7 +31,7 @@ def _():
     import jax.numpy as jnp
     import exponax as ex
     import gpjax as gpx
-    from Examples.Plotting import plot_trajectory_animation
+    from Plotting import plot_trajectory_animation
     from gpjax.mean_functions import Zero as zero_mean
     from gpjax.kernels import Matern32
     from gpjax import separable_gps
