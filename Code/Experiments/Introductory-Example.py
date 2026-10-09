@@ -66,7 +66,7 @@ def _(gpx, jnp):
     # Space domain
     S_max = 1.0
     n_S_test = 100
-    S_test = jnp.linspace(0, S_max, n_S_test, endpoint=False)
+    S_test, dS = jnp.linspace(0, S_max, n_S_test, retstep=True, endpoint=False)
 
     # Time domain
     T_max = 1.0
@@ -79,17 +79,7 @@ def _(gpx, jnp):
     # (Here: 'speed_of_sound' parameter)
     n_P_test = 10
     P_test = jnp.linspace(0.5, 2, n_P_test, endpoint=True)[:, None]
-    return (
-        P_test,
-        S_max,
-        S_test,
-        T_test,
-        X_test,
-        dT,
-        n_P_test,
-        n_S_test,
-        n_T_test,
-    )
+    return P_test, S_max, S_test, T_test, X_test, dS, dT, n_S_test, n_T_test
 
 
 @app.cell(hide_code=True)
@@ -217,30 +207,30 @@ def _(mo):
 
 
 @app.cell
-def _(T_train, cond_posterior, gpx, jax, jnp):
+def _():
     # Middle is fixed
 
-    middle = jnp.atleast_2d(jnp.array((0.5)))
-    X_middle = gpx.cartesian_concatenation(T_train, middle)
-    y_middle = jnp.zeros((len(X_middle), 1))
-    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
+    # middle = jnp.atleast_2d(jnp.array((0.5)))
+    # X_middle = gpx.cartesian_concatenation(T_train, middle)
+    # y_middle = jnp.zeros((len(X_middle), 1))
+    # cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
     return
 
 
 @app.cell
-def _(T_train, cond_posterior, gpx, jax, jnp):
+def _():
     # Boundaries are fixed
 
-    boundaries = jnp.array([0.0, 1.0])
-    X_BC = gpx.cartesian_concatenation(T_train, boundaries)
+    # boundaries = jnp.array([0.0, 1.0])
+    # X_BC = gpx.cartesian_concatenation(T_train, boundaries)
 
-    y_BC = jnp.zeros((len(X_BC), 1))
-    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
+    # y_BC = jnp.zeros((len(X_BC), 1))
+    # cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
     return
 
 
 @app.cell
-def _(T_train, cond_posterior, gpx, jax, jnp):
+def _(T_train, gpx, jax, jnp):
     # Solution is differentiable at the boundary
 
     X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
@@ -255,8 +245,32 @@ def _(T_train, cond_posterior, gpx, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    y_smooth = jnp.zeros((len(X_left), 1))
-    cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    # y_smooth = jnp.zeros((len(X_left), 1))
+    # cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    return
+
+
+@app.cell
+def _(S_train, T_train, cond_posterior, dS, dT, gpx, jax, jnp):
+    # Condition on PDE itself
+
+    X_eval = gpx.cartesian_concatenation(
+        T_train[::10] + dT * 2.5, S_train[::10] + dS * 2.5
+    )
+    v = 0.5
+
+    def L_pde(u):
+        jac = jax.jacfwd(u)
+
+        def pde_at(x):
+            du_dtt = jax.jacfwd(lambda x: jac(x)[..., 0])(x)[..., 0]
+            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
+            return du_dtt - v**2 * du_dss
+
+        return jax.vmap(pde_at)(X_eval)
+
+    y_pde = jnp.zeros((len(X_eval), 1))
+    cond_posterior.condition_on_functional(L_pde, y_pde, uncertainty=1.0)
     return
 
 
@@ -269,16 +283,14 @@ def _(mo):
 
 
 @app.cell
-def _(P_test, X_test, cond_posterior, jnp, n_P_test, n_S_test, n_T_test):
+def _(P_test, X_test, cond_posterior, jnp, n_S_test, n_T_test):
     latent_dist = cond_posterior.predict(
-        P_test, X_test, return_covariance_type="diagonal", jitter=1e-9
+        P_test[:1], X_test, return_covariance_type="diagonal", jitter=1e-5
     )
     predictive_dist = latent_dist
 
-    predictive_mean = predictive_dist.mean.reshape((n_P_test, n_T_test, n_S_test))
-    predictive_std = jnp.sqrt(predictive_dist.variance).reshape(
-        (n_P_test, n_T_test, n_S_test)
-    )
+    predictive_mean = predictive_dist.mean.reshape((1, n_T_test, n_S_test))
+    predictive_std = jnp.sqrt(predictive_dist.variance).reshape((1, n_T_test, n_S_test))
 
     print("Mean has Nan: ", jnp.any(jnp.isnan(predictive_mean)))
     print("Min covariance value: ", predictive_dist.variance.min())
