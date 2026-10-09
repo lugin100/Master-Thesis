@@ -64,11 +64,12 @@ def _(ex, jnp):
     S_max = 5.0
     n_S = 80
     S = ex.make_grid(1, S_max, n_S).squeeze()
+    dS = S[1] - S[0]
 
     T_max = 5.0
     n_T = 70
     T, dT = jnp.linspace(0, T_max, n_T, retstep=True, endpoint=False)
-    return S, S_max, T, T_max, dT, n_S, n_T
+    return S, S_max, T, T_max, dS, dT, n_S, n_T
 
 
 @app.cell
@@ -231,10 +232,21 @@ def _(S, T, gpx, jax, n_S, n_T):
 
 
 @app.cell
-def _(RegularGridInterpolator, S, T, cond_posterior, dT, gpx, jax, jnp, means):
+def _(
+    RegularGridInterpolator,
+    S,
+    T,
+    cond_posterior,
+    dS,
+    dT,
+    gpx,
+    jax,
+    jnp,
+    means,
+):
     # Linearized PDE
     T_pde = T[::5] + dT * 2.4  # jnp.linspace(0.1, 4.9, 2)
-    S_pde = S[::5] + dT * 2.5  # jnp.linspace(0.1, 4.9, 3)
+    S_pde = S[::5] + dS * 2.4  # jnp.linspace(0.1, 4.9, 3)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     nu = 0.1
 
@@ -246,23 +258,27 @@ def _(RegularGridInterpolator, S, T, cond_posterior, dT, gpx, jax, jnp, means):
 
     dm_ds = RegularGridInterpolator((T, S), dm_ds, method="linear")
 
+    m_vals = m(evaluation_points)
+    dm_ds_vals = dm_ds(evaluation_points)
+    y_pde = (m_vals * dm_ds_vals).reshape(-1, 1)
+
     def pde(u):
         jac = jax.jacfwd(u)
 
-        def pde_at(x):
-            m_x = m(x).squeeze()
+        def pde_at(x, m_x, dm_ds_x):
+            # m_x = m(x).squeeze()
             # print(m_x)
-            dm_ds_x = dm_ds(x).squeeze()
+            # dm_ds_x = dm_ds(x).squeeze()
             u_x = u(x)
             # print(u_x)
             du_dt = jac(x)[..., 0]
             du_ds = jac(x)[..., 1]
             du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
             # result = du_dt(x) + u(x) * du_ds(x) - nu * du_dss(x) #nonlinear
-            result = du_dt + m_x * du_ds + dm_ds_x * u_x - nu * du_dss
+            result = du_dt + m_x * du_ds + dm_ds_x * u_x - nu * du_dss  # == 0
             return result
 
-        return jax.vmap(pde_at)(evaluation_points)
+        return jax.vmap(pde_at)(evaluation_points, m_vals, dm_ds_vals)
 
     y_pde = jnp.zeros((len(evaluation_points), 1))
     cond_posterior.condition_on_functional(pde, y_pde, 1e-1, vectorize=True)
