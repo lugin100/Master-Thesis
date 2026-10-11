@@ -6,11 +6,6 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    return
-
-
-@app.cell
-def _():
     from datetime import date, timedelta
     from matplotlib import pyplot as plt
     import meteostat as ms
@@ -25,25 +20,25 @@ def _(date, ms, np, timedelta):
     def get_weather_data(num_days):
         POINT = ms.Point(48.5444, 9.0508, 500)
         _start = date(2000, 1, 1)
-        _end = _start + timedelta(days=num_days)
+        _end = _start + timedelta(
+            days=num_days - 1
+        )  # start + num_days -1 because end is included
 
         _stations = ms.stations.nearby(POINT, limit=10)
         _ts = ms.hourly(_stations, _start, _end)
         _df = ms.interpolate(_ts, POINT).fetch()
 
-        _data_values = _df[["temp", "wspd"]].iloc[: num_days * 24 + 1].values
-        return np.array(
-            [_data_values[i * 24 : i * 24 + 25] for i in range(num_days)]
-        ).astype(float)
+        _data_values = _df[["temp", "wspd"]]
+        return np.array(_data_values)
 
     return (get_weather_data,)
 
 
 @app.cell
 def _(get_weather_data):
-    weather_dataset = get_weather_data(300)
-    num_days = weather_dataset.shape[0]
-    return num_days, weather_dataset
+    weather_dataset = get_weather_data(10)
+    weather_dataset.shape
+    return (weather_dataset,)
 
 
 @app.cell
