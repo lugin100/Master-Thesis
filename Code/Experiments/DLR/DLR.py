@@ -42,7 +42,30 @@ def _(get_weather_data):
 
 
 @app.cell
-def _(np, num_days, solve_ivp, weather_dataset):
+def _(np):
+    def interpolate_hourly_data(t, data_matrix):
+        """
+        Interpolate weather data for a given time t from the full time series.
+        Args:
+            t: (float or np.array) Time (in minutes) from the start.
+            data_matrix: (np.array of shape (num_days*24, 2)) Weather values (hourly).
+        Returns:
+            (np.array) Interpolated value for each weather variable.
+        """
+        minutes = np.arange(len(data_matrix)) * 3600
+        return np.stack(
+            [
+                np.interp(t, minutes, data_matrix[:, i])
+                for i in range(data_matrix.shape[1])
+            ],
+            axis=-1,
+        )
+
+    return (interpolate_hourly_data,)
+
+
+@app.cell
+def _(interpolate_hourly_data, np, num_days, solve_ivp, weather_dataset):
     # Definition of the ODE according to IEEE 738, including parameter values from their example
 
     T_low = 25.0
@@ -55,21 +78,6 @@ def _(np, num_days, solve_ivp, weather_dataset):
 
     rho_f = 0.95
     mC_p = 1310
-
-    def interpolate_hourly_data(t, data_matrix):
-        """
-        Interpolate hourly data for all days simultaneously.
-        Args:
-            t: (float) Second of the day.
-            data_matrix: (np.array of shape (num_days, 25)) Weather values for all days.
-        Returns:
-            (np.array of shape (num_days,)) Interpolated values for each day.
-        """
-        idx = int(t // 3600) % 24
-        next_idx = (idx + 1) % 24
-        frac = (t % 3600) / 3600.0
-
-        return (1 - frac) * data_matrix[:, idx] + frac * data_matrix[:, next_idx]
 
     def resistance(T):
         return (R_T_high - R_T_low) / (T_high - T_low) * (T - T_low) + R_T_low
