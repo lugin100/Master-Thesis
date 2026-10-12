@@ -12,7 +12,27 @@ def _():
     import numpy as np
     from scipy.integrate import solve_ivp
 
-    return date, ms, np, plt, solve_ivp, timedelta
+    import jax
+    from jax import numpy as jnp
+    import gpjax as gpx
+    from gpjax.kernels import Matern32
+    from gpjax.mean_functions import Zero as zero_mean
+    from gpjax import separable_gps
+
+    jax.config.update("jax_enable_x64", True)  # Double precision
+    return (
+        Matern32,
+        date,
+        gpx,
+        jnp,
+        ms,
+        np,
+        plt,
+        separable_gps,
+        solve_ivp,
+        timedelta,
+        zero_mean,
+    )
 
 
 @app.cell
@@ -188,6 +208,103 @@ def _(T_results, plt, t_window, weather_at_time):
     labels = [line.get_label() for line in lines]
     ax1.legend(lines, labels, loc="best")
 
+    plt.gca()
+    return
+
+
+@app.cell
+def _(T_results):
+    T_results.shape
+    return
+
+
+@app.cell
+def _(T_results, jnp, t_window, weather_dataset):
+    P = jnp.array(weather_dataset.reshape(-1, 8, 2).reshape(-1, 16))  # (n_windows, d_p)
+    P = P[:10]
+    X = jnp.array(t_window)[::4, None]  # (n_t,1)
+    y = T_results[:10, ::4].ravel()
+    return P, X, y
+
+
+@app.cell
+def _(P, X, gpx, y):
+    D = gpx.SeparableDataset(P, X, y)
+    print(D.__repr__())
+    return (D,)
+
+
+@app.cell
+def _(D, Matern32, gpx, separable_gps, zero_mean):
+    kernel_X = Matern32(active_dims=[0])
+
+    meanf_X = zero_mean()
+    prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
+    kernel_P = Matern32(active_dims=list(range(16)))
+    meanf_P = zero_mean()
+    prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
+    prior = separable_gps.SeparablePrior(prior_P, prior_X)
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
+
+    posterior = prior * likelihood
+    return (posterior,)
+
+
+@app.cell
+def _(D, gpx, posterior):
+    nll = -gpx.objectives.separable_conjugate_mll(posterior, D)
+
+    print("Marginal NLL before optimization: ", nll)
+
+    opt_posterior, history = gpx.fit_scipy(
+        model=posterior,
+        objective=lambda p, d: -gpx.objectives.separable_conjugate_mll(p, d),
+        train_data=D,
+    )
+    nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
+    print("Marginal NLL after optimization: ", nll)
+    return (opt_posterior,)
+
+
+@app.cell
+def _(D, opt_posterior):
+    cond_posterior = opt_posterior.condition_on_data(D, jitter=1e-9)
+    return (cond_posterior,)
+
+
+@app.cell
+def _():
+    return
+
+
+@app.cell
+def _(P, cond_posterior, jnp, t_window):
+    latent_dist = cond_posterior.predict(
+        P, t_window[:, None], return_covariance_type="diagonal", jitter=1e-9
+    )
+    predictive_dist = latent_dist
+
+    mean = predictive_dist.mean.reshape((10, 480))
+    std = jnp.sqrt(predictive_dist.variance).reshape((10, 480))
+
+    print("Mean has Nan: ", jnp.any(jnp.isnan(mean)))
+    print("Min covariance value: ", predictive_dist.variance.min())
+    return mean, std
+
+
+@app.cell
+def _(T_results, mean, plt, std, t_window):
+    test_index = 0
+    _ax1 = plt.gca()
+    _ax1.plot(t_window, T_results[test_index], color="Red", label="Ground truth")
+    _ax1.plot(t_window, mean[test_index], linestyle="dashed")
+    _ax1.fill_between(
+        t_window,
+        mean[test_index] - std[test_index],
+        mean[test_index] + std[test_index],
+        label="Posterior Uncertainty",
+        alpha=0.4,
+    )
     plt.gca()
     return
 
