@@ -29,43 +29,44 @@ def _(date, ms, np, timedelta):
         _df = ms.interpolate(_ts, POINT).fetch()
 
         _data_values = _df[["temp", "wspd"]]
-        return np.array(_data_values)
+        return np.array(_data_values).astype(float)
 
     return (get_weather_data,)
 
 
 @app.cell
 def _(get_weather_data):
-    weather_dataset = get_weather_data(10)
+    num_days = 10
+    weather_dataset = get_weather_data(num_days)
     weather_dataset.shape
-    return (weather_dataset,)
+    return num_days, weather_dataset
 
 
 @app.cell
-def _(np):
-    def interpolate_hourly_data(t, data_matrix):
+def _(np, weather_dataset):
+    def weather_at_time(t):
         """
         Interpolate weather data for a given time t from the full time series.
         Args:
             t: (float or np.array) Time (in minutes) from the start.
-            data_matrix: (np.array of shape (num_days*24, 2)) Weather values (hourly).
         Returns:
-            (np.array) Interpolated value for each weather variable.
+            Interpolated value for temperature and wind speed.
         """
-        minutes = np.arange(len(data_matrix)) * 3600
-        return np.stack(
-            [
-                np.interp(t, minutes, data_matrix[:, i])
-                for i in range(data_matrix.shape[1])
-            ],
-            axis=-1,
-        )
+        minutes = np.arange(len(weather_dataset)) * 60
+        temp = np.interp(t, minutes, weather_dataset[:, 0])
+        wspd = np.interp(t, minutes, weather_dataset[:, 1])
+        return temp, wspd
 
-    return (interpolate_hourly_data,)
+    I_dummy = 1000.0
+
+    def ampacity_at_time(t):
+        return I_dummy
+
+    return ampacity_at_time, weather_at_time
 
 
 @app.cell
-def _(interpolate_hourly_data, np, num_days, solve_ivp, weather_dataset):
+def _(ampacity_at_time, np, num_days, solve_ivp, weather_at_time):
     # Definition of the ODE according to IEEE 738, including parameter values from their example
 
     T_low = 25.0
@@ -107,22 +108,17 @@ def _(interpolate_hourly_data, np, num_days, solve_ivp, weather_dataset):
             np.maximum(q_c1.real.astype(float), q_c2.real.astype(float)),
         )
 
-    def rhs(t, T, ampacity, weather_dataset):
+    def rhs(t, T):
         """
         RHS for solve_ivp.
         Args:
             t: scalar time
-            T: np.array of shape (num_days,) - Current temperatures for all days
-            I: scalar or np.array of shape (num_days,) - Currents
-            weather_dataset: np.array of shape (num_days, 25, 2)
+            T: Current cable temperature
         Returns:
-            np.array of shape (num_days,) - dT/dt for all days
+            dT/dt
         """
-        temp_data = weather_dataset[:, :, 0]
-        wind_data = weather_dataset[:, :, 1]
-
-        T_ambient = interpolate_hourly_data(t, temp_data)
-        v_wind = interpolate_hourly_data(t, wind_data)
+        T_ambient, v_wind = weather_at_time(t)
+        ampacity = ampacity_at_time(t)
 
         res_T = resistance(T)
 
@@ -132,37 +128,28 @@ def _(interpolate_hourly_data, np, num_days, solve_ivp, weather_dataset):
 
         return 1 / mC_p * (res_T * ampacity**2 - q_rad - q_conv)
 
-    # Setup variables
-    I_dummy = 1000.0
-    T0_dummy = 60.0
+    t_eval = np.linspace(0, num_days * 24 * 60, num_days * 24 * 60)
 
-    t_eval = np.linspace(0, 86400, 1440)
-
-    y0 = np.full(num_days, T0_dummy)
+    y0 = np.atleast_1d(np.array(60.0))
 
     sol = solve_ivp(
         rhs,
-        (0, 86400),
+        (0, num_days * 24 * 60),
         y0,
         t_eval=t_eval,
-        args=(I_dummy, weather_dataset),
     )
 
-    T_results = sol.y
-    return (T_results,)
+    T_results = sol.y[0]
+    return T_results, t_eval
 
 
 @app.cell
-def _(T_results, np, plt, weather_dataset):
-    day = 0
-
+def _(T_results, plt, t_eval, weather_at_time):
     ax1 = plt.gca()
-    (line1,) = ax1.plot(
-        np.linspace(0, 1440, 1440), T_results[day, :], color="Red", label="T"
-    )
+    (line1,) = ax1.plot(t_eval, T_results, color="Red", label="T")
     (line2,) = ax1.plot(
-        np.linspace(0, 1440, 25),
-        weather_dataset[day, :, 0],
+        t_eval,
+        weather_at_time(t_eval)[0],
         color="Orange",
         label="T_amb",
     )
@@ -171,8 +158,8 @@ def _(T_results, np, plt, weather_dataset):
 
     ax2 = ax1.twinx()
     (line3,) = ax2.plot(
-        np.linspace(0, 1440, 25),
-        weather_dataset[day, :, 1],
+        t_eval,
+        weather_at_time(t_eval)[1],
         label="v_wind",
         color="blue",
     )
