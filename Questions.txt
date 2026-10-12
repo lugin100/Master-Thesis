@@ -301,3 +301,5 @@ Vectorizing functionals speeds up computation of LkL. If functionals change for 
 
 
 Thesis structure good?
+
+What about a different example: Diffusion of pollutants in ground water. Learn linear PDE solution across initial conditions -> Condition on PDE exactly and just once across different evaluations
