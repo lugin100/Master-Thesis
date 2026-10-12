@@ -130,12 +130,12 @@ def _(ampacity_at_time, np, num_days, solve_ivp, weather_at_time):
 
     t_eval = np.linspace(0, num_days * 24 * 60, num_days * 24 * 60)
 
-    y0 = np.atleast_1d(np.array(60.0))
+    T_0 = np.atleast_1d(weather_at_time(0)[0])
 
     sol = solve_ivp(
         rhs,
         (0, num_days * 24 * 60),
-        y0,
+        T_0,
         t_eval=t_eval,
     )
 
