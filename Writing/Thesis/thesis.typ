@@ -202,7 +202,7 @@ The optimization is performed via gradient descent using the machinery for optim
 === Functional Conditioning
 
 #pagebreak()
-= Results
+= Experiments
 
 == Burgers Equation
 
