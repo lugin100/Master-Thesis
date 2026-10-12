@@ -2,8 +2,8 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "IV-Values-even-slower",
-    "data_path": "Experiments/Examples/Data/Burgers-Equation",
+    "run_name": "Matern52-X-Kernel-Test",
+    "data_path": "Experiments/Burgers-Equation/Data",
     "problem": "Burgers-Equation",
     "train_data_path": "Train-Data/5000-ic-values.npz",
     "val_data_path": "Validation-Data/128-ic-values.npz",
