@@ -69,8 +69,8 @@ def _(ex, jnp):
 def _(Path, gpx, load_dataset, prefix):
     cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
-
     D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
+
     test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     trajectories_test = trajectories_test.reshape(100, 70, 80)
@@ -119,14 +119,11 @@ def _(mo):
 
 
 @app.cell
-def _(S_max, T_max, dT, ex, gpx, jax, n_S, n_T):
-    S_max_new = 5.0  # Keep the same as old, because this is a bad example:
-    # The model learns the BC and integral conditions even
-    # when not conditioning on them, and on the new data,
-    # they are wrong, hence the model is really bad.
+def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
+    S_max_new = 7.0
     n_S_new = int(n_S * S_max_new / S_max)
     S_new = ex.make_grid(1, S_max_new, n_S_new).squeeze()
-    T_max_new = 7.0
+    T_max_new = 5.0
     n_T_new = int(n_T * T_max_new / T_max)
     T_new = ex.make_grid(1, T_max_new, n_T_new).squeeze()
 
@@ -135,16 +132,16 @@ def _(S_max, T_max, dT, ex, gpx, jax, n_S, n_T):
     def generate_ood_ics(key, n):
         keys = jax.random.split(key, n)
 
-        # sine_ic_gen = ex.ic.RandomSineWaves1d(
-        #    1,
-        #    domain_extent=S_max_new,
-        #    cutoff=2,  # number of modes
-        # )
-        # initial_fns = [sine_ic_gen.gen_ic_fun(key=key) for key in keys]
-        # ic_discretizations = jnp.stack(
-        #   [initial_fn(S_new[None, :]) for initial_fn in initial_fns]
-        # )
-        # return ic_discretizations.squeeze()
+        sine_ic_gen = ex.ic.RandomSineWaves1d(
+            1,
+            domain_extent=S_max_new,
+            cutoff=2,  # number of modes
+        )
+        initial_fns = [sine_ic_gen.gen_ic_fun(key=key) for key in keys]
+        ic_discretizations = jnp.stack(
+            [initial_fn(S_new[None, :]) for initial_fn in initial_fns]
+        )
+        return ic_discretizations.squeeze()
         ic_gen = ex.ic.DiffusedNoise(
             1,
             domain_extent=S_max_new,
@@ -218,7 +215,7 @@ def _(
     stds = []
     labels = []
 
-    _name = "Current-Best-Model_On-New-OOD-Data_without-functionals"
+    _name = "Current-Best-Model_On-Original-Data_without-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -328,7 +325,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "Current-Best-Model_On-New-OOD-Data_with-BC-and-Integral-functionals"
+    _name = "Current-Best-Model_On-OOD-S_without-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -354,16 +351,28 @@ def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
     plot_trajectory_animation(
         S_new,
         ood_trajectories[_index_P_test],
-        pred=means[1][_index_P_test],
-        std=stds[1][_index_P_test],
+        pred=means[0][_index_P_test],
+        std=stds[0][_index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 
 @app.cell
+def _(means):
+    means[0].shape
+    return
+
+
+@app.cell
+def _(RMSE, S, T_new, labels, means, n_S, n_T, ood_trajectories, plot_RMSEs):
+    plot_RMSEs(ood_trajectories[:, :n_T, :n_S], means[0], RMSE, T_new, S, labels[0])
+    return
+
+
+@app.cell
 def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs):
-    plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
+    plot_RMSEs(ood_trajectories, means[1], RMSE, T_new, S_new, labels[1])
     return
 
 
