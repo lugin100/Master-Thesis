@@ -296,10 +296,15 @@ Meeting Tim 12.10
 -----------------
 
 Uncertainty with functional conditioning: Same problem as with data conditioning: Breaks Kronecker structure. Idea: sigma^2 It is applied to LkL (just like jitter), which is kroneckered with Katat. This spreads sigma^2 through Katat kron LkL. Is that okay? If yes, should it go into the left or right Kronecker factor?
+-> Need to think about uncertainty once more in order to do this right. It is very likely that introducing variance like this leads to the bad results.
 
 Vectorizing functionals speeds up computation of LkL. If functionals change for each prediction, this is still very slow, because it needs to be recompiled and computed every time. Idea: Impement function that does functional conditioning with a fixed functonal, which in turn receives data dependent on the inference batch. This function could be jitted. Worthy to implement?
-
+-> Nice idea, but not worthy to implement right now. Not sure how big the speedup is because only the comiplation time, not the execution time would be saved. As an alterative, try to stick to functionals that do not change across parameters.
 
 Thesis structure good?
+-> Incorporate chapter on KroneckerLinearOperator into implementation, stick with one notation for PDE learning.
+-> Rename "Results" to "Experiments"
+-> Keep GW example self-contained, do not move existing theory on it to background section
 
 What about a different example: Diffusion of pollutants in ground water. Learn linear PDE solution across initial conditions -> Condition on PDE exactly and just once across different evaluations
+-> Yes, very good. Sticking to a linear PDE is probably better right now.
