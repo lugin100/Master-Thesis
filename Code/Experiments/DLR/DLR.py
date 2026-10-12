@@ -57,16 +57,32 @@ def _(np, weather_dataset):
         wspd = np.interp(t, minutes, weather_dataset[:, 1])
         return temp, wspd
 
-    I_dummy = 1000.0
+    t_window = np.linspace(0, 8 * 60, 8 * 60)  # Every minute for 8 hours
+
+    I_max = 1000.0
+
+    I_envelope = np.concatenate(
+        (
+            np.linspace(0, I_max, int(len(t_window) / 2)),
+            np.linspace(I_max, 0, int(len(t_window) / 2)),
+        )
+    )
 
     def ampacity_at_time(t):
-        return I_dummy
+        return I_envelope[int(t % (8 * 60))]
 
-    return ampacity_at_time, weather_at_time
+    return I_envelope, ampacity_at_time, t_window, weather_at_time
 
 
 @app.cell
-def _(ampacity_at_time, np, num_days, solve_ivp, weather_at_time):
+def _(I_envelope, plt, t_window):
+    plt.plot(t_window, I_envelope)
+    plt.gca()
+    return
+
+
+@app.cell
+def _(ampacity_at_time, np, num_days, solve_ivp, t_window, weather_at_time):
     # Definition of the ODE according to IEEE 738, including parameter values from their example
 
     T_low = 25.0
@@ -128,7 +144,7 @@ def _(ampacity_at_time, np, num_days, solve_ivp, weather_at_time):
 
         return 1 / mC_p * (res_T * ampacity**2 - q_rad - q_conv)
 
-    t_eval = np.linspace(0, num_days * 24 * 60, num_days * 24 * 60)
+    ts = np.linspace(0, num_days * 24 * 60, num_days * 24 * 60)
 
     T_0 = np.atleast_1d(weather_at_time(0)[0])
 
@@ -136,19 +152,21 @@ def _(ampacity_at_time, np, num_days, solve_ivp, weather_at_time):
         rhs,
         (0, num_days * 24 * 60),
         T_0,
-        t_eval=t_eval,
+        t_eval=ts,
     )
 
-    T_results = sol.y[0]
-    return T_results, t_eval
+    T_results = sol.y.reshape(-1, len(t_window))
+    return (T_results,)
 
 
 @app.cell
-def _(T_results, plt, t_eval, weather_at_time):
+def _(T_results, plt, t_window, weather_at_time):
+    window_index = 6
+    t_eval = window_index * 8 * 60 + t_window
     ax1 = plt.gca()
-    (line1,) = ax1.plot(t_eval, T_results, color="Red", label="T")
+    (line1,) = ax1.plot(t_window, T_results[window_index], color="Red", label="T")
     (line2,) = ax1.plot(
-        t_eval,
+        t_window,
         weather_at_time(t_eval)[0],
         color="Orange",
         label="T_amb",
@@ -158,7 +176,7 @@ def _(T_results, plt, t_eval, weather_at_time):
 
     ax2 = ax1.twinx()
     (line3,) = ax2.plot(
-        t_eval,
+        t_window,
         weather_at_time(t_eval)[1],
         label="v_wind",
         color="blue",
