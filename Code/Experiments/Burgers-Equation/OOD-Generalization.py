@@ -120,7 +120,7 @@ def _(mo):
 
 @app.cell
 def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
-    S_max_new = 7.0
+    S_max_new = 6.0
     n_S_new = int(n_S * S_max_new / S_max)
     S_new = ex.make_grid(1, S_max_new, n_S_new).squeeze()
     T_max_new = 5.0
@@ -129,7 +129,7 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
 
     X_new = gpx.cartesian_concatenation(T_new, S_new)
 
-    def generate_ood_ics(key, n):
+    def generate_original_ics(key, n):
         keys = jax.random.split(key, n)
 
         sine_ic_gen = ex.ic.RandomSineWaves1d(
@@ -142,6 +142,9 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
             [initial_fn(S_new[None, :]) for initial_fn in initial_fns]
         )
         return ic_discretizations.squeeze()
+
+    def generate_ood_ics(key, n):
+        keys = jax.random.split(key, n)
         ic_gen = ex.ic.DiffusedNoise(
             1,
             domain_extent=S_max_new,
@@ -163,7 +166,8 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
 
     def generate_ood_data(seed, n_P):
         key = jax.random.PRNGKey(seed)
-        ics = generate_ood_ics(key, n_P)
+        ics = generate_original_ics(key, n_P)
+        # ics = generate_ood_ics(key, n_P)
         trajectories = compute_numerical_ground_truth(ics)
         return ics, X_new, trajectories
 
@@ -215,7 +219,7 @@ def _(
     stds = []
     labels = []
 
-    _name = "Current-Best-Model_On-Original-Data_without-functionals"
+    _name = "Current-Best-Model_On-OOD-S_without-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -365,8 +369,8 @@ def _(means):
 
 
 @app.cell
-def _(RMSE, S, T_new, labels, means, n_S, n_T, ood_trajectories, plot_RMSEs):
-    plot_RMSEs(ood_trajectories[:, :n_T, :n_S], means[0], RMSE, T_new, S, labels[0])
+def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs):
+    plot_RMSEs(ood_trajectories, means[0], RMSE, T_new, S_new, labels[0])
     return
 
 
