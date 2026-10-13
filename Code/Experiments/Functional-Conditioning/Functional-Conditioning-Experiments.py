@@ -26,7 +26,7 @@ def _():
 
 @app.cell
 def _(gpx):
-    k = gpx.kernels.RBF(active_dims=[0, 1])
+    k = gpx.kernels.RationalQuadratic(active_dims=[0, 1])
     return (k,)
 
 
@@ -79,6 +79,24 @@ def _(gpx, jax, jnp):
         L = L_smooth_vec if vec else L_smooth
         return L, n_T
 
+    def make_linear_pde(vec):
+        T_pde = jnp.linspace(0.1, 4.9, 20)
+        S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
+        evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
+        v = 0.5
+
+        def pde(u):
+            jac = jax.jacfwd(u)
+
+            def pde_at(x):
+                du_dtt = jax.jacfwd(lambda x: jac(x)[..., 0])(x)[..., 0]
+                du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
+                return du_dtt - v**2 * du_dss
+
+            return jax.vmap(pde_at)(evaluation_points)
+
+        return pde, len(evaluation_points)
+
     def make_linearized_pde(vec):
         T_pde = jnp.linspace(0.1, 4.9, 20)
         S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
@@ -121,11 +139,11 @@ def _(gpx, jax, jnp):
         L = pde_vec if vec else pde
         return L, len(evaluation_points)
 
-    return (make_linearized_pde,)
+    return (make_linear_pde,)
 
 
 @app.cell
-def _(jax, jnp, k, make_linearized_pde, time):
+def _(jax, jnp, k, make_linear_pde, time):
     def compute_LkL(L, k, ell, promise_vec=False):
         def kL(x):
             return L(lambda y: k(x, y))
@@ -136,16 +154,17 @@ def _(jax, jnp, k, make_linearized_pde, time):
             LkL = jax.vmap(lambda i: L(lambda x: kL(x)[i]))(jnp.arange(ell))
         return LkL
 
-    L, ell = make_linearized_pde(vec=True)
+    L, ell = make_linear_pde(vec=True)
     start = time.perf_counter()
     LkL = compute_LkL(L, k, ell, promise_vec=True).block_until_ready()
     print(time.perf_counter() - start)
     assert LkL.shape == (ell, ell), f"{LkL.shape}"
     assert not jnp.any(jnp.isnan(LkL))
-    # assert jnp.allclose(LkL, LkL.mT, atol=1e-12), f"{(LkL - LkL.mT).max()}"
-    # assert not jnp.any(jnp.isnan(jnp.linalg.cholesky(LkL)))
+    assert jnp.allclose(LkL, LkL.mT, atol=1e-12), f"{(LkL - LkL.mT).max()}"
+    assert jnp.linalg.eigvalsh(LkL).min() > 0, f"{jnp.linalg.eigvalsh(LkL).min()}"
+    assert not jnp.any(jnp.isnan(jnp.linalg.cholesky(LkL)))
 
-    L_normal, _ = make_linearized_pde(vec=False)
+    L_normal, _ = make_linear_pde(vec=False)
     start = time.perf_counter()
     LkL_comp = compute_LkL(L_normal, k, ell, promise_vec=False)
     print(time.perf_counter() - start)
