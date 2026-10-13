@@ -4,7 +4,16 @@ import jax.nn
 from typing import List, Callable
 import gpjax as gpx
 from gpjax.mean_functions import Zero as zero_mean
-from gpjax.kernels import Matern32, DeepKernelFunction, Matern12, RBF, Linear, Matern52
+from gpjax.kernels import (
+    Matern12,
+    Matern32,
+    Matern52,
+    DeepKernelFunction,
+    RBF,
+    Linear,
+    PoweredExponential,
+)
+
 from gpjax import separable_gps
 import wandb
 import json
@@ -56,6 +65,8 @@ def get_spatiotemporal_kernel(config):
         )
     if problem == "GW":
         return RBF(active_dims=[0])
+    if problem == "Groundwater-Pollution":
+        return PoweredExponential(active_dims=[0, 1, 2])
     else:
         raise ValueError(f"Problem {problem} unknown")
 
