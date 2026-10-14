@@ -8,20 +8,20 @@ config = {
     "train_data_path": "Train-Data/100-ic-values.npz",
     "val_data_path": "Validation-Data/128-ic-values.npz",
     # Model specification
-    "layer_widths": [250, 128, 64, 32, 16, 8],
+    "layer_widths": [400, 128, 32, 8],
     "activation_function": "sigmoid",
-    "model_init_seed": 946290547,
+    "model_init_seed": 946290436,
     # Training
-    "optimization_seed": 7493957,
-    "lr_peak": 0.2,
+    "optimization_seed": 7493996,
+    "lr_peak": 0.1,
     "lr_init": 0.01,
     "lr_end": 0.1,
-    "warmup_steps": 40,
+    "warmup_steps": 80,
     "total_steps": 400,
-    "batch_size": 64,
-    "val_every": 10,
+    "batch_size": 4,
+    "val_every": 40,
     "early_stopping_patience": 10,
-    "val_batch_size": 64,
+    "val_batch_size": 4,
 }
 
 train_data_path = f"{config['data_path']}/{config['train_data_path']}"
