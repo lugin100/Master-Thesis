@@ -112,7 +112,7 @@ def _(
             trajectories = jax.vmap(jax.vmap(downsample))(trajectories).squeeze(2)
         else:
             S_sub = S
-        P = ics.reshape(n_P, -1)
+        P = ics[:, 15:35, 15:35].reshape(n_P, -1)
         X = gpx.cartesian_concatenation(
             gpx.cartesian_concatenation(T_sub, S_sub), S_sub
         )
@@ -198,7 +198,7 @@ def _(P_train, X_train, trajectories_train):
 
 @app.cell
 def _(ex, mo, trajectories_test):
-    animation = ex.viz.animate_state_2d(trajectories_test[-3][:, None])
+    animation = ex.viz.animate_state_2d(trajectories_test.sum(axis=0)[:, None])
     animation.save(
         filename="Experiments/Animation-Buffer/animation.mp4", writer="ffmpeg"
     )
