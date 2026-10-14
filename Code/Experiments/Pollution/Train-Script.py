@@ -13,9 +13,9 @@ config = {
     "model_init_seed": 946290436,
     # Training
     "optimization_seed": 7493996,
-    "lr_peak": 0.1,
+    "lr_peak": 0.05,
     "lr_init": 0.01,
-    "lr_end": 0.1,
+    "lr_end": 0.01,
     "warmup_steps": 80,
     "total_steps": 400,
     "batch_size": 4,

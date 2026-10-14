@@ -11,7 +11,6 @@ from gpjax.kernels import (
     DeepKernelFunction,
     RBF,
     Linear,
-    PoweredExponential,
 )
 
 from gpjax import separable_gps
@@ -66,7 +65,8 @@ def get_spatiotemporal_kernel(config):
     if problem == "GW":
         return RBF(active_dims=[0])
     if problem == "Groundwater-Pollution":
-        return PoweredExponential(active_dims=[0, 1, 2])
+        #        return PoweredExponential(active_dims=[0, 1, 2], power=jnp.array([1.]), n_dims=3, lengthscale=0.1)
+        return RBF(active_dims=[0, 1, 2])
     else:
         raise ValueError(f"Problem {problem} unknown")
 
