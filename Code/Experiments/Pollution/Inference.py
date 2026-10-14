@@ -7,6 +7,7 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import jax
+    from jax import numpy as jnp
     import gpjax as gpx
 
     from pathlib import Path
@@ -16,7 +17,7 @@ def _():
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Pollution/Data"  # for file storage
-    return Path, gpx, inference, load_dataset, load_model, prefix
+    return jnp, Path, gpx, inference, load_dataset, load_model, prefix
 
 
 @app.cell
@@ -35,7 +36,7 @@ def _(Path, gpx, load_dataset, prefix):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    run_name = "RBF-Test"
+    run_name = "Test"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -55,7 +56,7 @@ def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
 
     print(f"Running inference for model {_name}")
     _mean, _std = inference(
-        cond_posterior, P_test, X_test, batch_size_P=2, batch_size_X=5600
+        cond_posterior, P_test, X_test, batch_size_P=10, batch_size_X=10000
     )
     _mean = _mean.reshape(n_P_test, 70, 50, 50)
     _std = _std.reshape(n_P_test, 70, 50, 50)
