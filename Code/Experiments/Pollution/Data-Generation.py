@@ -125,8 +125,8 @@ def _(
 @app.cell
 def _(Path, generate_dataset, prefix, time_subsample_factor):
     # Train data
-    train_data_path = Path(f"{prefix}/Train-Data/100-ic-values.npz")
-    n_P_train = 100
+    train_data_path = Path(f"{prefix}/Train-Data/1000-ic-values.npz")
+    n_P_train = 1000
     seed_train = 87128972
     n_S_train = 20
     if not train_data_path.exists():
@@ -174,17 +174,22 @@ def _(Path, generate_dataset, prefix):
 
     if not test_data_path.exists():
         generate_dataset(seed_test, test_data_path, n_P_test)
-    return (test_data_path,)
+    return (
+        test_data_path,
+        n_P_test,
+    )
 
 
 @app.cell
-def _(cond_data_path, load_dataset, test_data_path, train_data_path):
+def _(
+    cond_data_path, load_dataset, test_data_path, train_data_path, n_P_train, n_P_test
+):
     P_train, X_train, trajectories_train = load_dataset(train_data_path)
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
 
-    trajectories_train = trajectories_train.reshape(100, 14, 20, 20)
-    trajectories_test = trajectories_test.reshape(100, 70, 50, 50)
+    trajectories_train = trajectories_train.reshape(n_P_train, 14, 20, 20)
+    trajectories_test = trajectories_test.reshape(n_P_test, 70, 50, 50)
     return P_train, X_train, trajectories_test, trajectories_train
 
 
