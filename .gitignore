@@ -12,6 +12,7 @@ wandb
 settings.local.json
 *.egg-info/
 Code/Experiments/Animation-Buffer
+batch-script.sh
 
 Presentation/slides.pdf
 Writing/Thesis/thesis.pdf
