@@ -33,12 +33,13 @@ def _():
     import gpjax as gpx
     from Plotting import plot_trajectory_animation
     from gpjax.mean_functions import Zero as zero_mean
-    from gpjax.kernels import Matern32
+    from gpjax.kernels import RationalQuadratic, Matern52
     from gpjax import separable_gps
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     return (
-        Matern32,
+        Matern52,
+        RationalQuadratic,
         ex,
         gpx,
         jax,
@@ -79,7 +80,18 @@ def _(gpx, jnp):
     # (Here: 'speed_of_sound' parameter)
     n_P_test = 10
     P_test = jnp.linspace(0.5, 2, n_P_test, endpoint=True)[:, None]
-    return P_test, S_max, S_test, T_test, X_test, dS, dT, n_S_test, n_T_test
+    return (
+        P_test,
+        S_max,
+        S_test,
+        T_test,
+        X_test,
+        dS,
+        dT,
+        n_P_test,
+        n_S_test,
+        n_T_test,
+    )
 
 
 @app.cell(hide_code=True)
@@ -145,12 +157,12 @@ def _(mo):
 
 
 @app.cell
-def _(D, Matern32, gpx, separable_gps, zero_mean):
-    kernel_X = Matern32(active_dims=[0, 1])
+def _(D, Matern52, RationalQuadratic, gpx, separable_gps, zero_mean):
+    kernel_X = RationalQuadratic(active_dims=[0, 1], lengthscale=0.1)
 
     meanf_X = zero_mean()
     prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
-    kernel_P = Matern32(active_dims=[0])
+    kernel_P = Matern52(active_dims=[0])
     meanf_P = zero_mean()
     prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
@@ -207,30 +219,30 @@ def _(mo):
 
 
 @app.cell
-def _():
+def _(T_train, cond_posterior, gpx, jax, jnp):
     # Middle is fixed
 
-    # middle = jnp.atleast_2d(jnp.array((0.5)))
-    # X_middle = gpx.cartesian_concatenation(T_train, middle)
-    # y_middle = jnp.zeros((len(X_middle), 1))
-    # cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
+    middle = jnp.atleast_2d(jnp.array((0.5)))
+    X_middle = gpx.cartesian_concatenation(T_train, middle)
+    y_middle = jnp.zeros((len(X_middle), 1))
+    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
     return
 
 
 @app.cell
-def _():
+def _(T_train, cond_posterior, gpx, jax, jnp):
     # Boundaries are fixed
 
-    # boundaries = jnp.array([0.0, 1.0])
-    # X_BC = gpx.cartesian_concatenation(T_train, boundaries)
+    boundaries = jnp.array([0.0, 1.0])
+    X_BC = gpx.cartesian_concatenation(T_train, boundaries)
 
-    # y_BC = jnp.zeros((len(X_BC), 1))
-    # cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
+    y_BC = jnp.zeros((len(X_BC), 1))
+    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_BC), y_BC)
     return
 
 
 @app.cell
-def _(T_train, gpx, jax, jnp):
+def _(T_train, cond_posterior, gpx, jax, jnp):
     # Solution is differentiable at the boundary
 
     X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
@@ -245,8 +257,8 @@ def _(T_train, gpx, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    # y_smooth = jnp.zeros((len(X_left), 1))
-    # cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    y_smooth = jnp.zeros((len(X_left), 1))
+    cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
@@ -255,7 +267,7 @@ def _(S_train, T_train, cond_posterior, dS, dT, gpx, jax, jnp):
     # Condition on PDE itself
 
     X_eval = gpx.cartesian_concatenation(
-        T_train[::10] + dT * 2.5, S_train[::10] + dS * 2.5
+        T_train[::3] + dT * 1.5, S_train[::3] + dS * 1.5
     )
     v = 0.5
 
@@ -270,7 +282,7 @@ def _(S_train, T_train, cond_posterior, dS, dT, gpx, jax, jnp):
         return jax.vmap(pde_at)(X_eval)
 
     y_pde = jnp.zeros((len(X_eval), 1))
-    cond_posterior.condition_on_functional(L_pde, y_pde, uncertainty=1.0)
+    cond_posterior.condition_on_functional(L_pde, y_pde, vectorize=True)
     return
 
 
@@ -283,14 +295,16 @@ def _(mo):
 
 
 @app.cell
-def _(P_test, X_test, cond_posterior, jnp, n_S_test, n_T_test):
+def _(P_test, X_test, cond_posterior, jnp, n_P_test, n_S_test, n_T_test):
     latent_dist = cond_posterior.predict(
-        P_test[:1], X_test, return_covariance_type="diagonal", jitter=1e-5
+        P_test, X_test, return_covariance_type="diagonal", jitter=1e-5
     )
     predictive_dist = latent_dist
 
-    predictive_mean = predictive_dist.mean.reshape((1, n_T_test, n_S_test))
-    predictive_std = jnp.sqrt(predictive_dist.variance).reshape((1, n_T_test, n_S_test))
+    predictive_mean = predictive_dist.mean.reshape((n_P_test, n_T_test, n_S_test))
+    predictive_std = jnp.sqrt(predictive_dist.variance).reshape(
+        (n_P_test, n_T_test, n_S_test)
+    )
 
     print("Mean has Nan: ", jnp.any(jnp.isnan(predictive_mean)))
     print("Min covariance value: ", predictive_dist.variance.min())
