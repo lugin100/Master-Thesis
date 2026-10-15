@@ -34,7 +34,6 @@ def _(Path, load_dataset, prefix):
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
 
     trajectories_test = trajectories_test.reshape(n_P_test, 70, 50, 50)
-
     return (trajectories_test,)
 
 
@@ -57,12 +56,16 @@ def _(load_inference_result):
     means = []
     stds = []
     labels = []
-    _name = "Test"
 
-    _mean, _std = load_inference_result(_name)
+    _mean, _std = load_inference_result("Test")
     means.append(_mean)
     stds.append(_std)
     labels.append("Baseline")
+
+    _mean, _std = load_inference_result("RBF-Test-with-L_PDE")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("With PDE")
     return labels, means
 
 
