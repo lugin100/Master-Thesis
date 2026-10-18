@@ -232,18 +232,8 @@ def _(S, T, gpx, jax, n_S, n_T):
 
 
 @app.cell
-def _(
-    RegularGridInterpolator,
-    S,
-    T,
-    cond_posterior,
-    dS,
-    dT,
-    gpx,
-    jax,
-    jnp,
-    means,
-):
+def _():
+    """
     # Linearized PDE
     T_pde = T[::5] + dT * 2.4  # jnp.linspace(0.1, 4.9, 2)
     S_pde = S[::5] + dS * 2.4  # jnp.linspace(0.1, 4.9, 3)
@@ -266,11 +256,7 @@ def _(
         jac = jax.jacfwd(u)
 
         def pde_at(x, m_x, dm_ds_x):
-            # m_x = m(x).squeeze()
-            # print(m_x)
-            # dm_ds_x = dm_ds(x).squeeze()
             u_x = u(x)
-            # print(u_x)
             du_dt = jac(x)[..., 0]
             du_ds = jac(x)[..., 1]
             du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
@@ -280,8 +266,64 @@ def _(
 
         return jax.vmap(pde_at)(evaluation_points, m_vals, dm_ds_vals)
 
-    y_pde = jnp.zeros((len(evaluation_points), 1))
-    cond_posterior.condition_on_functional(pde, y_pde, 1e-1, vectorize=True)
+    #y_pde = jnp.zeros((len(evaluation_points), 1))
+    #cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
+    """
+    return
+
+
+@app.cell
+def _(
+    RegularGridInterpolator,
+    S,
+    T,
+    cond_posterior,
+    dS,
+    dT,
+    gpx,
+    jax,
+    jnp,
+    means,
+):
+    T_pde = T[::5] + dT * 2.4  # jnp.linspace(0.1, 4.9, 2)
+    S_pde = S[::5] + dS * 2.4  # jnp.linspace(0.1, 4.9, 3)
+    evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
+    nu = 0.1
+
+    # Reference solution and its derivatives on the grid
+    m_grid = means[0][0]  # trajectories_test[0]
+
+    m_t_grid = jnp.gradient(m_grid, T, axis=0)
+    m_s_grid = jnp.gradient(m_grid, S, axis=1)
+    m_ss_grid = jnp.gradient(m_s_grid, S, axis=1)
+
+    m = RegularGridInterpolator((T, S), m_grid, method="linear")
+    m_t = RegularGridInterpolator((T, S), m_t_grid, method="linear")
+    m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
+    m_ss = RegularGridInterpolator((T, S), m_ss_grid, method="linear")
+
+    m_vals = m(evaluation_points)
+    m_t_vals = m_t(evaluation_points)
+    m_s_vals = m_s(evaluation_points)
+    m_ss_vals = m_ss(evaluation_points)
+
+    # RHS for the linearized equation acting on the full solution
+    rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
+
+    def pde(u):
+        jac = jax.jacfwd(u)
+
+        def pde_at(x, m_x, m_s_x):
+            du_dt = jac(x)[..., 0]
+            du_ds = jac(x)[..., 1]
+            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
+            return du_dt + m_x * du_ds + m_s_x * u(x) - nu * du_dss
+
+        return jax.vmap(pde_at)(evaluation_points, m_vals, m_s_vals)
+
+    y_pde = rhs.reshape(-1, 1)
+
+    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=1.0, vectorize=True)
     return
 
 
@@ -302,7 +344,7 @@ def _(
 ):
     # Inference with functionals
 
-    _name = "Current-Best-Model_m-interpolated"
+    _name = "Current-Best-Model_Functional-Uncertainty-Test"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)

@@ -7,7 +7,6 @@ from gpjax.mean_functions import Zero as zero_mean
 from gpjax.kernels import (
     Matern12,
     Matern32,
-    Matern52,
     DeepKernelFunction,
     RBF,
     Linear,
@@ -57,7 +56,7 @@ def get_spatiotemporal_kernel(config):
 
     problem = config["problem"]
     if problem == "Burgers-Equation":
-        return Matern52(active_dims=[0, 1])
+        return RBF(active_dims=[0, 1])
     if problem == "Navier-Stokes":
         return RBF(active_dims=[0, 1, 2]) * Linear(active_dims=[0, 1, 2]) + Matern12(
             active_dims=[1, 2]
