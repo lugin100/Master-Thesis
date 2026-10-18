@@ -9,6 +9,12 @@ Analogy:
 		Important difference: Input has fixed discretization!
 	Probabistic Currying: u(p)(t,x)
 
+
+
+Implementation:
+	Possible to infer at multiple P_test simultaneously,
+	in which case the prediction is conditioned on functional at all P_test
+
 Showcases:
 	Burgers Equation: Can deal with high dim parameter input space through NN
 		Comparison agains FNO
@@ -50,6 +56,8 @@ Possible extensions:
 	- condition on nonlinear PDEs
 	- inverse problems
 	- FVM
+	- data variance
+
 
 Citations:
 	CRPS: https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf
