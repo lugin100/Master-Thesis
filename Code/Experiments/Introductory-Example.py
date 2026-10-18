@@ -33,13 +33,12 @@ def _():
     import gpjax as gpx
     from Plotting import plot_trajectory_animation
     from gpjax.mean_functions import Zero as zero_mean
-    from gpjax.kernels import RationalQuadratic, Matern52
+    from gpjax.kernels import Matern52
     from gpjax import separable_gps
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     return (
         Matern52,
-        RationalQuadratic,
         ex,
         gpx,
         jax,
@@ -86,7 +85,6 @@ def _(gpx, jnp):
         S_test,
         T_test,
         X_test,
-        dS,
         dT,
         n_P_test,
         n_S_test,
@@ -157,8 +155,8 @@ def _(mo):
 
 
 @app.cell
-def _(D, Matern52, RationalQuadratic, gpx, separable_gps, zero_mean):
-    kernel_X = RationalQuadratic(active_dims=[0, 1], lengthscale=0.1)
+def _(D, Matern52, gpx, separable_gps, zero_mean):
+    kernel_X = Matern52(active_dims=[0, 1], lengthscale=0.1)
 
     meanf_X = zero_mean()
     prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
@@ -263,9 +261,10 @@ def _(T_train, cond_posterior, gpx, jax, jnp):
 
 
 @app.cell
-def _(S_train, T_train, cond_posterior, dS, dT, gpx, jax, jnp):
+def _():
     # Condition on PDE itself
-
+    # Excluded for now since the PDE depends on parameter
+    """
     X_eval = gpx.cartesian_concatenation(
         T_train[::3] + dT * 1.5, S_train[::3] + dS * 1.5
     )
@@ -282,7 +281,8 @@ def _(S_train, T_train, cond_posterior, dS, dT, gpx, jax, jnp):
         return jax.vmap(pde_at)(X_eval)
 
     y_pde = jnp.zeros((len(X_eval), 1))
-    cond_posterior.condition_on_functional(L_pde, y_pde, vectorize=True)
+    cond_posterior.condition_on_functional(L_pde, y_pde, uncertainty=0.1, vectorize=True)
+    """
     return
 
 
@@ -297,7 +297,7 @@ def _(mo):
 @app.cell
 def _(P_test, X_test, cond_posterior, jnp, n_P_test, n_S_test, n_T_test):
     latent_dist = cond_posterior.predict(
-        P_test, X_test, return_covariance_type="diagonal", jitter=1e-5
+        P_test, X_test, return_covariance_type="diagonal", jitter=1e-9
     )
     predictive_dist = latent_dist
 
