@@ -524,6 +524,7 @@ dependencies = [
     { name = "jax" },
     { name = "jupyter" },
     { name = "lineax" },
+    { name = "linpde-gp" },
     { name = "marimo" },
     { name = "numpyro" },
     { name = "pydantic-ai" },
@@ -553,6 +554,7 @@ requires-dist = [
     { name = "jax", specifier = ">=0.10.0" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "lineax", editable = "lineax" },
+    { name = "linpde-gp", specifier = ">=0.0.1" },
     { name = "marimo", specifier = ">=0.23.16" },
     { name = "numpyro", specifier = "==0.21.0" },
     { name = "pydantic-ai", specifier = ">=2.25.0" },
@@ -2030,6 +2032,12 @@ wheels = [
 ]
 
 [[package]]
+name = "keopscore"
+version = "2.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/28/94f516c55fca15be37cc75d56f9560d3be5a4badc87ca78202e06dd2d526/keopscore-2.3.tar.gz", hash = "sha256:e8a700c22efee59a7723ed7516c2d88ab143a11290dd23b07eb7bba1c9d16fef", size = 118471, upload-time = "2025-04-17T12:07:37.539Z" }
+
+[[package]]
 name = "keyring"
 version = "25.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2202,6 +2210,22 @@ tests = [
     { name = "jaxlib" },
     { name = "pytest" },
     { name = "pytest-xdist" },
+]
+
+[[package]]
+name = "linpde-gp"
+version = "0.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jax" },
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "probnum" },
+    { name = "pykeops" },
+    { name = "scipy" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/29/63/3aed01589909dc1fd5d8ff4d8ffbbb2d8678ca41709ac7fc542cffd7c133/linpde_gp-0.0.1-py3-none-any.whl", hash = "sha256:44d0e2024aac35b53552b9279baabeb2eae3ab96caf8a422a8d865780762fc15", size = 100927, upload-time = "2023-03-20T17:53:21.164Z" },
 ]
 
 [[package]]
@@ -3120,6 +3144,18 @@ wheels = [
 ]
 
 [[package]]
+name = "probnum"
+version = "0.1.24"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "scipy" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9b/7d/be246fa2bb36f6d7cf44496de20a856ca9554fb7a8bdd248df252b96f040/probnum-0.1.24-py3-none-any.whl", hash = "sha256:a97cc997a383b712eede2582c6596909f6623d209f0bb2e7a74688321b2139a7", size = 319922, upload-time = "2023-03-13T11:26:19.388Z" },
+]
+
+[[package]]
 name = "prometheus-client"
 version = "0.26.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3245,6 +3281,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e9/e6/78ebbb10a8c8e4b61a59249394a4a594c1a7af95593dc933a349c8d00964/pyasn1_modules-0.4.2.tar.gz", hash = "sha256:677091de870a80aae844b1ca6134f54652fa2c8c5a52aa396440ac3106e941e6", size = 307892, upload-time = "2025-03-28T02:41:22.17Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/47/8d/d529b5d697919ba8c11ad626e835d4039be708a35b0d22de83a269a6682c/pyasn1_modules-0.4.2-py3-none-any.whl", hash = "sha256:29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a", size = 181259, upload-time = "2025-03-28T02:41:19.028Z" },
+]
+
+[[package]]
+name = "pybind11"
+version = "3.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/76/f3/95b0f40b31df41dbfe6bb0857419c9442c15839cbac4796f1c26ae0b6081/pybind11-3.1.0.tar.gz", hash = "sha256:a1cc06b524ab3edca51f8ad3895f9c4fa20b8b19283173dff4ae781449dc9639", size = 603746, upload-time = "2026-08-06T23:33:00.675Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/33/fd/8762f7ee3e4e4be6d1d846cffb4916dd9bb02b2f800d3603718a0efe494c/pybind11-3.1.0-py3-none-any.whl", hash = "sha256:b8488090f8acffbcb6b5d6a85571a6827a0a2981ffb75e5a0b27b87c4a6b7dd0", size = 319402, upload-time = "2026-08-06T23:32:59.047Z" },
 ]
 
 [[package]]
@@ -3495,6 +3540,17 @@ wheels = [
 crypto = [
     { name = "cryptography" },
 ]
+
+[[package]]
+name = "pykeops"
+version = "2.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "keopscore" },
+    { name = "numpy" },
+    { name = "pybind11" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3b/e1/3bb0af9916632e712cc0b0326679647d7452e626811dbc2b15b277add460/pykeops-2.3.tar.gz", hash = "sha256:458fa77985efd2161be9c719e8dd41e495526cd735d3262aec09902505f5bdba", size = 552155, upload-time = "2025-04-17T12:07:25.927Z" }
 
 [[package]]
 name = "pymdown-extensions"
