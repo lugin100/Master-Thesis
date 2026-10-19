@@ -309,7 +309,19 @@ Thesis structure good?
 What about a different example: Diffusion of pollutants in ground water. Learn linear PDE solution across initial conditions -> Condition on PDE exactly and just once across different evaluations
 -> Yes, very good. Sticking to a linear PDE is probably better right now.
 
+Meeting Tim 15.10
+-----------------
+
+Very spontaneous meeting, so no qestions written down.
+
+
 Meeting Tim 19.10
 -----------------
 
 For space integral functional: jnp.trapezoid on grid or is just summing enough?
+
+Error when trying to compute LkL with linpde-gp?
+
+Clear divide between content in introduction and Background: Simulation?
+
+Can curried API be seen as instance of probabilistic currying?
