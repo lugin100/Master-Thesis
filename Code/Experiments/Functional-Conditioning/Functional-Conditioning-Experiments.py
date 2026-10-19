@@ -23,6 +23,7 @@ def _():
 
     import linpde_gp as linpde
 
+    jax.config.update("jax_enable_x64", True)  # Double precision
     return gpx, jax, jnp, linpde, mo, time
 
 
@@ -43,6 +44,10 @@ def _(gpx, jnp, linpde):
 @app.cell
 def _(gpx, jax, jnp):
     # Functionals
+    T_pde = jnp.linspace(0.1, 4.9, 20)
+    S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
+    X = gpx.cartesian_concatenation(T_pde, S_pde)
+    print(X.shape)
 
     def make_integral(vec):
         n_T = 7
@@ -91,20 +96,14 @@ def _(gpx, jax, jnp):
         L = L_smooth_vec if vec else L_smooth
         return L, n_T
 
-    T_pde = jnp.linspace(0.1, 4.9, 20)
-    S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
-    X = gpx.cartesian_concatenation(T_pde, S_pde)
-
-    def make_heat_pde(vec):
-        v = 0.1
-
+    def make_laplacian(vec):
         def pde(u):
             jac = jax.jacfwd(u)
 
             def pde_at(x):
-                du_dt = jac(x)[..., 0]
-                du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
-                return du_dt - v * du_dss
+                # du_dt = jac(x)[..., 0]
+                du_dss = jax.jacfwd(lambda x: jac(x)[..., 0])(x)[..., 0]
+                return du_dss  # du_dt - v * du_dss
 
             return jax.vmap(pde_at)(X)
 
@@ -149,18 +148,14 @@ def _(gpx, jax, jnp):
         L = pde_vec if vec else pde
         return L, len(X)
 
-    return X, make_heat_pde
+    return X, make_laplacian
 
 
 @app.cell
 def _(linpde):
     # Linpde functionals
-
-    L_linpde = linpde.linfuncops.diffops.HeatOperator(
-        domain_shape=(2,),
-        alpha=0.1,
-    )
-    return (L_linpde,)
+    laplacian = linpde.linfuncops.diffops.Laplacian((2,))
+    return (laplacian,)
 
 
 @app.cell
@@ -180,7 +175,7 @@ def _(jax, jnp):
     def compute_linpde(L, k, X):
         Lk = L(k, argnum=0)
         LkL = L(Lk, argnum=1)
-        return LkL(X, X)
+        return LkL.matrix(X)
 
     return compute, compute_linpde
 
@@ -198,21 +193,28 @@ def _(jnp):
 
 
 @app.cell
-def _(L_linpde, X, compute_linpde, k_linpde, matrix_test):
-    LkL_linpde = compute_linpde(L_linpde, k_linpde, X)
-
-    matrix_test(LkL_linpde)
-    return
+def _(X, compute_linpde, k_linpde, laplacian, matrix_test):
+    LkL_linpde = compute_linpde(laplacian, k_linpde, X)
+    print(LkL_linpde.shape)
+    print(LkL_linpde)
+    matrix_test(LkL_linpde, len(X))
+    return (LkL_linpde,)
 
 
 @app.cell
-def _(compute, k, make_heat_pde, matrix_test, time):
-    L, ell = make_heat_pde(vec=True)
+def _(compute, k, make_laplacian, matrix_test, time):
+    L, ell = make_laplacian(vec=True)
     start = time.perf_counter()
     LkL = compute(L, k, ell, promise_vec=True).block_until_ready()
     print(time.perf_counter() - start)
 
     matrix_test(LkL, ell)
+    return (LkL,)
+
+
+@app.cell
+def _(LkL, LkL_linpde):
+    LkL - LkL_linpde
     return
 
 
