@@ -21,17 +21,29 @@ def _():
 
     import gpjax as gpx
 
-    return gpx, jax, jnp, mo, time
+    import linpde_gp as linpde
+
+    return gpx, jax, jnp, linpde, mo, time
 
 
 @app.cell
-def _(gpx):
-    k = gpx.kernels.RationalQuadratic(active_dims=[0, 1])
-    return (k,)
+def _(gpx, jnp, linpde):
+    # Kernel Choice
+
+    k = gpx.kernels.Matern52(active_dims=[0, 1])
+
+    k_linpde = linpde.randprocs.covfuncs.Matern(
+        input_shape=(2,),
+        nu=2.5,
+        lengthscales=jnp.array([1.0, 1.0]),
+    )
+    return k, k_linpde
 
 
 @app.cell
 def _(gpx, jax, jnp):
+    # Functionals
+
     def make_integral(vec):
         n_T = 7
         n_S = 30
@@ -79,28 +91,26 @@ def _(gpx, jax, jnp):
         L = L_smooth_vec if vec else L_smooth
         return L, n_T
 
-    def make_linear_pde(vec):
-        T_pde = jnp.linspace(0.1, 4.9, 20)
-        S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
-        evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
-        v = 0.5
+    T_pde = jnp.linspace(0.1, 4.9, 20)
+    S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
+    X = gpx.cartesian_concatenation(T_pde, S_pde)
+
+    def make_heat_pde(vec):
+        v = 0.1
 
         def pde(u):
             jac = jax.jacfwd(u)
 
             def pde_at(x):
-                du_dtt = jax.jacfwd(lambda x: jac(x)[..., 0])(x)[..., 0]
+                du_dt = jac(x)[..., 0]
                 du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
-                return du_dtt - v**2 * du_dss
+                return du_dt - v * du_dss
 
-            return jax.vmap(pde_at)(evaluation_points)
+            return jax.vmap(pde_at)(X)
 
-        return pde, len(evaluation_points)
+        return pde, len(X)
 
     def make_linearized_pde(vec):
-        T_pde = jnp.linspace(0.1, 4.9, 20)
-        S_pde = jnp.linspace(0.1, 4.9, 20) + 0.03
-        evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
         nu = 0.1
 
         def pde(u):
@@ -118,7 +128,7 @@ def _(gpx, jax, jnp):
                 result = du_dt + m_x * du_ds + dm_ds * u_x - nu * du_dss
                 return result
 
-            return jax.vmap(pde_at)(evaluation_points)
+            return jax.vmap(pde_at)(X)
 
         def pde_vec(u):
             jac = jax.jacfwd(u)
@@ -134,17 +144,30 @@ def _(gpx, jax, jnp):
                 result = du_dt + m_x * du_ds + dm_ds * u_x - nu * du_dss
                 return result
 
-            return jax.vmap(pde_at)(evaluation_points)
+            return jax.vmap(pde_at)(X)
 
         L = pde_vec if vec else pde
-        return L, len(evaluation_points)
+        return L, len(X)
 
-    return (make_linear_pde,)
+    return X, make_heat_pde
 
 
 @app.cell
-def _(jax, jnp, k, make_linear_pde, time):
-    def compute_LkL(L, k, ell, promise_vec=False):
+def _(linpde):
+    # Linpde functionals
+
+    L_linpde = linpde.linfuncops.diffops.HeatOperator(
+        domain_shape=(2,),
+        alpha=0.1,
+    )
+    return (L_linpde,)
+
+
+@app.cell
+def _(jax, jnp):
+    # Matrix computation
+
+    def compute(L, k, ell, promise_vec=False):
         def kL(x):
             return L(lambda y: k(x, y))
 
@@ -154,22 +177,42 @@ def _(jax, jnp, k, make_linear_pde, time):
             LkL = jax.vmap(lambda i: L(lambda x: kL(x)[i]))(jnp.arange(ell))
         return LkL
 
-    L, ell = make_linear_pde(vec=True)
-    start = time.perf_counter()
-    LkL = compute_LkL(L, k, ell, promise_vec=True).block_until_ready()
-    print(time.perf_counter() - start)
-    assert LkL.shape == (ell, ell), f"{LkL.shape}"
-    assert not jnp.any(jnp.isnan(LkL))
-    assert jnp.allclose(LkL, LkL.mT, atol=1e-12), f"{(LkL - LkL.mT).max()}"
-    assert jnp.linalg.eigvalsh(LkL).min() > 0, f"{jnp.linalg.eigvalsh(LkL).min()}"
-    assert not jnp.any(jnp.isnan(jnp.linalg.cholesky(LkL)))
+    def compute_linpde(L, k, X):
+        Lk = L(k, argnum=0)
+        LkL = L(Lk, argnum=1)
+        return LkL(X, X)
 
-    L_normal, _ = make_linear_pde(vec=False)
+    return compute, compute_linpde
+
+
+@app.cell
+def _(jnp):
+    def matrix_test(LkL, ell):
+        assert LkL.shape == (ell, ell), f"{LkL.shape}"
+        assert not jnp.any(jnp.isnan(LkL))
+        assert jnp.allclose(LkL, LkL.mT, atol=1e-12), f"{(LkL - LkL.mT).max()}"
+        assert jnp.linalg.eigvalsh(LkL).min() > 0, f"{jnp.linalg.eigvalsh(LkL).min()}"
+        assert not jnp.any(jnp.isnan(jnp.linalg.cholesky(LkL)))
+
+    return (matrix_test,)
+
+
+@app.cell
+def _(L_linpde, X, compute_linpde, k_linpde, matrix_test):
+    LkL_linpde = compute_linpde(L_linpde, k_linpde, X)
+
+    matrix_test(LkL_linpde)
+    return
+
+
+@app.cell
+def _(compute, k, make_heat_pde, matrix_test, time):
+    L, ell = make_heat_pde(vec=True)
     start = time.perf_counter()
-    LkL_comp = compute_LkL(L_normal, k, ell, promise_vec=False)
+    LkL = compute(L, k, ell, promise_vec=True).block_until_ready()
     print(time.perf_counter() - start)
 
-    assert jnp.allclose(LkL, LkL_comp), f"{LkL} =/= {LkL_comp}"
+    matrix_test(LkL, ell)
     return
 
 
