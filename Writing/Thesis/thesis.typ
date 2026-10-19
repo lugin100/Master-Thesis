@@ -91,6 +91,16 @@ Define acronym DE
 #pagebreak()
 = Background
 
+== Simulation
+
+In many scientific fields, especially physics and engineering, researchers are interested in modelling the dynamics of systems to further their understanding of the system at hand. Important examples include the study of fluid dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics.
+Many more examples, such as the modelling of seismic waves, diffusion, chemical reactions, quantum mechanics and robotics can be brought up to underline the importance of the study of dynamical systems.
+In many of these examples, the development of the system is described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives. Through this, they encode a physical law that holds for the solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
+
+A simple to understand for this is the motion of a pendulum under the influence of gravity. The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum, which is proportional to the second derivative of $theta$, is related to the gravitational force pulling it to $theta=0$, which in turn depends on $theta$. This relationship is expressed by the differential equation $d^2 theta / (d t^2) = -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions may satisfy the DE, which is why one more constraint is needed to find the exact solution for one particular system.
+While these equations are formalized mathematically, often, no analytic solution is known.
+
+
 == Gaussian Processes
 
 Gaussian processes are the most fundamental concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by Rasmussen and Williams @GPs-book.
