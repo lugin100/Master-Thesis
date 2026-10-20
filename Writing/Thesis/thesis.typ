@@ -3,9 +3,12 @@
 
 // Optional: Todo notes
 #import "@preview/drafting:0.2.2": inline-note, margin-note
+
+#set cite(style: "custom-style.csl")
+
 #margin-note["Change color scheme to Uni Tübingen, not AI center?"]
 
-#margin-note["Add these to the template?"]
+#margin-note["Add these to the template?"]a
 #set math.equation(numbering: "(1)")
 
 // Metadata
@@ -85,20 +88,46 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 
 #pagebreak()
 = Introduction
+In many scientific fields, especially physics and engineering, researchers are interested in modelling the dynamics of systems to further their understanding of the system at hand.
+Important examples include the study of fluid dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics.
+Many more examples, such as the modelling of seismic waves, diffusion, chemical reactions, quantum mechanics and robotics can be brought up to underline the importance of the study of dynamical systems.
 
-- Forward problems are solved numerically
-- Inverse problems are even harder to solve
-- SBI exists but needs many forward problem solves
-- Numerical methods do not amortize
-- => Learn solution operator
+The prediction of the dynamics of a system from a known initial state is termed forward problems, and often, mathematical theory can describe them via differential equations. However, while theory can describe the problem rigorously, and can make statements about the solution (such as existance and uniqueness), it can produce a direct solution to these problems only in very limited, simple cases. Hence, researchers in all of the aformenentioned fields resort to numerical simulation in order to solve differential equations.
+While this has been widely successful, it does not transfer directly to inverse problems: These are problems where one seeks the initial conditions or physical parameters that lead to a specific dynamic.
+This is arguably even more important than forward problems, because researchers are interested in how to build systems such that they behave in a certain way. As an example, an aerodynamicist might simulate the airflow over a particular wing design, but this does not directly help in answering the question on how to design a wing such that it has certain aerodynamic properties. For this purpose, simulation-based inference has become a popular tool. Here, the inverse problem is seen as a Bayesian inference task, and the inference is learned through a neural network trained on many forward problem solutions.
+This enables researchers to tackle inverse problems directly, but it has the requirement of large amounts of forward problem solutions as training data.
+Standard numerical methods can become prohibitively expensive for the solution of many initial conditions or parameter sessions. One staggering example is the simulation of gravitational waves emitted by the merger of two black holes. A single forward problem solution  takes on the order of $200.000$ to $1.000.000$ CPU hours, according to #cite(<NR-Cost>, form: "prose").#footnote[While these numbers are outdated due to the source's publication in 2010 and advances in computer hardware & simulation software, the general point on the immense computational cost of NR simulation still stands today.] Building a model to infer parameters like the masses, spins and sky position of the black holes from an observation of the gravitational wave reaching earth, requires on the order of $10^6$ such simulations.
+The gravitational wave community has therefore moved to building surrogate models that learn from a limited set of numerical simulations using machine learning. Compared to standard numerical methods, machine learning methods amortize over the training data, delivering fast inference for unseen input.
+These surrogate models can be cast into the framework of operator learning @Operator-Learning-Overview: Here, a machine learning model is trained not to learn a function (that is, a mapping from real numbers to real numbers) but instead learn an operator that maps from functions to functions. A trained neural operator can predict the full trajectory of a dynamical system given its initial value function.
+
+This idea to direclty model and learn the mapping from initial conditions to the trajectory is incredibly powerful and has been successfully used for example in weather forecasting using a Fourier neural operator. @FourCastNet
+
+A second field of machine learning has proven powerful for the solution of differential equations, namely physics-informed machine learning. @PiML-Overview The goal here is to encode known physical information into the model to improve its performance. This can range from boundary conditions, energy conservation and similar known constraints to the differential equation itself. Incorporating these information can constrain the space of possible solutions, simplifying the probem. At the same time, it leads to more physical results in the sense that they fulfill the constraints they are expected to. \
+One machine learning model that is particularly suited to this is the Gaussian process. Here, #cite(<linpde>, form: "prose") have shown that if the physical information can be expressed through a linear functional of the solution, a Gaussian process learning this solution can be conditioned exactly on this information.
+
+
+- Incorporate physical information
+- Goal: Combine the two approaches
+- Possible with GPs
+- Two steps to turn GPs into operator learning:
+  - Relax input to real values (e.g. parametrization of IC)
+  - Joint mean/kernel over parameter and X space
+
+- Needs data fom P cross X, so lots of datapoints -> Intractable
+- Crucial assumption: Kernels multiplicative,
+  training data on grid
+  -> Kronecker structure in Gram matrices
+  -> Efficient implementation
+
+Noisy data
+
 #pagebreak()
 = Background
 
 == Differential Equations & Simulation
 
 #margin-note[Add citations to this chapter]
-In many scientific fields, especially physics and engineering, researchers are interested in modelling the dynamics of systems to further their understanding of the system at hand. Important examples include the study of fluid dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics.
-Many more examples, such as the modelling of seismic waves, diffusion, chemical reactions, quantum mechanics and robotics can be brought up to underline the importance of the study of dynamical systems.
+
 In many of these examples, the development of the system is described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives. Through this, they encode a physical law that holds for the solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
 
 A simple to understand example for this is the motion of a pendulum under the influence of gravity. The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the differential equation $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
