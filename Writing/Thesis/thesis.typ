@@ -145,7 +145,7 @@ Inverse problems cannot be solved directly via numerical methods. Instead, one p
 
 == Gaussian Processes
 
-Gaussian processes are the most fundamental concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by Rasmussen and Williams @GPs-book.
+Gaussian processes are the most fundamental concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by #cite(<GPs-book>, form: "prose").
 A Gaussian process (GP) is a stochastic process, i.e. a distribution over functions $f$. It is called Gaussian due to its defining property: Given a set of evaluation points ${x_i| i in {1,...,n}}$ on the domain of $f$, the joint distribution of $(f(x_i))_i$ under the GP is a multivariate Gaussian distribution.
 Let $m(x) := EE[f(x)]$ the function mapping a point $x$ to the mean of $f(x)$ under the distribution of $f$, and similarly, $k(x,x') := CC"ov"[f(x), f(x')]$ the function for the covariance.
 Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ f(x) ~ cal(G P)(m(x), k(x,x)) $

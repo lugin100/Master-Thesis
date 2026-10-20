@@ -31,8 +31,8 @@
       sort-separator=" "
       initialize-with=""
       name-as-sort-order="all"
-      delimiter=", "
-      delimiter-precedes-last="always"
+      and="symbol"
+      delimiter-precedes-last="never"
       et-al-min="3"
       et-al-use-first="1"/>
     <et-al font-style="italic"/>
