@@ -26,9 +26,12 @@
   _submissiondate: datetime(day: 25, month: 11, year: 2026),
   _abstractenglish: [This is the English abstract. It should provide a concise summary of the thesis, including the problem statement, methods, results, and conclusions.],
   _abstractgerman: [Dies ist die deutsche Zusammenfassung. Sie sollte eine prägnante Zusammenfassung der Arbeit enthalten, einschließlich der Problemstellung, der Methoden, der Ergebnisse und der Schlussfolgerungen.],
-  _acknowledgments: [This is the acknowledgments section. It should contain a list of people who have helped you with your thesis, including your advisors, examiners, and other important people.
-
-    If you do _not_ want to include an acknowledgments section, you can simply remove this command here, or leave it empty (actually empty, though, not a whitespace).
+  _acknowledgments: [
+  My first and foremost _thank you_ goes out to Tim, who has proven much patience and support while supervising me. Additionaly, I am very grateful to you for coming up with this research idea that is so well-aligned with my interests. \
+  I also want to say _thank you_ to Philipp Hennig for providing the opportunity and infrastructure for this thesis. Without the two of you, I would not have gotten the chance to work on this thesis, which has given me the possibility to learn about a number of amazing topics, including Bayesian inference, efficient linear algebra, jax, physics-informed machine learning, partial differential equations, and gravitational wave simulation. \
+  _Thank you_ to Maximilan Dax and Sebastian Wahl for helpful discussions, helping me to learn about the aforementioned topics. \
+  A deeply personal _thank you_ to Hannah and Bileam for very fun and engaging, but at the same time thought-provoking and helpful discussions and emotional support. \
+  Lastly, a big _thank you_ goes out to Patrick Kidger, Thomas Pinder, Marvin Pförtner, Daniel Ward, the people at Google DeepMind and all the countless open-source contributors, who will probably not read this, but which I want to thank for writing the software which I have used and built upon. Without them, this work would have been impossible to me in the most literal sense.
   ],
 )
 #makeTueAIfrontmatter()
@@ -177,7 +180,7 @@ k(dot, X) &"becomes" cal(L)[y mapsto k(dot, y)] &&=: k cal(L)(dot) \
 k(X, dot) &"becomes" cal(L)[x mapsto k(x, dot)] &&=: cal(L)k(dot)\
 k(X,X) &"becomes" cal(L)[x mapsto cal(L)[y mapsto k(x,y)]] &&=: cal(L)k cal(L) $
 This already gives the flexibility to condition on for example a periodic boundary condition $u(x_"left") = u(x_"right")$: Using $cal(L)[u] = u(x_"left") - u(x_"right")$ and $y=0$, the GP can be conditioned exactly on the information that the solution function shall have equal value at the left and right domain boundaries, without constraining the actual value.
-It turns out that this mechanism works for a much broader class of functionals than those that merely evaluate the function. #margin-note[Include citation names? Citation style in general?] @linpde proof that the conditioning theorem holds exactly for any functional that is bounded and linear. This enables conditioning on integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself). An important limitation of this method is that the functional must be linear. If it is not, the matrix $cal(L)k cal(L)$ becomes asymmetric, in which case the inference computation fails. To condition on a nonlinear PDE, it must be linearized first.
+It turns out that this mechanism works for a much broader class of functionals than those that merely evaluate the function. #cite(<linpde>, form: "prose") proof that the conditioning theorem holds exactly for any functional that is bounded and linear. This enables conditioning on integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself). An important limitation of this method is that the functional must be linear. If it is not, the matrix $cal(L)k cal(L)$ becomes asymmetric, in which case the inference computation fails. To condition on a nonlinear PDE, it must be linearized first.
 
 == Existing Operator Learning Frameworks
 
