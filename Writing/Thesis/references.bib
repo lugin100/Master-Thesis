@@ -1,3 +1,58 @@
+@techreport{simulation-ubiquity,
+  title       = {Simulation-Based Engineering Science: Revolutionizing Engineering Science through Simulation},
+  author      = {{National Science Foundation}},
+  institution = {National Science Foundation},
+  year        = {2006},
+  number      = {PB2006114248},
+  type        = {Technical Report},
+  address     = {Arlington, VA, USA},
+  url         = {https://ntrl.ntis.gov/NTRL/dashboard/searchResults/titleDetail/PB2006114248.xhtml},
+  note        = {Final report of the Blue Ribbon Panel on Simulation-Based Engineering Science}
+}
+
+@incollection{pde-applications,
+  title = {1 - The physics models},
+  editor = {Qun Zhang and Song Cen},
+  booktitle = {Multiphysics Modeling},
+  publisher = {Academic Press},
+  address = {Oxford},
+  pages = {1-96},
+  year = {2016},
+  series = {Elsevier and Tsinghua University Press Computational Mechanics Series},
+  isbn = {978-0-12-407709-6},
+  doi = {10.1016/B978-0-12-407709-6.00001-8},
+  url = {https://www.sciencedirect.com/science/article/pii/B9780124077096000018}
+}
+
+@article{inverse-problems,
+author = {Bunge, Mario},
+year = {2019},
+month = {01},
+pages = {483-525},
+title = {Inverse Problems},
+volume = {24},
+journal = {Foundations of Science},
+doi = {10.1007/s10699-018-09577-1}
+}
+
+@article{SBI-General,
+  title = {The frontier of simulation-based inference},
+  journal = {Proceedings of the National Academy of Sciences},
+  month = may,
+  year = {2020},
+  author = {Kyle Cranmer and Johann Brehmer and Gilles Louppe},
+  doi = {10.1073/pnas.1912789117},
+}
+
+@article{SBI-Application,
+  title = {Simulation-Based Inference: A Practical Guide},
+  journal = {arXiv},
+  month = aug,
+  year = {2025},
+  author = {Michael Deistler and Jan Boelts and Peter Steinbach and Guy Moss and Thomas Moreau and Manuel Gloeckler and Pedro L. C. Rodrigues and Julia Linhart and Janne K. Lappalainen an Benjamin Kurt Miller and Pedro J. Gonçalves and Jan-Matthis Lueckmann and Cornelius Schröder and Jakob H. Macke},
+  doi = {10.48550/arXiv.2508.12939},
+}
+
 @article{NR-Cost,
 author = {Hinder, Ian},
 year = {2010},
@@ -7,6 +62,43 @@ title = {The current status of binary black hole simulations in numerical relati
 volume = {27},
 journal = {Classical and Quantum Gravity},
 doi = {10.1088/0264-9381/27/11/114004}
+}
+
+@article{GW-Surrogates-General,
+  title={Reduced order and surrogate models for gravitational waves},
+  volume={25},
+  ISSN={1433-8351},
+  url={http://dx.doi.org/10.1007/s41114-022-00035-w},
+  DOI={10.1007/s41114-022-00035-w},
+  number={1},
+  journal={Living Reviews in Relativity},
+  publisher={Springer Science and Business Media LLC},
+  author={Tiglio, Manuel and Villanueva, Aarón},
+  year={2022},
+  month={Apr}
+}
+
+@article{GW-Surrogates-General_2,
+  title={Frequency-domain reduced order models for gravitational waves from aligned-spin compact binaries},
+  volume={31},
+  ISSN={1361-6382},
+  DOI={10.1088/0264-9381/31/19/195010},
+  number={19},
+  journal={Classical and Quantum Gravity},
+  publisher={IOP Publishing},
+  author={Pürrer, Michael},
+  year={2014},
+  month={Sept},
+  pages={195010}
+}
+
+@article{linpde,
+  title = {Physics-Informed Gaussian Process Regression Generalizes Linear PDE Solvers},
+  journal = {arXiv},
+  month = dec,
+  year = {2022},
+  author = {Marvin Pförtner and Ingo Steinwart and Philipp Hennig and Jonathan Wenger},
+  doi = {10.48550/arXiv.2212.12474},
 }
 
 @incollection{Operator-Learning-Overview,
@@ -45,33 +137,6 @@ keywords = {Scientific machine learning, Deep learning, Operator learning, Parti
   doi = {10.1038/s42254-021-00314-5},
 }
 
-@book{Pendulum-Example,
-  title = {Coordinated Differential Equations},
-  author = {Thomas W. Judson and Austin Eide and Adam Larios},
-  year = {2024},
-  publisher = {MIT Press},
-  ISBN = {https://mathbooks.unl.edu/DifferentialEquations/frontmatter-2.html}
-}
-
-@article{SBI-General,
-  title = {The frontier of simulation-based inference},
-  journal = {Proceedings of the National Academy of Sciences},
-  month = may,
-  year = {2020},
-  author = {Kyle Cranmer and Johann Brehmer and Gilles Louppe},
-  doi = {10.1073/pnas.1912789117},
-}
-
-@article{SBI-Application,
-  title = {Simulation-Based Inference: A Practical Guide},
-  journal = {arXiv},
-  month = aug,
-  year = {2025},
-  author = {Michael Deistler and Jan Boelts and Peter Steinbach and Guy Moss and Thomas Moreau and Manuel Gloeckler and Pedro L. C. Rodrigues and Julia Linhart and Janne K. Lappalainen an Benjamin Kurt Miller and Pedro J. Gonçalves and Jan-Matthis Lueckmann and Cornelius Schröder and Jakob H. Macke},
-  doi = {10.48550/arXiv.2508.12939},
-}
-
-
 @book{GPs-book,
   title = {Gaussian Processes for Machine Learning},
   author = {Rasmussen, Carl Edward and Williams, Christopher K. I.},
@@ -80,14 +145,27 @@ keywords = {Scientific machine learning, Deep learning, Operator learning, Parti
   ISBN = {0-262-18253-X}
 }
 
-@article{linpde,
-  title = {Physics-Informed Gaussian Process Regression Generalizes Linear PDE Solvers},
-  journal = {arXiv},
-  month = dec,
-  year = {2022},
-  author = {Marvin Pförtner and Ingo Steinwart and Philipp Hennig and Jonathan Wenger},
-  doi = {10.48550/arXiv.2212.12474},
+@InProceedings{prob-currying,
+  title =    {Linearization Turns Neural Operators into Function-Valued {G}aussian Processes},
+  author =       {Magnani, Emilia and Pf\"{o}rtner, Marvin and Weber, Tobias and Hennig, Philipp},
+  booktitle =    {Proceedings of the 42nd International Conference on Machine Learning},
+  pages =    {42421--42452},
+  year =   {2025},
+  volume =   {267},
+  month =    {ul},
+  publisher =    {PMLR},
+  url =    {https://proceedings.mlr.press/v267/magnani25a.html},
 }
+
+
+@book{Pendulum-Example,
+  title = {Coordinated Differential Equations},
+  author = {Thomas W. Judson and Austin Eide and Adam Larios},
+  year = {2024},
+  publisher = {MIT Press},
+  ISBN = {https://mathbooks.unl.edu/DifferentialEquations/frontmatter-2.html}
+}
+
 @article{Kronecker-LA,
 title = {The ubiquitous Kronecker product},
 journal = {Journal of Computational and Applied Mathematics},
