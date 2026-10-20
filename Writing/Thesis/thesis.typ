@@ -132,7 +132,7 @@ This chapter presents the existing theory and results which this work builds upo
 
 #margin-note[Add citations to this chapter]
 
-As discussed in the intrduction, many simulation problems can be described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
+As discussed in the introduction, many simulation problems can be described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
 
 A simple to understand example for this is the motion of a pendulum under the influence of gravity. The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the differential equation $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
 In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the DE and an initial condition is the so-called initial value problem. For other DE's, different constraints such as boundary conditions (conditions on the function's value at its domain boundaries) or mixes of initial and boundary conditions, are of interest.
@@ -149,19 +149,19 @@ Inverse problems cannot be solved directly via numerical methods. Instead, one p
 
 == Gaussian Processes
 
-Gaussian processes are the most fundamental concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by #cite(<GPs-book>, form: "prose").
-A Gaussian process (GP) is a stochastic process, i.e. a distribution over functions $f$. It is called Gaussian due to its defining property: Given a set of evaluation points ${x_i| i in {1,...,n}}$ on the domain of $f$, the joint distribution of $(f(x_i))_i$ under the GP is a multivariate Gaussian distribution.
-Let $m(x) := EE[f(x)]$ the function mapping a point $x$ to the mean of $f(x)$ under the distribution of $f$, and similarly, $k(x,x') := CC"ov"[f(x), f(x')]$ the function for the covariance.
-Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ f(x) ~ cal(G P)(m(x), k(x,x)) $
+Gaussian processes are the most fundamental methodological concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by #cite(<GPs-book>, form: "prose").
+A Gaussian process (GP) is a stochastic process, i.e. a distribution over functions $u$. It is called Gaussian due to its defining property: Given a set of evaluation points ${z_i| i in {1,...,n}}$ on the domain of $u$, the joint distribution of $(u(z_i))_i$ under the GP is a multivariate Gaussian distribution.
+Let $m(z) := EE[u(z)]$ the function mapping a point $z$ to the mean of $u(z)$ under the distribution of $u$, and similarly, $k(z,z') := CC"ov"[u(z), u(z')]$ the function for the covariance.
+Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ u(z) ~ cal(G P)(m(z), k(z,z)) $
 This mathematical construct draws its practical importance from the fact that it allows Bayesian inference in closed form.
-Given a dataset $cal(D) = {(x_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $f$ that explains the relationship of $x$ and $y$ up to Gaussian noise:
-$ forall i: y_i = f(x_i) + epsilon_i, quad epsilon_i ~ cal(N)(0,sigma^2) $<modelassumption>
-For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @modelassumption using Bayes rule. This resultant posterior is again a GP, parameterized by the following mean and covariance function:
-$ m_"post" (dot) &= m(dot)&& +k(dot,X)(k(X,X) + sigma^2 I)^(-1) (y - m(X)) \
-k_"post" (dot,dot') &= k(dot,dot')&& -k(dot,X)(k(X,X) + sigma^2 I)^(-1) k(X,dot') $<posterior-update>
-These equations produce the posterior mean and covariance of $f|cal(D)$ evaluated at arbitrary points. The notation $k(X,dot)$ designated the vector of prior kernel evaluations $k(x_i,dot) quad forall i$, and $k(X,X)$ the matrix of evaluations $k(x_i, x_j) quad forall i,j$.
-#inline-note[Add syntax for $K_(X X)$ ?]
-The matrix $k(X,X) + sigma^2I$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of training points.
+Given a dataset $cal(D) = {(z_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $u$ that explains the relationship of $z$ and $y$ up to Gaussian noise:
+$ forall i: y_i = u(z_i) + epsilon_i, quad epsilon_i ~ cal(N)(0,Sigma) $<modelassumption>
+For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @modelassumption using Bayes rule. The resultant posterior is again a GP, parameterized by the following mean and covariance function:
+$ m|_cal(D) (dot) &= m(dot)&& +k(dot,Z)(k(Z,Z) + Sigma)^(-1) (y - m(Z)) \
+k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<posterior-update>
+These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$.
+#inline-note[Add syntax for $K_(Z Z)$ ?]
+The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of training points.
 In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels include the radial basis function (RBF) and Matérn-Family of kernels
 $ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
   k_("Matérn",nu=1/2) (x,x') &= sigma^2 exp(-(||x-x'||)/rho) \
