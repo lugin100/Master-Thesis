@@ -64,12 +64,11 @@ def _(ex, jnp):
     S_max = 5.0
     n_S = 80
     S = ex.make_grid(1, S_max, n_S).squeeze()
-    dS = S[1] - S[0]
 
     T_max = 5.0
     n_T = 70
     T, dT = jnp.linspace(0, T_max, n_T, retstep=True, endpoint=False)
-    return S, S_max, T, T_max, dS, dT, n_S, n_T
+    return S, S_max, T, n_S, n_T
 
 
 @app.cell
@@ -151,7 +150,7 @@ def _(
     stds = []
     labels = []
 
-    _name = "Current-Best-Model_Baseline"
+    _name = "Best-Model_Original-Data_No-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -180,26 +179,25 @@ def _(mo):
 
 
 @app.cell
-def _(S_max, T_max, gpx, jax, jnp):
+def _(S_max, T, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
-    T_func = jnp.linspace(0, T_max, 50)
-    X_left = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((0.0))))
-    X_right = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((S_max))))
+    X_left = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((0.0))))
+    X_right = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((S_max))))
 
-    def L_cont(u):
+    def L_continuous(u):
         def diff(x_left, x_right):
             return u(x_left) - u(x_right)
 
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    # y_cont = jnp.zeros((X_left.shape[0], 1))
-    # cond_posterior.condition_on_functional(L_cont, y_cont)
+    y_continuous = jnp.zeros((len(X_left), 1))
+    cond_posterior.condition_on_functional(L_continuous, y_continuous)
     return X_left, X_right
 
 
 @app.cell
-def _(X_left, X_right, jax):
+def _(X_left, X_right, cond_posterior, jax, jnp):
     # Solution is differentiable at the boundary
 
     def L_smooth(u):
@@ -211,64 +209,26 @@ def _(X_left, X_right, jax):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    # y_smooth = jnp.zeros((X_left.shape[0], 1))
-    # cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    y_smooth = jnp.zeros((len(X_left), 1))
+    cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
 @app.cell
-def _(S, T, gpx, jax, n_S, n_T):
+def _(cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
-    integration_points = gpx.cartesian_concatenation(T, S)
+    n_S_integration = 200
+    S_integration = jnp.linspace(0.0, 5.0, n_S_integration)
+    T_integration = jnp.linspace(0.0, 5.0, 80)
+    integration_points = gpx.cartesian_concatenation(T_integration, S_integration)
 
     def space_integral(u):
         values = jax.vmap(u)(integration_points)
-        values = values.reshape(n_T, n_S)
-        return jax.scipy.integrate.trapezoid(values, S, axis=-1)
+        values = values.reshape(80, n_S_integration)
+        return jax.scipy.integrate.trapezoid(values, S_integration, axis=-1)
 
-    # y_int = jnp.zeros((n_T, 1))
-    # cond_posterior.condition_on_functional(space_integral, y_int)
-    return
-
-
-@app.cell
-def _():
-    """
-    # Linearized PDE
-    T_pde = T[::5] + dT * 2.4  # jnp.linspace(0.1, 4.9, 2)
-    S_pde = S[::5] + dS * 2.4  # jnp.linspace(0.1, 4.9, 3)
-    evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
-    nu = 0.1
-
-    # Function around which to linearize:
-    # Interpolate previous inference result
-    m = RegularGridInterpolator((T, S), means[0][0], method="linear")
-
-    dm_ds = jnp.gradient(means[0][0], S, axis=1)
-
-    dm_ds = RegularGridInterpolator((T, S), dm_ds, method="linear")
-
-    m_vals = m(evaluation_points)
-    dm_ds_vals = dm_ds(evaluation_points)
-    y_pde = (m_vals * dm_ds_vals).reshape(-1, 1)
-
-    def pde(u):
-        jac = jax.jacfwd(u)
-
-        def pde_at(x, m_x, dm_ds_x):
-            u_x = u(x)
-            du_dt = jac(x)[..., 0]
-            du_ds = jac(x)[..., 1]
-            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
-            # result = du_dt(x) + u(x) * du_ds(x) - nu * du_dss(x) #nonlinear
-            result = du_dt + m_x * du_ds + dm_ds_x * u_x - nu * du_dss  # == 0
-            return result
-
-        return jax.vmap(pde_at)(evaluation_points, m_vals, dm_ds_vals)
-
-    #y_pde = jnp.zeros((len(evaluation_points), 1))
-    #cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
-    """
+    y_integral = jnp.zeros((80, 1))
+    cond_posterior.condition_on_functional(space_integral, y_integral)
     return
 
 
@@ -278,20 +238,18 @@ def _(
     S,
     T,
     cond_posterior,
-    dS,
-    dT,
     gpx,
     jax,
     jnp,
-    means,
+    trajectories_test,
 ):
-    T_pde = T[::5] + dT * 2.4  # jnp.linspace(0.1, 4.9, 2)
-    S_pde = S[::5] + dS * 2.4  # jnp.linspace(0.1, 4.9, 3)
+    T_pde = jnp.linspace(0.1, 4.9, 20)
+    S_pde = jnp.linspace(0.1, 4.9, 40)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     nu = 0.1
 
     # Reference solution and its derivatives on the grid
-    m_grid = means[0][0]  # trajectories_test[0]
+    m_grid = trajectories_test.mean(axis=0)  # means[0][0]  #
 
     m_t_grid = jnp.gradient(m_grid, T, axis=0)
     m_s_grid = jnp.gradient(m_grid, S, axis=1)
@@ -307,9 +265,6 @@ def _(
     m_s_vals = m_s(evaluation_points)
     m_ss_vals = m_ss(evaluation_points)
 
-    # RHS for the linearized equation acting on the full solution
-    rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
-
     def pde(u):
         jac = jax.jacfwd(u)
 
@@ -321,6 +276,7 @@ def _(
 
         return jax.vmap(pde_at)(evaluation_points, m_vals, m_s_vals)
 
+    rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
     y_pde = rhs.reshape(-1, 1)
 
     cond_posterior.condition_on_functional(pde, y_pde, uncertainty=1.0, vectorize=True)
@@ -337,6 +293,7 @@ def _(
     jnp,
     labels,
     means,
+    n_P_test,
     n_S,
     n_T,
     prefix,
@@ -344,7 +301,7 @@ def _(
 ):
     # Inference with functionals
 
-    _name = "Current-Best-Model_Functional-Uncertainty-Test"
+    _name = "Best-Model_Original-Data_With-All-Functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -352,11 +309,10 @@ def _(
     else:
         print(f"Running inference for model {_name}")
         _mean, _std = inference(
-            cond_posterior, P_test[:1], X_test, batch_size_P=1, batch_size_X=5600
+            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=5600
         )
-        _n_P_test = 1
-        _mean = _mean.reshape(_n_P_test, n_T, n_S)
-        _std = _std.reshape(_n_P_test, n_T, n_S)
+        _mean = _mean.reshape(n_P_test, n_T, n_S)
+        _std = _std.reshape(n_P_test, n_T, n_S)
         jnp.savez(_path, mean=_mean, std=_std)
 
     means.append(_mean)
