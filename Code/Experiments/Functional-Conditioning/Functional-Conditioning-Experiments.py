@@ -42,6 +42,26 @@ def _(gpx, jnp, linpde):
 
 
 @app.cell
+def _(jnp, k, make_laplacian, matrix_test):
+    x = jnp.array([0.0, 1.0])
+    y = jnp.array([0.5, 0.5])
+
+    from jax.test_util import check_grads
+
+    check_grads(k, (x, y), order=4)
+    check_grads(k, (y, y), order=4)
+
+    diffop, _ = make_laplacian(vec=True)
+
+    def kL(x):
+        return diffop(lambda y: k(x, y))
+
+    mat = diffop(kL)
+    matrix_test(mat, 400)
+    return
+
+
+@app.cell
 def _(gpx, jax, jnp):
     # Functionals
     T_pde = jnp.linspace(0.1, 4.9, 20)
@@ -203,11 +223,11 @@ def _(X, compute_linpde, k_linpde, laplacian, matrix_test):
 
 @app.cell
 def _(compute, k, make_laplacian, matrix_test, time):
-    L, ell = make_laplacian(vec=True)
+    L, ell = make_laplacian(vec=False)
     start = time.perf_counter()
-    LkL = compute(L, k, ell, promise_vec=True).block_until_ready()
-    print(time.perf_counter() - start)
-
+    LkL = compute(L, k, ell, promise_vec=False).block_until_ready()
+    print("Time: ", time.perf_counter() - start)
+    print(LkL)
     matrix_test(LkL, ell)
     return (LkL,)
 
