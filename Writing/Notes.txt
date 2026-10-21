@@ -15,6 +15,8 @@ Implementation:
 	Possible to infer at multiple P_test simultaneously,
 	in which case the prediction is conditioned on functional at all P_test
 
+	Mention fix of autodiff's for Matern, because Matern is a stronger prior for pde's. Matern52 has exactly the right regularity according to https://arxiv.org/html/2312.14886v1
+
 Showcases:
 	Burgers Equation: Can deal with high dim parameter input space through NN
 		Comparison agains FNO

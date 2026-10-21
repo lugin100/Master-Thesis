@@ -8,6 +8,7 @@ PDE Learning with GPs:
 		-  Implementation: https://github.com/timweiland/gp-fvm
 
 	- nonlinear PDEs, Bostanabad: https://arxiv.org/pdf/2401.03492
+	- Matern Differentiability: https://arxiv.org/html/2312.14886v1
 
 Deep Kernel Learning:
 	- Introduction: https://arxiv.org/pdf/1511.02222
