@@ -90,21 +90,21 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 
 #pagebreak()
 = Introduction
-In many scientific fields, especially physics and engineering, researchers are interested in modelling the dynamics of systems to further their understanding of the system at hand.@simulation-ubiquity
-Important examples include the study of fluid dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics.@pde-applications
+In many scientific fields, especially physics and engineering, researchers are interested in modelling the dynamics of systems to further their understanding of the system at hand @simulation-ubiquity.
+Important examples include the study of fluid dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics @pde-applications.
 Many more examples, such as the modelling of seismic waves, diffusion, chemical reactions, quantum mechanics and robotics can be brought up to underline the importance of the study of dynamical systems.
 
 The prediction of the dynamics of a system from a known initial state is termed forward problems, and often, mathematical theory can describe them via differential equations. However, while theory can describe the problem rigorously, and can make statements about the solution (such as existance and uniqueness), it can produce a direct solution to these problems only in very limited, simple cases. Hence, researchers in all of the aformenentioned fields resort to numerical simulation in order to solve differential equations.
 While this has been widely successful, it does not transfer directly to inverse problems: These are problems where one seeks the initial conditions or physical parameters that lead to a specific dynamic.
-This is arguably even more important (and generally harder) than forward problems @inverse-problems, because researchers are interested in how to build systems such that they behave in a certain way. As an example, an aerodynamicist might simulate the airflow over a particular wing design, but this does not directly answer the question on how to design a wing such that it has certain aerodynamic properties. For this purpose, simulation-based inference has become a popular tool. Here, the inverse problem is seen as a Bayesian inference task, and the inference is learned through a neural network trained on many forward problem solutions.@SBI-General @SBI-Application
+This is arguably even more important (and generally harder) than forward problems @inverse-problems, because researchers are interested in how to build systems such that they behave in a certain way. As an example, an aerodynamicist might simulate the airflow over a particular wing design, but this does not directly answer the question on how to design a wing such that it has certain aerodynamic properties. For this purpose, simulation-based inference has become a popular tool. Here, the inverse problem is seen as a Bayesian inference task, and the inference is learned through a neural network trained on many forward problem solutions @SBI-General @SBI-Application.
 This enables researchers to tackle inverse problems directly, but it has the requirement of large amounts of forward problem solutions as training data.
 Standard numerical methods can become prohibitively expensive for the solution of many initial conditions or parameter sessions. \
 One staggering example is the simulation of gravitational waves emitted by the merger of two black holes. A single forward problem solution through numerical relativity simulation takes on the order of $200.000$ to $1.000.000$ CPU hours, according to #cite(<NR-Cost>, form: "prose").#footnote[While these numbers are outdated due to the source's publication in 2010 and advances in computer hardware & simulation software, the general point on the immense computational cost of NR simulation still stands today.] Building a model to infer parameters like the masses, spins and sky position of the black holes from an observation of the gravitational wave reaching earth, requires on the order of $10^6$ such simulations.
-The gravitational wave community has therefore moved to building surrogate models that learn from a limited set of numerical simulations using machine learning.@GW-Surrogates-General @GW-Surrogates-General_2 Compared to standard numerical methods, machine learning methods amortize over the training data, delivering fast inference for unseen input.
+The gravitational wave community has therefore moved to building surrogate models that learn from a limited set of numerical simulations using machine learning @GW-Surrogates-General @GW-Surrogates-General_2. Compared to standard numerical methods, machine learning methods amortize over the training data, delivering fast inference for unseen input.
 These surrogate models can be cast into the framework of operator learning @Operator-Learning-Overview: Here, a machine learning model is trained not to learn a function (that is, a mapping from real numbers to real numbers) but instead learn an operator that maps from functions to functions. A trained neural operator can predict the full trajectory of a dynamical system given its initial value function. \
-The idea to direclty model and learn the mapping from initial conditions to the trajectory is incredibly powerful and has been successfully used for example in weather forecasting using a Fourier neural operator. @FourCastNet
+The idea to direclty model and learn the mapping from initial conditions to the trajectory is incredibly powerful and has been successfully used for example in weather forecasting using a Fourier neural operator @FourCastNet.
 
-A second field of machine learning has proven useful for the solution of differential equations, namely physics-informed machine learning. @PiML-Overview The goal here is to encode known physical information into the model to improve its performance. This can range from boundary conditions, energy conservation and similar known constraints to the differential equation itself. Incorporating these information can constrain the space of possible solutions, simplifying the probem. At the same time, it leads to more physical results in the sense that they fulfill the constraints they are expected to. \
+A second field of machine learning has proven useful for the solution of differential equations, namely physics-informed machine learning @PiML-Overview. The goal here is to encode known physical information into the model to improve its performance. This can range from boundary conditions, energy conservation and similar known constraints to the differential equation itself. Incorporating these information can constrain the space of possible solutions, simplifying the probem. At the same time, it leads to more physical results in the sense that they fulfill the constraints they are expected to. \
 One machine learning model that is particularly suited to this is the Gaussian process. Here, #cite(<linpde>, form: "prose") have shown that if the physical information can be expressed through a linear functional of the solution, a Gaussian process learning this solution can be conditioned exactly on this information. This improves the error and uncertainty of models of the solution of partial differential equations.
 
 The goal of this thesis is to combine these two aforementioned approaches. To learn a Gaussian operator that maps input parameters to trajectories, while improving performance through physics-informed conditioning. \
@@ -112,7 +112,7 @@ The idea behind this is surprisingly simple: A Gaussian process can be turned in
 + The first idea is to parameterize the input space in some way. This can be for example a discretization of the initial condition, or a parameterization of the differential equation. This means that the operator that needs to be learned does not map from a function space to a function space, but instead from a real vectorspace to a function space.
 + The second idea is to build the Gaussian process on the joint space of the parameters and the domain of the solution function.
 This produces an object that can be evaluated for a parameter and then at any point of the solution domain, producing a posterior distribution over the value of the solution corresponding to the input parameter at the input point. This function-valued Gaussian process has an interpretation of a learned operator, essentially the inverse of what #cite(<prob-currying>, form:"prose") show. \
-The problem with this approach is the demand for lots of training data to adequatly cover the data space, which is the cartesian product between the parameter space and the solution domain. Because Gaussian proccesses famously scale cubically in the number of training points, this can quickly become prohibitively expensive. @GPs-book
+The problem with this approach is the demand for lots of training data to adequatly cover the data space, which is the cartesian product between the parameter space and the solution domain. Because Gaussian proccesses famously scale cubically in the number of training points, this can quickly become prohibitively expensive @GPs-book.
 This work leverages one crucial assumption to make inference tractable:
 The mean function and kernel of the joint space are assumed to be the product of two mean functions and kernels over the respective smaller spaces of parameters and solution domain. When the training data lies on a grid such that the same input points from the solution domain are included for each parameter in the training set, this means that the Gram matrices needed for the inference computation have a Kronecker structure, which enables efficient inference.
 
@@ -126,20 +126,20 @@ This framework is then tested on multiple example problems, ranging from relativ
 
 This chapter presents the existing theory and results which this work builds upon.
 
-== Simulation
+== Simulation <sec:simulation>
 
-As discussed in the introduction, many simulation problems can be described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives.@DE-book @pde-applications Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
+As discussed in the introduction, many simulation problems can be described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives @DE-book @pde-applications. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
 
-A simple to understand example for this is the motion of a pendulum under the influence of gravity, which is taken from #cite(<Pendulum-Example>, form: "prose"). The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the differential equation $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
-In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the DE and an initial condition is the so-called initial value problem. For other DE's, different constraints such as boundary conditions (conditions on the function's value at its domain boundaries) or mixes of initial and boundary conditions, are of interest.
-The process of computing a solution from a given initial and/or boundary condition is termed forward problem. Often, inverse problems are of even greater interest: Computing the conditions that led to the dynamics of a specific system.@inverse-problems In the example's context, this would be finding the initial conditions $(theta_0, omega_0)$ that led to the observed trajectory $theta(t)$. It can also mean finding parameters of the DE (such as the gravitational constant $g$ or the drag coefficient $c$) given the trajectory and initial conditions.
+A simple to understand example for this is the motion of a pendulum under the influence of gravity, which is taken from #cite(<Pendulum-Example>, form: "prose"). The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the DE $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
+In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the DE and an initial condition is the so-called initial value problem. For other DEs, different constraints such as boundary conditions (conditions on the function's value at its domain boundaries) or mixes of initial and boundary conditions, are of interest.
+The process of computing a solution from a given initial and/or boundary condition is termed forward problem. Often, inverse problems are of even greater interest: Computing the conditions that led to the dynamics of a specific system @inverse-problems. In the example's context, this would be finding the initial conditions $(theta_0, omega_0)$ that led to the observed trajectory $theta(t)$. It can also mean finding parameters of the DE (such as the gravitational constant $g$ or the drag coefficient $c$) given the trajectory and initial conditions.
 
 For the purpose of this work, these problems are put into an abstracted mathematical framework:
 Let $p$ a vector of parameters from some space of possible parameters $PP$. This can encode anything from initial conditions or boundary conditions to DE parameters. Let there also be a domain $XX$ of the solution, often a subset of spacetime. Then $u_p: XX -> RR$ denotes the solution function of the DE given parameters $p$. In this notation, the mapping $p mapsto u_p$ realizes the forward problem, and its inverse ($u_p mapsto p$) the inverse problem.
 
-In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem.@uniqueness-theorems-odes @uniqueness-theorem-poisson This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of initial conditions $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail partial differential equations, meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the DE involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) differential equations is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist. @numerical-pde-methods
+In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem @uniqueness-theorems-odes @uniqueness-theorem-poisson. This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of initial conditions $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail partial differential equations, meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the DE involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) DEs is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist @numerical-pde-methods.
 
-Inverse problems cannot be solved directly via numerical methods. Instead, one promising approach is that of Bayesian inference.@Bayesian-Statistics Here, a posterior probability distribution over the parameters given the solution trajectory is computed. This requires the formulation of a likelihood function which represents the likelihood of seeing a solution given a parameter vector $p$. Though precisely because the forward problem cannot be solved analytically, this likelihood is intractable. Simulation-based inference (SBI) tackles this to perform Bayesian inference without access to a closed-form likelihood.@SBI-General @SBI-Application SBI uses pairs of data $(p, u_p (x))$ in order to learn a surrogate of the likelihood or the posterior directly. This voids the need for a closed-form likelihood, but instead relies on many simulations in order to train a neural network.
+Inverse problems cannot be solved directly via numerical methods. Instead, one promising approach is that of Bayesian inference @Bayesian-Statistics. Here, a posterior probability distribution over the parameters given the solution trajectory is computed. This requires the formulation of a likelihood function which represents the likelihood of seeing a solution given a parameter vector $p$. Though precisely because the forward problem cannot be solved analytically, this likelihood is intractable. Simulation-based inference (SBI) tackles this to perform Bayesian inference without access to a closed-form likelihood @SBI-General @SBI-Application. SBI uses pairs of data $(p, u_p (x))$ in order to learn a surrogate of the likelihood or the posterior directly. This voids the need for a closed-form likelihood, but instead relies on many simulations in order to train a neural network.
 
 
 == Gaussian Processes
@@ -187,7 +187,43 @@ It turns out that this mechanism works for a much broader class of functionals t
 //== Gravitational Wave Surrogate Modelling
 
 #pagebreak()
-= Methodology & Implementation
+
+= Implementation
+
+#inline-note[Explain decision to extend GPJax]
+
+== Setup
+
+#inline-note[Do not wrap inline math]
+Let $XX subset RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset RR^(d_P)$ some parameter space, as introduced in section @sec:simulation. \
+The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints (and functional information, which is introduced later). \
+Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$. \
+The data is given in the form of a set of points from both spaces, $P_"train" in PP^(n_P_"train")$ and $X_"train" in XX^(n_X_"train")$, and their corresponding function values $y=mat(u_(P_"train" [i])(X_"train" [j]))_(i j) in RR^(n_P_"train" times n_X_"train")$, where $n_P_"train"$ and $n_X_"train"$ are integers. In this setup, $y$ contains the true value of the latent function at every combination of inputs from $P_"train"$ and $X_"train"$.
+The latent function is modelled through a Gaussian process:
+$ u_p (x) ~ cal(G P)(m((p,x)), thick k((p,x),(p',x')) $
+The prior mean and covariance function are defined as the product of functions on the spaces $PP$ and $XX$ respectively:
+$ m((p,x)) &= m_P (p) dot m_X (x) \
+k((p,x),(p',x')) &= k_P(p,p') dot k_X (x,x') $
+This is the central assumption of the model that together with the regular grid of the training data allows the Kronecker structure of the kernel matrices:
+$ K((P_"train",X_"train"),(P_"train",X_"train")) = K_P (P_"train",P_"train") times.o K_X (X_"train",X_"train") $
+which allows the efficient inference described in section
+
+//In the implementation, this is reflected by constructing a prior over $P$ and $X$ independently following the usual ``` GPJax``` workflow. These are then combined by constructing a ``` SeparablePrior``` object from the two priors.
+
+== Deep Kernel Learning & Training
+
+As is usual in GP regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
+For the purpose of learning a DE solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic DE from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
+In practice, this means that simple, off-the-shelf kernels are unable to encompass the complexity of the true function even with optimized hyperparameters.
+For this reason, this work uses deep kernel learning, a technique first described in @DKL. Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
+$ k_P (p,p') = k_"base" (f(p), f(p')) $
+The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$. \
+The deep kernel learning implementation for this work follows #cite(<DKL-impl>, form: "prose"), and the neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
+
+For the Gaussian likelihood, the full mean vector and Gram matrix of the training data are required. The Kronecker structure cannot be exploited here.
+Together with the fact that training a deep neural network with a possibly high-dimensional input space requires a large dataset, this means that optimization must use mini-batches.
+The choice of optimization algorithm is ``` Adamw``` @adamw.
+Most of the implementation for training reuses the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping.
 
 == Kronecker Linear Operators
 
@@ -216,43 +252,11 @@ table(
 ), caption: "Kronecker-matrix operations and their efficient implementation."
 )<tab:kronecker-operations>
 
-
-== Implementation
-
-#inline-note[Explain decision to extend GPJax]
-
-=== Setup
-
-Let $XX subset RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset RR^(d_P)$ some parameter space. \
-The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints (and functional information, which is introduced later).
-Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$. \
-The data is given in the form of a set of points from both spaces, $P_"train" in PP^(n_P_"train")$ and $X_"train" in XX^(n_X_"train")$, and their corresponding function values $y=mat(u_(P_"train" [i])(X_"train" [j]))_(i j) in RR^(n_P_"train" times n_X_"train")$, where $n_P_"train"$ and $n_X_"train"$ are integers. In this setup, $y$ contains the true value of the latent function at every combination of inputs from $P_"train"$ and $X_"train"$.
-The latent function is modelled through a Gaussian process:
-$ u_p (x) ~ cal(G P)(m((p,x)), thick k((p,x),(p',x')) $
-The prior mean and covariance function are defined as the product of functions on the spaces $PP$ and $XX$ respectively:
-$ m((p,x)) &= m_P (p) dot m_X(x) \
-k((p,x),(p',x')) &= k_P(p,p') dot k_X(x,x') $
-This is the central assumption of the model that together with the regular grid of the training data allows the Kronecker structure of the kernel matrices:
-$ K((P_"train",X_"train"),(P_"train",X_"train")) = K_P (P_"train",P_"train") times.o K_X (X_"train",X_"train") $
-
-In the implementation, this is reflected by constructing a prior over $P$ and $X$ independently following the usual ``` GPJax``` workflow. These are then combined by constructing a ``` SeparablePrior``` object from the two priors.
-
-=== Deep Kernel Learning & Training
-
-As is usual in GP regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
-For the purpose of learning a DE solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic DE from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
-In practice, this means that simple, off-the-shelf kernels are unable to encompass the complexity of the true function even with optimized hyperparameters.
-For this reason, this work uses deep kernel learning, a technique first described in @DKL. Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
-$ k_P (p,p') = k_"base" (f(p), f(p')) $
-The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$.
-
-The deep kernel learning implementation for this work follows @DKL-impl, and the neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
-The optimization is performed via gradient descent using the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax.#inline-note[Fix multiple citations] This is extended with intermittent validation loops, logging and early stopping.
+== Inference
 
 
-=== Conditioning
+== API
 
-=== Functional Conditioning
 
 #pagebreak()
 = Experiments
