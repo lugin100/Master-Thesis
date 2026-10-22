@@ -7,9 +7,7 @@
 #set cite(style: "custom-style.csl")
 #set-margin-note-defaults(side: left)
 
-#margin-note["Change color scheme to Uni Tübingen, not AI center?"]
 
-#margin-note["Add these to the template?"]a
 #set math.equation(numbering: "(1)")
 
 // Metadata
@@ -88,7 +86,7 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 #margin-note[This is a margin todo note.] #inline-note[This is an inline todo note.]
 
 */
-#margin-note[Add list of used acronyms]
+#inline-note[Add list of used acronyms]
 
 #pagebreak()
 = Introduction
@@ -121,7 +119,7 @@ The mean function and kernel of the joint space are assumed to be the product of
 This work implements the resulting inference algorithm that is only quadratic in the number of points from each of the input spaces through precomputed Cholesky decompositions of the Kronecker factors. It additionally implements the functional conditioning to condition on physical information.
 This framework is then tested on multiple example problems, ranging from relatively simple partial differential equations up to the gravitational wave simulation discussed in the motivation.
 
-#margin-note[Discuss results, noisy data conditioning]
+#inline-note[Discuss results, noisy data conditioning]
 
 #pagebreak()
 = Background
@@ -130,26 +128,23 @@ This chapter presents the existing theory and results which this work builds upo
 
 == Simulation
 
-#margin-note[Add citations to this chapter]
+As discussed in the introduction, many simulation problems can be described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives.@DE-book @pde-applications Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
 
-As discussed in the introduction, many simulation problems can be described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
-
-A simple to understand example for this is the motion of a pendulum under the influence of gravity. The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the differential equation $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
+A simple to understand example for this is the motion of a pendulum under the influence of gravity, which is taken from #cite(<Pendulum-Example>, form: "prose"). The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the differential equation $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
 In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the DE and an initial condition is the so-called initial value problem. For other DE's, different constraints such as boundary conditions (conditions on the function's value at its domain boundaries) or mixes of initial and boundary conditions, are of interest.
-The process of computing a solution from a given initial and/or boundary condition is termed forward problem. Often, inverse problems are of even greater interest: Computing the conditions that led to the dynamics of a specific system. In the example's context, this would be finding the initial conditions $(theta_0, omega_0)$ that led to the observed trajectory $theta(t)$. It can also mean finding parameters of the DE (such as the gravitational constant $g$ or the drag coefficient $c$) given the trajectory and initial conditions.
+The process of computing a solution from a given initial and/or boundary condition is termed forward problem. Often, inverse problems are of even greater interest: Computing the conditions that led to the dynamics of a specific system.@inverse-problems In the example's context, this would be finding the initial conditions $(theta_0, omega_0)$ that led to the observed trajectory $theta(t)$. It can also mean finding parameters of the DE (such as the gravitational constant $g$ or the drag coefficient $c$) given the trajectory and initial conditions.
 
 For the purpose of this work, these problems are put into an abstracted mathematical framework:
 Let $p$ a vector of parameters from some space of possible parameters $PP$. This can encode anything from initial conditions or boundary conditions to DE parameters. Let there also be a domain $XX$ of the solution, often a subset of spacetime. Then $u_p: XX -> RR$ denotes the solution function of the DE given parameters $p$. In this notation, the mapping $p mapsto u_p$ realizes the forward problem, and its inverse ($u_p mapsto p$) the inverse problem.
 
-In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem. This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of initial conditions $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail partial differential equations, meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the DE involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) differential equations is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist.
+In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem.@uniqueness-theorems-odes @uniqueness-theorem-poisson This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of initial conditions $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail partial differential equations, meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the DE involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) differential equations is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist. @numerical-pde-methods
 
-Inverse problems cannot be solved directly via numerical methods. Instead, one promising approach is that of Bayesian inference. Here, a posterior probability distribution over the parameters given the solution trajectory is computed. This requires the formulation of a likelihood function which represents the likelihood of seeing a solution given a parameter vector $p$. Though precisely because the forward problem cannot be solved analytically, this likelihood is intractable. Simulation-based inference (SBI) tackles this to perform Bayesian inference without access to a closed-form likelihood.@SBI-General @SBI-Application SBI uses pairs of data $(p, u_p (x))$ in order to learn a surrogate of the likelihood or the posterior directly. This voids the need for a closed-form likelihood, but instead relies on many simulations in order to train a neural network.
-
+Inverse problems cannot be solved directly via numerical methods. Instead, one promising approach is that of Bayesian inference.@Bayesian-Statistics Here, a posterior probability distribution over the parameters given the solution trajectory is computed. This requires the formulation of a likelihood function which represents the likelihood of seeing a solution given a parameter vector $p$. Though precisely because the forward problem cannot be solved analytically, this likelihood is intractable. Simulation-based inference (SBI) tackles this to perform Bayesian inference without access to a closed-form likelihood.@SBI-General @SBI-Application SBI uses pairs of data $(p, u_p (x))$ in order to learn a surrogate of the likelihood or the posterior directly. This voids the need for a closed-form likelihood, but instead relies on many simulations in order to train a neural network.
 
 
 == Gaussian Processes
 
-Gaussian processes are the most fundamental methodological concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by #cite(<GPs-book>, form: "prose").
+Gaussian processes are the most fundamental methodological concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by #cite(<GPs-book>, form: "prose") that this section is based on. \
 A Gaussian process (GP) is a stochastic process, i.e. a distribution over functions $u$. It is called Gaussian due to its defining property: Given a set of evaluation points ${z_i| i in {1,...,n}}$ on the domain of $u$, the joint distribution of $(u(z_i))_i$ under the GP is a multivariate Gaussian distribution.
 Let $m(z) := EE[u(z)]$ the function mapping a point $z$ to the mean of $u(z)$ under the distribution of $u$, and similarly, $k(z,z') := CC"ov"[u(z), u(z')]$ the function for the covariance.
 Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ u(z) ~ cal(G P)(m(z), k(z,z)) $
@@ -183,7 +178,9 @@ k(X,X) &"becomes" cal(L)[x mapsto cal(L)[y mapsto k(x,y)]] &&=: cal(L)k cal(L) $
 This already gives the flexibility to condition on for example a periodic boundary condition $u(x_"left") = u(x_"right")$: Using $cal(L)[u] = u(x_"left") - u(x_"right")$ and $y=0$, the GP can be conditioned exactly on the information that the solution function shall have equal value at the left and right domain boundaries, without constraining the actual value.
 It turns out that this mechanism works for a much broader class of functionals than those that merely evaluate the function. #cite(<linpde>, form: "prose") proof that the conditioning theorem holds exactly for any functional that is bounded and linear. This enables conditioning on integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself). An important limitation of this method is that the functional must be linear. If it is not, the matrix $cal(L)k cal(L)$ becomes asymmetric, in which case the inference computation fails. To condition on a nonlinear PDE, it must be linearized first.
 
-== Existing Operator Learning Frameworks
+
+#inline-note[Missing background chapters?]
+//== Existing Operator Learning Frameworks
 
 //== Simulation-Based Inference
 
