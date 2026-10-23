@@ -10,6 +10,13 @@
 
 #set math.equation(numbering: "(1)")
 
+
+#let no-break(eq) = box(layout(size => {
+  let w = measure(eq, ..size).width
+  box(width: w, eq)
+}))
+#show math.equation.where(block: false): no-break
+
 // Metadata
 #show: thesis_template.with(
   _degree: "master",
@@ -190,7 +197,12 @@ It turns out that this mechanism works for a much broader class of functionals t
 
 = Implementation
 
-#inline-note[Explain decision to extend GPJax]
+This chapter presents the implementation for combining Gaussian operators with conditioning on physical information. \
+Gaussian processes are of course nothing new, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon GPs from the ``` probnum``` package @probnum.
+For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
++ The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the deep kernel learning and training.
++ The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
+#inline-note[Mention failure of linpde for fourth derivative of Matern?]
 
 == Setup
 
