@@ -183,17 +183,7 @@ def _(mo):
 
 
 @app.cell
-def _(
-    RegularGridInterpolator,
-    S,
-    T,
-    cond_posterior,
-    gpx,
-    jax,
-    jnp,
-    means,
-    trajectories_test,
-):
+def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     T_pde = jnp.linspace(0.1, 4.9, 20)
     S_pde = jnp.linspace(0.1, 4.9, 40)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
@@ -238,19 +228,21 @@ def _(
 
 @app.cell
 def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
+    _label = "u|PDE-around-0"
+    infer(_name, _label)
+    _name = (
+        "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-ground-truth-mean"
+    )
+    _label = "u|PDE-around-gt-mean"
+    infer(_name, _label)
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-previous-mean"
-    _label = "u|Data,PDE"
+    _label = "u|PDE-around-previous-mean"
     infer(_name, _label)
     return
 
 
-@app.cell
-def _():
-    exit()
-    return
-
-
-@app.cell
+@app.cell(disabled=True)
 def _(S_max, T, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
     X_left = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((0.0))))
@@ -268,7 +260,7 @@ def _(S_max, T, cond_posterior, gpx, jax, jnp):
     return X_left, X_right
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(X_left, X_right, cond_posterior, jax, jnp):
     # Solution is differentiable at the boundary
 
@@ -286,7 +278,7 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC"
     _label = "u|Data,BC"
@@ -294,7 +286,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     n_S_integration = 200
@@ -312,7 +304,7 @@ def _(cond_posterior, gpx, jax, jnp):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
     _label = "u|Data,BC,INT"
