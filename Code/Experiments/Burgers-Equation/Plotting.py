@@ -11,8 +11,9 @@ matplotlib.style.use("default")
 plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
-c0 = tueplots.constants.color.palettes.tue_plot[1]
-c1 = tueplots.constants.color.palettes.tue_plot[0]
+colors = tueplots.constants.color.palettes.tue_plot
+c0 = colors[1]
+c1 = colors[0]
 
 
 def plot_trajectory_animation(
@@ -111,11 +112,16 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
         rmse_s = np.concatenate(
             np.array([(rmse_s[i], rmse_s1[i]) for i in range(len(rmse_s))]), axis=0
         )
-    ax_a.boxplot(rmse_a, patch_artist=True, boxprops=dict(facecolor=c1), label=labels)
+    bplot = ax_a.boxplot(rmse_a, patch_artist=True, label=labels)
     ax_a.set_xticklabels(labels, rotation=45, ha="right")
     ax_a.set_ylim(0, None)
     ax_a.set_title("RMSE over configurations", weight="bold")
     ax_a.set_ylabel("RMSE")
+    # Boxplot fill color
+    for patch, color in zip(bplot["boxes"], colors):
+        patch.set_facecolor(color)
+    for median in bplot["medians"]:
+        median.set_color("black")
 
     ax_t.plot(T_test, rmse_t, label=labels)
     ax_t.set_title("RMSE over time", weight="bold")
