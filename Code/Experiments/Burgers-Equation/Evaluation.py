@@ -171,7 +171,7 @@ def _(
         labels.append(label)
 
     _name = "Best-Model_Sparse-Conditioning_Original-Data_No-functionals"
-    _label = "u|Data"
+    _label = "u|D"
     infer(_name, _label)
     return infer, labels, means, stds
 
@@ -185,16 +185,86 @@ def _(mo):
 
 
 @app.cell
+def _(S_max, T, cond_posterior, gpx, jax, jnp):
+    # Solution is continuous at the boundary
+    X_left = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((0.0))))
+    X_right = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((S_max))))
+
+    def L_continuous(u):
+        def diff(x_left, x_right):
+            return u(x_left) - u(x_right)
+
+        res = jax.vmap(diff)(X_left, X_right)
+        return res
+
+    y_continuous = jnp.zeros((len(X_left), 1))
+    cond_posterior.condition_on_functional(L_continuous, y_continuous)
+    return X_left, X_right
+
+
+@app.cell
+def _(X_left, X_right, cond_posterior, jax, jnp):
+    # Solution is differentiable at the boundary
+
+    def L_smooth(u):
+        grad = jax.grad(u)
+
+        def diff(x_left, x_right):
+            return grad(x_left)[1] - grad(x_right)[1]
+
+        res = jax.vmap(diff)(X_left, X_right)
+        return res
+
+    y_smooth = jnp.zeros((len(X_left), 1))
+    cond_posterior.condition_on_functional(L_smooth, y_smooth)
+    return
+
+
+@app.cell
+def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC"
+    _label = "u|D,BC"
+    infer(_name, _label)
+    return
+
+
+@app.cell
+def _(cond_posterior, gpx, jax, jnp):
+    # Integral over space is constant (in our case 0, because IC's integral is always zero)
+    n_S_integration = 200
+    S_integration = jnp.linspace(0.0, 5.0, n_S_integration)
+    T_integration = jnp.linspace(0.0, 5.0, 80)
+    integration_points = gpx.cartesian_concatenation(T_integration, S_integration)
+
+    def space_integral(u):
+        values = jax.vmap(u)(integration_points)
+        values = values.reshape(80, n_S_integration)
+        return jax.scipy.integrate.trapezoid(values, S_integration, axis=-1)
+
+    y_integral = jnp.zeros((80, 1))
+    cond_posterior.condition_on_functional(space_integral, y_integral)
+    return
+
+
+@app.cell
+def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
+    _label = "u|D,BC,INT"
+    infer(_name, _label)
+    return
+
+
+@app.cell
 def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
-    T_pde = jnp.linspace(0.1, 4.9, 20)
-    S_pde = jnp.linspace(0.1, 4.9, 40)
+    T_pde = jnp.linspace(0.1, 4.9, 15)
+    S_pde = jnp.linspace(0.1, 4.9, 20)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     nu = 0.1
 
     # Reference solution and its derivatives on the grid
-    # m_grid = jnp.zeros_like(means[0][0])
+    m_grid = jnp.zeros_like(means[0][0])
     # m_grid = trajectories_test.mean(axis=0)
-    m_grid = means[0].mean(axis=0)
+    # m_grid = means[0].mean(axis=0)
 
     m_t_grid = jnp.gradient(m_grid, T, axis=0)
     m_s_grid = jnp.gradient(m_grid, S, axis=1)
@@ -230,86 +300,8 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
 
 @app.cell
 def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
-    _label = "u|PDE-around-0"
-    infer(_name, _label)
-    _name = (
-        "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-ground-truth-mean"
-    )
-    _label = "u|PDE-around-gt-mean"
-    infer(_name, _label)
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-previous-mean"
-    _label = "u|PDE-around-previous-mean"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(S_max, T, cond_posterior, gpx, jax, jnp):
-    # Solution is continuous at the boundary
-    X_left = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((0.0))))
-    X_right = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((S_max))))
-
-    def L_continuous(u):
-        def diff(x_left, x_right):
-            return u(x_left) - u(x_right)
-
-        res = jax.vmap(diff)(X_left, X_right)
-        return res
-
-    y_continuous = jnp.zeros((len(X_left), 1))
-    cond_posterior.condition_on_functional(L_continuous, y_continuous)
-    return X_left, X_right
-
-
-@app.cell(disabled=True)
-def _(X_left, X_right, cond_posterior, jax, jnp):
-    # Solution is differentiable at the boundary
-
-    def L_smooth(u):
-        grad = jax.grad(u)
-
-        def diff(x_left, x_right):
-            return grad(x_left)[1] - grad(x_right)[1]
-
-        res = jax.vmap(diff)(X_left, X_right)
-        return res
-
-    y_smooth = jnp.zeros((len(X_left), 1))
-    cond_posterior.condition_on_functional(L_smooth, y_smooth)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC"
-    _label = "u|Data,BC"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(cond_posterior, gpx, jax, jnp):
-    # Integral over space is constant (in our case 0, because IC's integral is always zero)
-    n_S_integration = 200
-    S_integration = jnp.linspace(0.0, 5.0, n_S_integration)
-    T_integration = jnp.linspace(0.0, 5.0, 80)
-    integration_points = gpx.cartesian_concatenation(T_integration, S_integration)
-
-    def space_integral(u):
-        values = jax.vmap(u)(integration_points)
-        values = values.reshape(80, n_S_integration)
-        return jax.scipy.integrate.trapezoid(values, S_integration, axis=-1)
-
-    y_integral = jnp.zeros((80, 1))
-    cond_posterior.condition_on_functional(space_integral, y_integral)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
-    _label = "u|Data,BC,INT"
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-and-PDE"
+    _label = "u|D,BC,INT,PDE"
     infer(_name, _label)
     return
 
@@ -328,8 +320,8 @@ def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
     plot_trajectory_animation(
         S,
         trajectories_test[index_P_test],
-        pred=means[1][index_P_test],
-        std=stds[1][index_P_test],
+        pred=means[2][index_P_test],
+        std=stds[2][index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
@@ -348,14 +340,20 @@ def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
     # RMSE
     plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
 
-    save(plot, "Experiments/Burgers-Equation/Plots/PDE-Linearization-Comparison")
+    save(
+        plot,
+        "Experiments/Burgers-Equation/Plots/Sequential-Functional-Conditioning-RMSEs",
+    )
+    plot
     return
 
 
 @app.cell
-def _(stds):
-    print(stds[0].mean())
-    print(stds[1].mean())
+def _(labels, stds):
+    print("Mean of standard deviation")
+    for _label, _std in zip(labels, stds):
+        print(f"{_label}:  {_std.mean():.3f}")
+
     return
 
 
@@ -381,7 +379,7 @@ def _(
 
 @app.cell
 def _(CRPS, labels, means, stds, trajectories_test):
-    # CRPS
+    print("CRPS")
     for label, mean, std in zip(labels, means, stds):
         print(f"{label}: {CRPS(trajectories_test, mean, std).mean():.3f}")
     return
