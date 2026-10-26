@@ -221,7 +221,7 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
 @app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC"
-    _label = "u|BC"
+    _label = "u|Data,BC"
     infer(_name, _label)
     return
 
@@ -247,7 +247,7 @@ def _(cond_posterior, gpx, jax, jnp):
 @app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
-    _label = "u|BC,INT"
+    _label = "u|Data,BC,INT"
     infer(_name, _label)
     return
 
@@ -311,7 +311,7 @@ def _(
 @app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-and-PDE"
-    _label = "u|BC,INT,PDE"
+    _label = "u|Data,BC,INT,PDE"
     infer(_name, _label)
     return
 
