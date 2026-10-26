@@ -263,8 +263,8 @@ def _(
     jnp,
     trajectories_test,
 ):
-    T_pde = jnp.linspace(0.1, 4.9, 20)
-    S_pde = jnp.linspace(0.1, 4.9, 40)
+    T_pde = jnp.linspace(0.1, 4.9, 10)
+    S_pde = jnp.linspace(0.1, 4.9, 20)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     nu = 0.1
 
