@@ -176,14 +176,14 @@ def _(Path, generate_dataset, n_S_train, prefix, time_subsample_factor):
 
 
 @app.cell
-def _(Path, generate_test_data, prefix):
+def _(Path, generate_dataset, prefix):
     # Test data
     test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
     n_P_test = 100
     seed_test = 76218727
 
     if not test_data_path.exists():
-        generate_test_data(seed_test, test_data_path, n_P_test)
+        generate_dataset(seed_test, test_data_path, n_P_test)
     return (test_data_path,)
 
 
