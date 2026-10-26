@@ -158,3 +158,38 @@ def plot_calibration_curve(conf_levels, coverages, labels):
     plt.legend()
     plt.grid(True, alpha=0.3)
     return plt.gca()
+
+
+def plot_std_evolution(stds, labels, S):
+    r"""Plot stacked plot of standard deviations across space.
+
+    Args:
+        stds: List of standard deviation arrays
+        labels: list of string labels
+        S: x-axis
+    Returns: plt.gca() with plot data
+    """
+    fig, ax = plt.subplots(figsize=(6.0, 3.6))
+
+    # Draw largest first so the progressively smaller (cooler coloured)
+    # regions are laid on top of it; each is filled from 0 to its own std.
+    for std, label in zip(stds, labels):
+        ax.fill_between(S, 0.0, std, linewidth=0.9, label=label, alpha=0.6)
+
+    # Tight framing like the reference figure (largest std touches the top).
+    ax.set_xlim(S.min(), S.max())
+    ax.set_ylim(0.0, max(float(np.max(s)) for s in stds))
+
+    ax.set_xlabel(r"Domain $\mathbb{D}$")
+    ax.set_ylabel("Marginal Std. Dev.")
+
+    ax.legend(
+        loc="upper right",
+        frameon=True,
+        edgecolor="black",
+        framealpha=0.9,
+        fontsize=8,
+    )
+
+    fig.tight_layout()
+    return plt.gca()
