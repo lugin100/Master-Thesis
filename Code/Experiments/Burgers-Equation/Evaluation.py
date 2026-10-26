@@ -134,12 +134,23 @@ def _(mo):
 
 
 @app.cell
-def _(P_test, Path, X_test, cond_posterior, jnp, n_P_test, n_S, n_T, prefix):
+def _(
+    P_test,
+    Path,
+    X_test,
+    cond_posterior,
+    inference,
+    jnp,
+    n_P_test,
+    n_S,
+    n_T,
+    prefix,
+):
     means = []
     stds = []
     labels = []
 
-    def inference(name, label):
+    def infer(name, label):
         _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
         if _path.exists():
             _results = jnp.load(_path)
@@ -159,8 +170,8 @@ def _(P_test, Path, X_test, cond_posterior, jnp, n_P_test, n_S, n_T, prefix):
 
     _name = "Best-Model_Sparse-Conditioning_Original-Data_No-functionals"
     _label = "u|Data"
-    inference(_name, _label)
-    return inference, labels, means, stds
+    infer(_name, _label)
+    return infer, labels, means, stds
 
 
 @app.cell(hide_code=True)
@@ -208,10 +219,10 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
 
 
 @app.cell
-def _(inference):
+def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC"
     _label = "u|BC"
-    inference(_name, _label)
+    infer(_name, _label)
     return
 
 
@@ -234,10 +245,10 @@ def _(cond_posterior, gpx, jax, jnp):
 
 
 @app.cell
-def _(inference):
+def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
     _label = "u|BC,INT"
-    inference(_name, _label)
+    infer(_name, _label)
     return
 
 
@@ -298,10 +309,10 @@ def _(
 
 
 @app.cell
-def _(inference):
+def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-and-PDE"
     _label = "u|BC,INT,PDE"
-    inference(_name, _label)
+    infer(_name, _label)
     return
 
 
