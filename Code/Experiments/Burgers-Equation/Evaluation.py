@@ -201,8 +201,8 @@ def _(
 
     # Reference solution and its derivatives on the grid
     # m_grid = jnp.zeros_like(means[0][0])
-    m_grid = trajectories_test.mean(axis=0)
-    # means[0][0]
+    # m_grid = trajectories_test.mean(axis=0)
+    m_grid = means[0].mean(axis=0)
 
     m_t_grid = jnp.gradient(m_grid, T, axis=0)
     m_s_grid = jnp.gradient(m_grid, S, axis=1)
@@ -238,9 +238,7 @@ def _(
 
 @app.cell
 def _(infer):
-    _name = (
-        "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-ground-truth-mean"
-    )
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-previous-mean"
     _label = "u|Data,PDE"
     infer(_name, _label)
     return
