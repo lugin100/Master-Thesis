@@ -12,8 +12,10 @@ plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
 colors = tueplots.constants.color.palettes.tue_plot
-c0 = colors[1]
-c1 = colors[0]
+# colors[0], colors[1] = colors[1], colors[0]
+colors[:2] = colors[:2][::-1]
+c0 = colors[0]
+c1 = colors[1]
 
 
 def plot_trajectory_animation(
