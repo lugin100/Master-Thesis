@@ -23,6 +23,7 @@ def _():
         plot_RMSEs,
         plot_difficulty_vs_error,
         plot_calibration_curve,
+        save,
     )
     from utils.Evaluation import (
         inference,
@@ -56,6 +57,7 @@ def _():
         plot_difficulty_vs_error,
         plot_trajectory_animation,
         prefix,
+        save,
     )
 
 
@@ -342,9 +344,11 @@ def _(mo):
 
 
 @app.cell
-def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
+def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
     # RMSE
-    plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+    plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+
+    save(plot, "Experiments/Burgers-Equation/Plots/PDE-Linearization-Comparison")
     return
 
 
