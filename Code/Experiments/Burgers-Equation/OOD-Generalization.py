@@ -125,7 +125,7 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
     S_max_new = 5.0
     n_S_new = int(n_S * S_max_new / S_max)
     S_new = ex.make_grid(1, S_max_new, n_S_new).squeeze()
-    T_max_new = 7.0
+    T_max_new = 5.0
     n_T_new = int(n_T * T_max_new / T_max)
     T_new = ex.make_grid(1, T_max_new, n_T_new).squeeze()
 
@@ -169,7 +169,7 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
     def generate_ood_data(seed, n_P):
         key = jax.random.PRNGKey(seed)
         ics = generate_original_ics(key, n_P)
-        # ics = generate_ood_ics(key, n_P)
+        ics = generate_ood_ics(key, n_P)
         trajectories = compute_numerical_ground_truth(ics)
         return ics, X_new, trajectories
 
@@ -207,7 +207,7 @@ def _(
         title="Original vs OOD Test set",
         alt_color=True,
     )
-    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/IC-Comparison")
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-ICs/IC-Comparison")
     return
 
 
@@ -229,7 +229,7 @@ def _(
     stds = []
     labels = []
 
-    _name = "Best-Model_On-OOD-T_without-functionals"
+    _name = "Best-Model_On-OOD-ICs_without-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -327,7 +327,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "Best-Model_On-OOD-T_With-BC-and-Integral"
+    _name = "Best-Model_On-OOD-ICs_With-BC-and-Integral"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -349,7 +349,7 @@ def _(
 
 @app.cell
 def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
-    _index_P_test = 0
+    _index_P_test = 1
     plot_trajectory_animation(
         S_new,
         ood_trajectories[_index_P_test],
@@ -363,7 +363,7 @@ def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
 @app.cell
 def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs, save):
     _plot = plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/RMSE_Functional-Comparison")
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-ICs/RMSE_Functional-Comparison")
     return
 
 
@@ -381,7 +381,7 @@ def _(
     _plot = plot_calibration_curve(_conf_levels, _coverages, labels)
     save(
         _plot,
-        "Experiments/Burgers-Equation/Plots/OOD-T/Calibration_Functional-Comparison",
+        "Experiments/Burgers-Equation/Plots/OOD-ICs/Calibration_Functional-Comparison",
     )
     return
 
