@@ -205,3 +205,4 @@ def plot_std_evolution(stds, labels, S):
 
 def save(plot, path):
     plot.figure.savefig(path, format="pdf", bbox_inches="tight")
+    return plot
