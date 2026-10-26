@@ -22,6 +22,7 @@ def _():
         plot_trajectory_animation,
         plot_RMSEs,
         plot_calibration_curve,
+        save,
     )
     from utils.Evaluation import (
         inference,
@@ -50,6 +51,7 @@ def _():
         plot_initial_conditions,
         plot_trajectory_animation,
         prefix,
+        save,
     )
 
 
@@ -67,7 +69,7 @@ def _(ex, jnp):
 
 @app.cell
 def _(Path, gpx, load_dataset, prefix):
-    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
+    cond_data_path = Path(f"{prefix}/Conditioning-Data/512-ic-values.npz")
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
     D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
 
@@ -120,10 +122,10 @@ def _(mo):
 
 @app.cell
 def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
-    S_max_new = 6.0
+    S_max_new = 5.0
     n_S_new = int(n_S * S_max_new / S_max)
     S_new = ex.make_grid(1, S_max_new, n_S_new).squeeze()
-    T_max_new = 5.0
+    T_max_new = 7.0
     n_T_new = int(n_T * T_max_new / T_max)
     T_new = ex.make_grid(1, T_max_new, n_T_new).squeeze()
 
@@ -190,14 +192,22 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
 
 
 @app.cell
-def _(S, S_new, ood_trajectories, plot_initial_conditions, trajectories_test):
+def _(
+    S,
+    S_new,
+    ood_trajectories,
+    plot_initial_conditions,
+    save,
+    trajectories_test,
+):
     plot_initial_conditions(S, trajectories_test[:10, 0, :], title=None)
-    plot_initial_conditions(
+    _plot = plot_initial_conditions(
         S_new,
         ood_trajectories[:10, 0, :],
         title="Original vs OOD Test set",
         alt_color=True,
     )
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/IC-Comparison")
     return
 
 
@@ -219,7 +229,7 @@ def _(
     stds = []
     labels = []
 
-    _name = "Current-Best-Model_On-OOD-S_without-functionals"
+    _name = "Best-Model_On-OOD-T_without-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -235,7 +245,7 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("OOD, without functionals")
+    labels.append("u|D")
     return labels, means, stds
 
 
@@ -302,18 +312,6 @@ def _(S_new, T_new, cond_posterior, gpx, jax, jnp, n_S_new, n_T_new):
 
 
 @app.cell
-def _(S_new, gpx, jax, jnp):
-    T_inf = jnp.atleast_2d(jnp.array((10.0)))
-    X_inf = gpx.cartesian_concatenation(T_inf, S_new)
-
-    def lim(u):
-        return jax.vmap(u)(X_inf)
-
-    # cond_posterior.condition_on_functional(lim, jnp.zeros((n_S_new,1)))
-    return
-
-
-@app.cell
 def _(
     Path,
     X_new,
@@ -329,7 +327,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "Current-Best-Model_On-OOD-S_without-functionals"
+    _name = "Best-Model_On-OOD-T_With-BC-and-Integral"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -345,38 +343,27 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("OOD, with functionals")
+    labels.append("u|D,BC,INT")
     return
 
 
 @app.cell
 def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
-    _index_P_test = 2
+    _index_P_test = 0
     plot_trajectory_animation(
         S_new,
         ood_trajectories[_index_P_test],
-        pred=means[0][_index_P_test],
-        std=stds[0][_index_P_test],
+        pred=means[1][_index_P_test],
+        std=stds[1][_index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 
 @app.cell
-def _(means):
-    means[0].shape
-    return
-
-
-@app.cell
-def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs):
-    plot_RMSEs(ood_trajectories, means[0], RMSE, T_new, S_new, labels[0])
-    return
-
-
-@app.cell
-def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs):
-    plot_RMSEs(ood_trajectories, means[1], RMSE, T_new, S_new, labels[1])
+def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs, save):
+    _plot = plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/RMSE_Functional-Comparison")
     return
 
 
@@ -387,19 +374,24 @@ def _(
     means,
     ood_trajectories,
     plot_calibration_curve,
+    save,
     stds,
 ):
     _conf_levels, _coverages = compute_calibration(ood_trajectories, means, stds)
-    plot_calibration_curve(_conf_levels, _coverages, labels)
+    _plot = plot_calibration_curve(_conf_levels, _coverages, labels)
+    save(
+        _plot,
+        "Experiments/Burgers-Equation/Plots/OOD-T/Calibration_Functional-Comparison",
+    )
     return
 
 
 @app.cell
-def _(S, jax, jnp, labels, means):
+def _(S_new, jax, jnp, labels, means):
     def analyze_functional_errors(means, labels):
         print("Average space integral error:")
         for _mean, _label in zip(means, labels):
-            integrals = jax.scipy.integrate.trapezoid(_mean, S, axis=-1)
+            integrals = jax.scipy.integrate.trapezoid(_mean, S_new, axis=-1)
             integral_error = jnp.abs(integrals).mean()
             print(f"   {_label}: {integral_error:.{3}g}")
         print("Average bc discontinuity error:")
