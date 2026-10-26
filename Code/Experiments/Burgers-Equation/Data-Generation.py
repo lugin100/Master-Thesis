@@ -19,10 +19,20 @@ def _():
     from pathlib import Path
     from utils.Training import load_dataset
     from Plotting import plot_initial_conditions
+    import gpjax as gpx
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Burgers-Equation/Data"  # for file storage
-    return Path, ex, jax, jnp, load_dataset, plot_initial_conditions, prefix
+    return (
+        Path,
+        ex,
+        gpx,
+        jax,
+        jnp,
+        load_dataset,
+        plot_initial_conditions,
+        prefix,
+    )
 
 
 @app.cell(hide_code=True)
@@ -137,21 +147,21 @@ def _(Path, generate_dataset, prefix, time_subsample_factor):
 
 
 @app.cell
-def _(Path, generate_training_data, n_S_train, prefix, time_subsample_factor):
+def _(Path, generate_dataset, n_S_train, prefix, time_subsample_factor):
     # Conditioning data
-    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
-    n_P_cond = 1024
+    cond_data_path = Path(f"{prefix}/Conditioning-Data/512-ic-values.npz")
+    n_P_cond = 512
     seed_cond = 89824903
     n_S_cond = n_S_train
     if not cond_data_path.exists():
-        generate_training_data(
+        generate_dataset(
             seed_cond, cond_data_path, n_P_cond, time_subsample_factor, n_S_cond
         )
     return (cond_data_path,)
 
 
 @app.cell
-def _(Path, generate_training_data, n_S_train, prefix, time_subsample_factor):
+def _(Path, generate_dataset, n_S_train, prefix, time_subsample_factor):
     # Validation data
     val_data_path = Path(f"{prefix}/Validation-Data/128-ic-values.npz")
     n_P_val = 128
@@ -159,7 +169,7 @@ def _(Path, generate_training_data, n_S_train, prefix, time_subsample_factor):
     n_S_val = n_S_train
 
     if not val_data_path.exists():
-        generate_training_data(
+        generate_dataset(
             seed_val, val_data_path, n_P_val, time_subsample_factor, n_S_val
         )
     return
