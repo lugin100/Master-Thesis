@@ -151,12 +151,12 @@ def _(
     labels = []
 
     def infer(name, label):
-        _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+        _path = Path(f"{prefix}/Inference-Results/{name}.npz")
         if _path.exists():
             _results = jnp.load(_path)
             _mean, _std = (_results["mean"], _results["std"])
         else:
-            print(f"Running inference for model {_name}")
+            print(f"Running inference for model {name}")
             _mean, _std = inference(
                 cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=5600
             )
