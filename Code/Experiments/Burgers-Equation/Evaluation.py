@@ -183,15 +183,25 @@ def _(mo):
 
 
 @app.cell
-def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
+def _(
+    RegularGridInterpolator,
+    S,
+    T,
+    cond_posterior,
+    gpx,
+    jax,
+    jnp,
+    means,
+    trajectories_test,
+):
     T_pde = jnp.linspace(0.1, 4.9, 20)
     S_pde = jnp.linspace(0.1, 4.9, 40)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     nu = 0.1
 
     # Reference solution and its derivatives on the grid
-    m_grid = jnp.zeros_like(means[0][0])
-    # trajectories_test.mean(axis=0)
+    # m_grid = jnp.zeros_like(means[0][0])
+    m_grid = trajectories_test.mean(axis=0)
     # means[0][0]
 
     m_t_grid = jnp.gradient(m_grid, T, axis=0)
@@ -228,7 +238,9 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
 
 @app.cell
 def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
+    _name = (
+        "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-ground-truth-mean"
+    )
     _label = "u|Data,PDE"
     infer(_name, _label)
     return
