@@ -74,7 +74,7 @@ def _(ex, jnp):
 @app.cell
 def _(Path, gpx, load_dataset, prefix):
     train_data_path = Path(f"{prefix}/Train-Data/5000-ic-values.npz")
-    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
+    cond_data_path = Path(f"{prefix}/Conditioning-Data/512-ic-values.npz")
     test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
     P_train, X_train, trajectories_train = load_dataset(train_data_path)
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
@@ -134,40 +134,33 @@ def _(mo):
 
 
 @app.cell
-def _(
-    P_test,
-    Path,
-    X_test,
-    cond_posterior,
-    inference,
-    jnp,
-    n_P_test,
-    n_S,
-    n_T,
-    prefix,
-):
+def _(P_test, Path, X_test, cond_posterior, jnp, n_P_test, n_S, n_T, prefix):
     means = []
     stds = []
     labels = []
 
-    _name = "Best-Model_Original-Data_No-functionals"
-    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
-    if _path.exists():
-        _results = jnp.load(_path)
-        _mean, _std = (_results["mean"], _results["std"])
-    else:
-        print(f"Running inference for model {_name}")
-        _mean, _std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=2, batch_size_X=5600
-        )
-        _mean = _mean.reshape(n_P_test, n_T, n_S)
-        _std = _std.reshape(n_P_test, n_T, n_S)
-        jnp.savez(_path, mean=_mean, std=_std)
+    def inference(name, label):
+        _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+        if _path.exists():
+            _results = jnp.load(_path)
+            _mean, _std = (_results["mean"], _results["std"])
+        else:
+            print(f"Running inference for model {_name}")
+            _mean, _std = inference(
+                cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=5600
+            )
+            _mean = _mean.reshape(n_P_test, n_T, n_S)
+            _std = _std.reshape(n_P_test, n_T, n_S)
+            jnp.savez(_path, mean=_mean, std=_std)
 
-    means.append(_mean)
-    stds.append(_std)
-    labels.append("Baseline")
-    return labels, means, stds
+        means.append(_mean)
+        stds.append(_std)
+        labels.append(label)
+
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_No-functionals"
+    _label = "u|Data"
+    inference(_name, _label)
+    return inference, labels, means, stds
 
 
 @app.cell(hide_code=True)
@@ -215,6 +208,14 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
 
 
 @app.cell
+def _(inference):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC"
+    _label = "u|BC"
+    inference(_name, _label)
+    return
+
+
+@app.cell
 def _(cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     n_S_integration = 200
@@ -229,6 +230,14 @@ def _(cond_posterior, gpx, jax, jnp):
 
     y_integral = jnp.zeros((80, 1))
     cond_posterior.condition_on_functional(space_integral, y_integral)
+    return
+
+
+@app.cell
+def _(inference):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
+    _label = "u|BC,INT"
+    inference(_name, _label)
     return
 
 
@@ -265,6 +274,11 @@ def _(
     m_s_vals = m_s(evaluation_points)
     m_ss_vals = m_ss(evaluation_points)
 
+    m_vals = jnp.zeros_like(m_vals)
+    m_t_vals = jnp.zeros_like(m_t_vals)
+    m_s_vals = jnp.zeros_like(m_s_vals)
+    m_ss_vals = jnp.zeros_like(m_ss_vals)
+
     def pde(u):
         jac = jax.jacfwd(u)
 
@@ -279,45 +293,15 @@ def _(
     rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
     y_pde = rhs.reshape(-1, 1)
 
-    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=1.0, vectorize=True)
+    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
     return
 
 
 @app.cell
-def _(
-    P_test,
-    Path,
-    X_test,
-    cond_posterior,
-    inference,
-    jnp,
-    labels,
-    means,
-    n_P_test,
-    n_S,
-    n_T,
-    prefix,
-    stds,
-):
-    # Inference with functionals
-
-    _name = "Best-Model_Original-Data_With-All-Functionals"
-    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
-    if _path.exists():
-        _results = jnp.load(_path)
-        _mean, _std = (_results["mean"], _results["std"])
-    else:
-        print(f"Running inference for model {_name}")
-        _mean, _std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=5600
-        )
-        _mean = _mean.reshape(n_P_test, n_T, n_S)
-        _std = _std.reshape(n_P_test, n_T, n_S)
-        jnp.savez(_path, mean=_mean, std=_std)
-
-    means.append(_mean)
-    stds.append(_std)
-    labels.append("Test")
+def _(inference):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-and-PDE"
+    _label = "u|BC,INT,PDE"
+    inference(_name, _label)
     return
 
 
@@ -354,6 +338,13 @@ def _(mo):
 def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
     # RMSE
     plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+    return
+
+
+@app.cell
+def _(stds):
+    print(stds[0].mean())
+    print(stds[1].mean())
     return
 
 
