@@ -183,6 +183,64 @@ def _(mo):
 
 
 @app.cell
+def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
+    T_pde = jnp.linspace(0.1, 4.9, 20)
+    S_pde = jnp.linspace(0.1, 4.9, 40)
+    evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
+    nu = 0.1
+
+    # Reference solution and its derivatives on the grid
+    m_grid = jnp.zeros_like(means[0][0])
+    # trajectories_test.mean(axis=0)
+    # means[0][0]
+
+    m_t_grid = jnp.gradient(m_grid, T, axis=0)
+    m_s_grid = jnp.gradient(m_grid, S, axis=1)
+    m_ss_grid = jnp.gradient(m_s_grid, S, axis=1)
+
+    m = RegularGridInterpolator((T, S), m_grid, method="linear")
+    m_t = RegularGridInterpolator((T, S), m_t_grid, method="linear")
+    m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
+    m_ss = RegularGridInterpolator((T, S), m_ss_grid, method="linear")
+
+    m_vals = m(evaluation_points)
+    m_t_vals = m_t(evaluation_points)
+    m_s_vals = m_s(evaluation_points)
+    m_ss_vals = m_ss(evaluation_points)
+
+    def pde(u):
+        jac = jax.jacfwd(u)
+
+        def pde_at(x, m_x, m_s_x):
+            du_dt = jac(x)[..., 0]
+            du_ds = jac(x)[..., 1]
+            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
+            return du_dt + m_x * du_ds + m_s_x * u(x) - nu * du_dss
+
+        return jax.vmap(pde_at)(evaluation_points, m_vals, m_s_vals)
+
+    rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
+    y_pde = rhs.reshape(-1, 1)
+
+    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
+    return
+
+
+@app.cell
+def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
+    _label = "u|Data,PDE"
+    infer(_name, _label)
+    return
+
+
+@app.cell
+def _():
+    exit()
+    return
+
+
+@app.cell
 def _(S_max, T, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
     X_left = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((0.0))))
@@ -248,70 +306,6 @@ def _(cond_posterior, gpx, jax, jnp):
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
     _label = "u|Data,BC,INT"
-    infer(_name, _label)
-    return
-
-
-@app.cell
-def _(
-    RegularGridInterpolator,
-    S,
-    T,
-    cond_posterior,
-    gpx,
-    jax,
-    jnp,
-    trajectories_test,
-):
-    T_pde = jnp.linspace(0.1, 4.9, 10)
-    S_pde = jnp.linspace(0.1, 4.9, 20)
-    evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
-    nu = 0.1
-
-    # Reference solution and its derivatives on the grid
-    m_grid = trajectories_test.mean(axis=0)  # means[0][0]  #
-
-    m_t_grid = jnp.gradient(m_grid, T, axis=0)
-    m_s_grid = jnp.gradient(m_grid, S, axis=1)
-    m_ss_grid = jnp.gradient(m_s_grid, S, axis=1)
-
-    m = RegularGridInterpolator((T, S), m_grid, method="linear")
-    m_t = RegularGridInterpolator((T, S), m_t_grid, method="linear")
-    m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
-    m_ss = RegularGridInterpolator((T, S), m_ss_grid, method="linear")
-
-    m_vals = m(evaluation_points)
-    m_t_vals = m_t(evaluation_points)
-    m_s_vals = m_s(evaluation_points)
-    m_ss_vals = m_ss(evaluation_points)
-
-    m_vals = jnp.zeros_like(m_vals)
-    m_t_vals = jnp.zeros_like(m_t_vals)
-    m_s_vals = jnp.zeros_like(m_s_vals)
-    m_ss_vals = jnp.zeros_like(m_ss_vals)
-
-    def pde(u):
-        jac = jax.jacfwd(u)
-
-        def pde_at(x, m_x, m_s_x):
-            du_dt = jac(x)[..., 0]
-            du_ds = jac(x)[..., 1]
-            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
-            return du_dt + m_x * du_ds + m_s_x * u(x) - nu * du_dss
-
-        return jax.vmap(pde_at)(evaluation_points, m_vals, m_s_vals)
-
-    rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
-    y_pde = rhs.reshape(-1, 1)
-
-    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
-    return
-
-
-@app.cell
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-and-PDE"
-    _label = "u|Data,BC,INT,PDE"
     infer(_name, _label)
     return
 
