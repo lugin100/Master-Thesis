@@ -329,3 +329,15 @@ Clear divide between content in introduction and Background: Simulation?
 
 Can curried API be seen as instance of probabilistic currying?
 -> Yes that is fair and a nice connection.
+
+
+Meeting Tim 26.10
+-----------------
+
+Results: Burgers Equation plots look good, one thing Tim would recommend is scaling up the PDE conditioning further. Other than that, not much to discuss because I am busy with writing.
+
+
+Meeting Tim 02.11
+-----------------
+
+Keep interpretation of results completely out of chapter 4, or include it and make discussion a broader recap?
