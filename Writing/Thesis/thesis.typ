@@ -165,10 +165,10 @@ Let $m(z) := EE[u(z)]$ the function mapping a point $z$ to the mean of $u(z)$ un
 Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ u(z) ~ cal(G P)(m(z), k(z,z)) $
 This mathematical construct draws its practical importance from the fact that it allows Bayesian inference in closed form.
 Given a dataset $cal(D) = {(z_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $u$ that explains the relationship of $z$ and $y$ up to Gaussian noise:
-$ forall i: y_i = u(z_i) + epsilon_i, quad epsilon_i ~ cal(N)(0,Sigma) $<modelassumption>
-For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @modelassumption using Bayes rule. The resultant posterior is again a GP, parameterized by the following mean and covariance function:
+$ forall i: y_i = u(z_i) + epsilon_i, quad epsilon ~ cal(N)(0,Sigma) $<eq:modelassumption>
+For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @eq:modelassumption using Bayes rule. The resultant posterior is again a GP, parameterized by the following mean and covariance function:
 $ m|_cal(D) (dot) &= m(dot)&& +k(dot,Z)(k(Z,Z) + Sigma)^(-1) (y - m(Z)) \
-k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<posterior-update>
+k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<eq:posterior-update>
 These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$.
 #inline-note[Add syntax for $K_(Z Z)$ ?]
 The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of training points.
@@ -183,15 +183,20 @@ where $rho$ and $sigma$ are hyperparameters that can be tuned to the problem usi
 #footnote("Strictly speaking, the unconditioned GP with optimized hyperparameters is not a prior anymore, in the sense that it did see training data. Nevertheless it will still be referred to as a prior throughout this work, since it is the object that is conditioned on data to produce the posterior.")
 
 == Functional Conditioning
+<sec:background-functionals>
 
-Especially, but not restricted to, the case of learning the solution function of a differential equation, one might want to condition the GP not just on data, but on more abstract physical information. These information can often be described by a functional, that is a function $cal(L)$ mapping the solution function $u$ to a vector $cal(L)[u] in RR^l$. The standard process of conditioning on data is an instance of this: In this case, the functional $cal(L)$ _evaluates_ the function $u$ at data points $x_i$: $cal(L)[u] = (u(x_i))_i$. The usual condition (see @modelassumption) can then be stated in terms of the functional as $ y = cal(L)[u] + epsilon, quad epsilon ~ cal(N)(0,sigma^2I_l). $ The posterior update formulas (see @posterior-update)
+Especially, but not restricted to, the case of learning the solution function of a differential equation, one might want to condition the GP not just on data, but on more abstract physical information. These information can often be described by a functional, that is a function $cal(L)$ mapping the solution function $u$ to a vector $cal(L)[u] in RR^l$. The standard process of conditioning on data is an instance of this: In this case, the functional $cal(L)$ _evaluates_ the function $u$ at data points $x_i$: $cal(L)[u] = (u(x_i))_i$. The usual condition (see @eq:modelassumption) can then be stated in terms of the functional as $ y = cal(L)[u] + epsilon, quad epsilon ~ cal(N)(0,Sigma). $ The posterior update formulas (see @eq:posterior-update)
 can also be expressed with the functional by replacing the explicit evaluation at $X$:
-$ m(X) &"becomes" cal(L)[m] &&=: cal(L)m \
-k(dot, X) &"becomes" cal(L)[y mapsto k(dot, y)] &&=: k cal(L)(dot) \
-k(X, dot) &"becomes" cal(L)[x mapsto k(x, dot)] &&=: cal(L)k(dot)\
-k(X,X) &"becomes" cal(L)[x mapsto cal(L)[y mapsto k(x,y)]] &&=: cal(L)k cal(L) $
-This already gives the flexibility to condition on for example a periodic boundary condition $u(x_"left") = u(x_"right")$: Using $cal(L)[u] = u(x_"left") - u(x_"right")$ and $y=0$, the GP can be conditioned exactly on the information that the solution function shall have equal value at the left and right domain boundaries, without constraining the actual value.
-It turns out that this mechanism works for a much broader class of functionals than those that merely evaluate the function. #cite(<linpde>, form: "prose") proof that the conditioning theorem holds exactly for any functional that is bounded and linear. This enables conditioning on integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself). An important limitation of this method is that the functional must be linear. If it is not, the matrix $cal(L)k cal(L)$ becomes asymmetric, in which case the inference computation fails. To condition on a nonlinear PDE, it must be linearized first.
+$ m(X) &"becomes" cal(L)[m] &&=: m(cal(L)) \
+k(dot, X) &"becomes" cal(L)[y mapsto k(dot, y)] &&=: k(dot,cal(L)) \
+k(X, dot) &"becomes" cal(L)[x mapsto k(x, dot)] &&=: k(cal(L),dot)\
+k(X,X) &"becomes" cal(L)[x mapsto cal(L)[y mapsto k(x,y)]] &&=: k(cal(L),cal(L)) $<eq:functional-matrix-definitions>
+The shorthand notation on the right is mathematically very sloppy. For example, $m(cal(L))$ reads as $m$ evaluated at $cal(L)$, whereas it actually means $cal(L)$ evaluated at $m$. It is nevertheless used because it highlights the analogy between conditioning on data and functionals. The notation allows to condition just like in @eq:posterior-update, by setting $Z=cal(L)$. The definitions in @eq:functional-matrix-definitions explain how the objects $m(cal(L))$, $k(dot, cal(L))$ etc. are to be interpreted: $m(cal(L))$ means $cal(L)[m]$, which in turn evaluates to $m(X)$ in the case of the functional that just evaluates the function.
+//This already gives the flexibility to condition on for example a periodic boundary condition $u(x_"left") = u(x_"right")$: Using $cal(L)[u] = u(x_"left") - u(x_"right")$ and $y=0$, the GP can be conditioned exactly on the information that the solution function shall have equal value at the left and right domain boundaries, without constraining the actual value.
+//It turns out that this mechanism works for a much broader class of functionals than those that merely evaluate the function.
+
+The motivation behind this is of course that the mechanism turns out to work not just for functionals that evaluate the function.
+#cite(<linpde>, form: "prose") proof that the conditioning theorem holds exactly for any functional that is bounded and linear. The conditioning is then performed usual (see @eq:posterior-update, just with the replacements from @eq:functional-matrix-definitions. This enables conditioning on for example integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself). An important limitation of this method is that the functional must be linear. If it is not, the matrix $cal(L)k cal(L)$ becomes asymmetric, in which case the inference computation fails. To condition on a nonlinear PDE, it must be linearized first.
 
 
 #inline-note[Missing background chapters?]
@@ -205,40 +210,65 @@ It turns out that this mechanism works for a much broader class of functionals t
 
 = Methodology
 
-This chapter presents first the mathematical framework and ideas and then the implementation for combining Gaussian operators with conditioning on physical information.
+This chapter presents first the mathematical framework and ideas and then the implementation for combining Gaussian process operators with conditioning on physical information.
 
 
 == Setup
 
-Let $XX subset RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset RR^(d_P)$ some parameter space, as introduced in section @sec:simulation. \
+Let $XX subset.eq RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset.eq RR^(d_P)$ some parameter space, as introduced in section @sec:simulation. \
 The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints (and functional information, which is introduced later). \
-Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$. \
-The data is given in the form of a set of points from both spaces, $P_"train" in PP^(n_P_"train")$ and $X_"train" in XX^(n_X_"train")$, and their corresponding function values $y=mat(u_(P_"train" [i])(X_"train" [j]))_(i j) in RR^(n_P_"train" times n_X_"train")$, where $n_P_"train"$ and $n_X_"train"$ are integers. In this setup, $y$ contains the true value of the latent function at every combination of inputs from $P_"train"$ and $X_"train"$.
+Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$.
+
 The latent function is modelled through a Gaussian process:
-$ u_p (x) ~ cal(G P)(m((p,x)), thick k((p,x),(p',x')) $
+$ u_p (x) ~ cal(G P)(m((p,x)), thick k((p,x),(p',x')) $<eq:prior>
 The prior mean and covariance function are defined as the product of functions on the spaces $PP$ and $XX$ respectively:
 $ m((p,x)) &= m_P (p) dot m_X (x) \
-k((p,x),(p',x')) &= k_P(p,p') dot k_X (x,x') $
-This is the central assumption of the model that together with the regular grid of the training data allows the Kronecker structure of the kernel matrices:
-$ K((P_"train",X_"train"),(P_"train",X_"train")) = K_P (P_"train",P_"train") times.o K_X (X_"train",X_"train") $
-which allows the efficient inference described in section #inline-note[Which section?]
+k((p,x),(p',x')) &= k_P(p,p') dot k_X (x,x') $<eq:multiplicativity>
+
+The data is given in the form of a set of points from both spaces, $P_"train" in PP^(n_P_"train")$ and $X_"train" in XX^(n_X_"train")$, and their corresponding function values $y_D in RR^(n_P_"train" times n_X_"train")$, where $n_P_"train"$ and $n_X_"train"$ are integers. In this setup, $y$ contains the true value of the latent function at every combination of inputs from $P_"train"$ and $X_"train"$. Allowing for uncertainty, the data condition is
+$ "vec"(y_D) = "vec"(u_(P_("train",i))(X_("train",j))) + epsilon,quad epsilon ~ cal(N)(0,Sigma) $<eq:data-condition> with a symmetric positive definite covariance matrix $Sigma in RR^(n_P_"train" n_X_"train" times n_P_"train" n_X_"train")$
+
+Similarly, there is physical information encoded in a linear functonal $cal(L)$ of the solution $u_p$. Again accounting for possible uncertainty, the condition is
+$ y_L = cal(L)[u_p] + epsilon, quad epsilon ~ cal(N)(0, Tau) $<eq:functional-condition>
+Here, $y_L in RR^l$ is the (uncertain) true value of the functional evaluated on the solution function, and $Tau in RR^(l times l)$ is a symmetric positive definite covariance matrix.
+
+//This is the central assumption of the model that together with the regular grid of the training data allows the Kronecker structure of the kernel matrices:
+//$ K((P_"train",X_"train"),(P_"train",X_"train")) = K_P (P_"train",P_"train") times.o K_X (X_"train",X_"train") $
+//which allows the efficient inference described in section #inline-note[Which section?]
 
 == Deep Kernel Learning
 
 As is usual in GP regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
 For the purpose of learning a DE solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic DE from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
-In practice, this means that simple, off-the-shelf kernels are unable to encompass the complexity of the true function even with optimized hyperparameters.
-For this reason, this work uses deep kernel learning, a technique first described in @DKL. Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
+In practice, this means that simple, off-the-shelf kernels are unable to encompass the complexity of the true function even with optimized hyperparameters. Another problem is that the parameter space can be rather high-dimensional, for example when encoding the intitial function at disretized points in space. \
+For these reason,s this work uses deep kernel learning, a technique first described in @DKL. Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
 $ k_P (p,p') = k_"base" (f(p), f(p')) $
 The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$.
 
 == Posterior Inference
 
-#inline-note[Mathematically describe conditioning and inference]
+Let $P_"test" in PP^(n_P_"test")$ the parameters of interest at inference time, and $X_"test" in XX^(n_X_"test")$ the points at which the function is to be evaluated, with $n_P_"test"$ and $n_X_"test"$ arbitrary integers. Define $Z_"test" = (P_"test", X_"test")$.
+The goal is to compute the posterior distribution attained by evaluating the prior Gaussian process (@eq:prior) after conditioning it on the data (@eq:data-condition) and functional information (@eq:functional-condition). As explained in @sec:background-functionals, the functional conditoning can be handled just like normal conditioning (on finite data) as long as the involved quantities are calculated accordingly.
+
+//Therefore, the posterior can be computed with two standard sequential conditioning steps. The sequence of the conditioning steps does not matter mathematically. For the purpose of this work, the GP is first conditioned on the data, and then on the functionals. This makes it possible to save the GP conditioned on the data, which saves computation when conditioning the model on different functionals, because the computation performed in the data conditioning can be reused.
+
+The posterior distribution of $u_(P_"test") (X_"test")$ is Gaussian with mean and covariance given by the conditioned prior mean and covariance evaluated at $Z_"test"$:
+$ &m|_(cal(D),cal(L)) (Z_"test") \
+&=  m(Z_"test") &&+ vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L)))
+mat(k(Z_"train",Z_"train") + Sigma, k(Z_"train", cal(L));
+k(cal(L), Z_"train"), k(cal(L),cal(L)) + Tau;)^(-1)
+vec(y_D - m(Z_"train"), y_L - m(Z_"train")) \
+&k|_(cal(D),cal(L)) (Z_"test",Z_"test") \
+&= k(Z_"test",Z_"test") &&- vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L)))
+mat(k(Z_"train",Z_"train") + Sigma , k(Z_"train", cal(L));
+k(cal(L), Z_"train"), k(cal(L), cal(L)) + Tau)^(-1)
+ vec(k(Z_"train",Z_"test"), k(cal(L), Z_"test"))
+$
+This hides one important subtlety: $L$ is a functional acting on a single solution function $u_p$, so it can act on $m_X$ and $k_X$, not on $m$ and $p$ directly (recall @eq:multiplicativity). This stems from the assumption that the functional condition holds for all $u_p$, independent from the parameters. Conditioning the functional information at $P_"test"$ resolves this: Defining $k(cal(L),cal(L)) = k_P(P_"test", P_"test") times.o k_X(cal(L),cal(L))$ (and similarly for all the other kernel and mean evaluations involving $L$) means that the condition
 
 == Implementation
 
-Gaussian processes are of course nothing new, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon GPs from the ``` probnum``` package @probnum.
+Gaussian processes are of course not novel, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon GPs from the ``` probnum``` package @probnum.
 For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
 + The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the deep kernel learning and training.
 + The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
