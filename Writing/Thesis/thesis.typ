@@ -203,18 +203,13 @@ It turns out that this mechanism works for a much broader class of functionals t
 
 #pagebreak()
 
-= Implementation
+= Methodology
 
-This chapter presents the implementation for combining Gaussian operators with conditioning on physical information. \
-Gaussian processes are of course nothing new, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon GPs from the ``` probnum``` package @probnum.
-For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
-+ The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the deep kernel learning and training.
-+ The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
-#inline-note[Mention failure of linpde for fourth derivative of Matern?]
+This chapter presents first the mathematical framework and ideas and then the implementation for combining Gaussian operators with conditioning on physical information.
+
 
 == Setup
 
-#inline-note[Do not wrap inline math]
 Let $XX subset RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset RR^(d_P)$ some parameter space, as introduced in section @sec:simulation. \
 The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints (and functional information, which is introduced later). \
 Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$. \
@@ -226,18 +221,37 @@ $ m((p,x)) &= m_P (p) dot m_X (x) \
 k((p,x),(p',x')) &= k_P(p,p') dot k_X (x,x') $
 This is the central assumption of the model that together with the regular grid of the training data allows the Kronecker structure of the kernel matrices:
 $ K((P_"train",X_"train"),(P_"train",X_"train")) = K_P (P_"train",P_"train") times.o K_X (X_"train",X_"train") $
-which allows the efficient inference described in section
+which allows the efficient inference described in section #inline-note[Which section?]
 
-//In the implementation, this is reflected by constructing a prior over $P$ and $X$ independently following the usual ``` GPJax``` workflow. These are then combined by constructing a ``` SeparablePrior``` object from the two priors.
-
-== Deep Kernel Learning & Training
+== Deep Kernel Learning
 
 As is usual in GP regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
 For the purpose of learning a DE solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic DE from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
 In practice, this means that simple, off-the-shelf kernels are unable to encompass the complexity of the true function even with optimized hyperparameters.
 For this reason, this work uses deep kernel learning, a technique first described in @DKL. Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
 $ k_P (p,p') = k_"base" (f(p), f(p')) $
-The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$. \
+The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$.
+
+== Posterior Inference
+
+#inline-note[Mathematically describe conditioning and inference]
+
+== Implementation
+
+Gaussian processes are of course nothing new, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon GPs from the ``` probnum``` package @probnum.
+For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
++ The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the deep kernel learning and training.
++ The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
+#inline-note[Mention failure of linpde for fourth derivative of Matern?]
+
+=== GP Prior
+
+#inline-note[Describe GPJax prior definition, custom Matern kernels]
+//In the implementation, this is reflected by constructing a prior over $P$ and $X$ independently following the usual ``` GPJax``` workflow. These are then combined by constructing a ``` SeparablePrior``` object from the two priors.
+
+
+=== Training
+
 The deep kernel learning implementation for this work follows #cite(<DKL-impl>, form: "prose"), and the neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
 
 For the Gaussian likelihood, the full mean vector and Gram matrix of the training data are required. The Kronecker structure cannot be exploited here.
@@ -245,7 +259,7 @@ Together with the fact that training a deep neural network with a possibly high-
 The choice of optimization algorithm is ``` Adamw``` @adamw.
 Most of the implementation for training reuses the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping.
 
-== Kronecker Linear Operators
+=== Kronecker Linear Operators
 
 As mentioned in the introduction, the tractability of the GP inference mechanism heavily relies on the Kronecker structure of the involved matrices.
 When a matrix has a decomposition into Kronecker factors, common operations such as the matrix-vector product can be implemented much more efficiently.
@@ -283,10 +297,10 @@ table(
 ), caption: "Kronecker-matrix operations and their efficient implementation."
 )<tab:kronecker-operations>
 
-== Inference
+=== Conditioning
 
 
-== API
+=== Inference
 
 
 #pagebreak()
