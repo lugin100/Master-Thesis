@@ -127,9 +127,9 @@ The idea behind this is surprisingly simple: A Gaussian process can be turned in
 + The first idea is to parameterize the input space in some way. This can be for example a discretization of the initial condition, or a parameterization of the differential equation. This means that the operator that needs to be learned does not map from a function space to a function space, but instead from a real vectorspace to a function space.
 + The second idea is to build the Gaussian process on the joint space of the parameters and the domain of the solution function.
 This produces an object that can be evaluated for a parameter and then at any point of the solution domain, producing a posterior distribution over the value of the solution corresponding to the input parameter at the input point. This function-valued Gaussian process has an interpretation of a learned operator, essentially the inverse of what #cite(<prob-currying>, form:"prose") show. \
-The problem with this approach is the demand for lots of training data to adequatly cover the data space, which is the cartesian product between the parameter space and the solution domain. Because Gaussian proccesses famously scale cubically in the number of training points, this can quickly become prohibitively expensive @GPs-book.
+The problem with this approach is the demand for lots of conditioning data to adequatly cover the data space, which is the cartesian product between the parameter space and the solution domain. Because Gaussian proccesses famously scale cubically in the number of conditioning points, this can quickly become prohibitively expensive @GPs-book.
 This work leverages one crucial assumption to make inference tractable:
-The mean function and kernel of the joint space are assumed to be the product of two mean functions and kernels over the respective smaller spaces of parameters and solution domain. When the training data lies on a grid such that the same input points from the solution domain are included for each parameter in the training set, this means that the Gram matrices needed for the inference computation have a Kronecker structure, which enables efficient inference.
+The mean function and kernel of the joint space are assumed to be the product of two mean functions and kernels over the respective smaller spaces of parameters and solution domain. When the conditioning data lies on a grid such that the same input points from the solution domain are included for each parameter in the conditioning set, this means that the Gram matrices needed for the inference computation have a Kronecker structure, which enables efficient inference.
 
 This work implements the resulting inference algorithm that is only quadratic in the number of points from each of the input spaces through precomputed Cholesky decompositions of the Kronecker factors. It additionally implements the functional conditioning to condition on physical information.
 This framework is then tested on multiple example problems, ranging from relatively simple partial differential equations up to the gravitational wave simulation discussed in the motivation.
@@ -171,7 +171,7 @@ $ m|_cal(D) (dot) &= m(dot)&& +k(dot,Z)(k(Z,Z) + Sigma)^(-1) (y - m(Z)) \
 k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<eq:posterior-update>
 These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$.
 #inline-note[Add syntax for $K_(Z Z)$ ?]
-The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of training points.
+The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of conditioning points.
 In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels include the radial basis function (RBF) and Matérn-Family of kernels
 $ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
   k_("Matérn",nu=1/2) (x,x') &= sigma^2 exp(-(||x-x'||)/rho) \
@@ -225,15 +225,15 @@ The prior mean and covariance function are defined as the product of functions o
 $ m((p,x)) &= m_P (p) dot m_X (x) \
 k((p,x),(p',x')) &= k_P(p,p') dot k_X (x,x') $<eq:multiplicativity>
 
-The data is given in the form of a set of points from both spaces, $P_"train" in PP^(n_P_"train")$ and $X_"train" in XX^(n_X_"train")$, and their corresponding function values $y_D in RR^(n_P_"train" times n_X_"train")$, where $n_P_"train"$ and $n_X_"train"$ are integers. In this setup, $y$ contains the true value of the latent function at every combination of inputs from $P_"train"$ and $X_"train"$. Allowing for uncertainty, the data condition is
-$ "vec"(y_D) = "vec"(u_(P_("train",i))(X_("train",j))) + epsilon,quad epsilon ~ cal(N)(0,Sigma) $<eq:data-condition> with a symmetric positive definite covariance matrix $Sigma in RR^(n_P_"train" n_X_"train" times n_P_"train" n_X_"train")$
+The data is given in the form of a set of points from both spaces, $P_"cond" in PP^(n_P_"cond")$ and $X_"cond" in XX^(n_X_"cond")$, and their corresponding function values $y_D in RR^(n_P_"cond" times n_X_"cond")$, where $n_P_"cond"$ and $n_X_"cond"$ are integers. In this setup, $y$ contains the true value of the latent function at every combination of inputs from $P_"cond"$ and $X_"cond"$. Allowing for uncertainty, the data condition is
+$ "vec"(y_D) = "vec"(u_(P_("cond",i))(X_("cond",j))) + epsilon,quad epsilon ~ cal(N)(0,Sigma) $<eq:data-condition> with a symmetric positive definite covariance matrix $Sigma in RR^(n_P_"cond" n_X_"cond" times n_P_"cond" n_X_"cond")$
 
 Similarly, there is physical information encoded in a linear functonal $cal(L)$ of the solution $u_p$. Again accounting for possible uncertainty, the condition is
 $ y_L = cal(L)[u_p] + epsilon, quad epsilon ~ cal(N)(0, Tau) $<eq:functional-condition>
 Here, $y_L in RR^l$ is the (uncertain) true value of the functional evaluated on the solution function, and $Tau in RR^(l times l)$ is a symmetric positive definite covariance matrix.
 
-//This is the central assumption of the model that together with the regular grid of the training data allows the Kronecker structure of the kernel matrices:
-//$ K((P_"train",X_"train"),(P_"train",X_"train")) = K_P (P_"train",P_"train") times.o K_X (X_"train",X_"train") $
+//This is the central assumption of the model that together with the regular grid of the conditioning data allows the Kronecker structure of the kernel matrices:
+//$ K((P_"cond",X_"cond"),(P_"cond",X_"cond")) = K_P (P_"cond",P_"cond") times.o K_X (X_"cond",X_"cond") $
 //which allows the efficient inference described in section #inline-note[Which section?]
 
 == Deep Kernel Learning
@@ -256,41 +256,41 @@ The goal is to compute the posterior distribution attained by evaluating the pri
 
 The posterior distribution of $u_(P_"test") (X_"test")$ is Gaussian with mean and covariance given by the conditioned prior mean and covariance evaluated at $Z_"test"$:
 $ &m|_(cal(D),cal(L)) (Z_"test") \
-&=  m(Z_"test") &&+ vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L)))
-underbrace(mat(k(Z_"train",Z_"train") + Sigma, k(Z_"train", cal(L));
-k(cal(L), Z_"train"), k(cal(L),cal(L)) + Tau;),G)^(-1)
-vec(y_D - m(Z_"train"), y_L - m(Z_"train")) \
+&=  m(Z_"test") &&+ vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L)))
+underbrace(mat(k(Z_"cond",Z_"cond") + Sigma, k(Z_"cond", cal(L));
+k(cal(L), Z_"cond"), k(cal(L),cal(L)) + Tau;),G)^(-1)
+vec(y_D - m(Z_"cond"), y_L - m(Z_"cond")) \
 &k|_(cal(D),cal(L)) (Z_"test",Z_"test") \
-&= k(Z_"test",Z_"test") &&- vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L)))
-underbrace(mat(k(Z_"train",Z_"train") + Sigma , k(Z_"train", cal(L));
-k(cal(L), Z_"train"), k(cal(L), cal(L)) + Tau),G)^(-1)
- vec(k(Z_"train",Z_"test"), k(cal(L), Z_"test"))
+&= k(Z_"test",Z_"test") &&- vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L)))
+underbrace(mat(k(Z_"cond",Z_"cond") + Sigma , k(Z_"cond", cal(L));
+k(cal(L), Z_"cond"), k(cal(L), cal(L)) + Tau),G)^(-1)
+ vec(k(Z_"cond",Z_"test"), k(cal(L), Z_"test"))
 $<eq:posterior-block-update>
 This hides one important subtlety: $L$ is a functional acting on a single solution function $u_p$, so it can act on $m_X$ and $k_X$, not on $m$ and $p$ directly (recall @eq:multiplicativity). This stems from the assumption that the functional condition holds for all $u_p$, independent from the parameters. Conditioning the functional information at $P_"test"$ resolves this: Defining $k(cal(L),cal(L)) = k_P (P_"test", P_"test") times.o k_X (cal(L),cal(L))$ (and similarly for all the other kernel and mean evaluations involving $cal(L)$) means that the condition is enforces at exactly the parameters of interest. #inline-note[Mention analytical alternative?] \
-The computationally most expensive part for computing @eq:posterior-block-update is of course the inverse of the $(n_(P_"train") n_(X_"train") + l) times (n_(P_"train") n_(X_"train") + l)$ Gram matrix $G$. The block Cholesky decomposition
+The computationally most expensive part for computing @eq:posterior-block-update is of course the inverse of the $(n_(P_"cond") n_(X_"cond") + l) times (n_(P_"cond") n_(X_"cond") + l)$ Gram matrix $G$. The block Cholesky decomposition
 $ G = C C^T, quad C = mat(C_(11), 0; C_(21), C_(22)) $ helps here. Using it, @eq:posterior-block-update becomes
-$ &m|_(cal(D),cal(L)) (Z_"test") =  m(Z_"test") &&+ (vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1))
-(C^(-T) vec(y_D - m(Z_"train"), y_L - m(Z_"train"))) \
-&k|_(cal(D),cal(L)) (Z_"test",Z_"test") = k(Z_"test",Z_"test") &&- (vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1))
-(vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1))^T $<eq:posterior-block-cholesky-update>
-The computation of $vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1)$ and $C^(-T) vec(y_D - m(Z_"train"), y_L - m(Z_"train"))$ can use the Block structure of the Cholesky matrix such that only inverses of the individual blocks are needed, and $C_(11)$ and $C_(22)$ are triagonal. This leaves the question how to compute the Cholesky blocks
+$ &m|_(cal(D),cal(L)) (Z_"test") =  m(Z_"test") &&+ (vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L))) C^(-1))
+(C^(-T) vec(y_D - m(Z_"cond"), y_L - m(Z_"cond"))) \
+&k|_(cal(D),cal(L)) (Z_"test",Z_"test") = k(Z_"test",Z_"test") &&- (vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L))) C^(-1))
+(vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L))) C^(-1))^T $<eq:posterior-block-cholesky-update>
+The computation of $vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L))) C^(-1)$ and $C^(-T) vec(y_D - m(Z_"cond"), y_L - m(Z_"cond"))$ can use the Block structure of the Cholesky matrix such that only inverses of the individual blocks are needed, and $C_(11)$ and $C_(22)$ are triagonal. This leaves the question how to compute the Cholesky blocks
 $ mat(C_(11), 0; C_(21), C_(22)) mat(C_(11), 0; C_(21), C_(22))^T = G $.
 Comparing the blocks and solving for $C_(11), C_(21)$ and $C_(22)$ yields:
-$ C_(11) &= "Cholesky"(k(Z_"train",Z_"train") + Sigma) \
-  C_(21) &= (C_(11)^(-1)k(Z_"train", cal(L)))^T \
+$ C_(11) &= "Cholesky"(k(Z_"cond",Z_"cond") + Sigma) \
+  C_(21) &= (C_(11)^(-1)k(Z_"cond", cal(L)))^T \
   C_(22) &= "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)
 $
-Note that $C_(22)$ is the Cholesky factor of the Schur complement $G\/(k(Z_"train",Z_"train") + Sigma)$. \
-This derivation gives a direct recipe on how to compute the posterior: Given all the necessary Gram matrices, first, compute the Cholesky factors, and then, compute $vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1)$ and $C^(-T) vec(y_D - m(Z_"train"), y_L - m(Z_"train"))$ via the blocks. These are the constituents of the posterior mean and covariance update (@eq:posterior-block-cholesky-update).
+Note that $C_(22)$ is the Cholesky factor of the Schur complement $G\/(k(Z_"cond",Z_"cond") + Sigma)$. \
+This derivation gives a direct recipe on how to compute the posterior: Given all the necessary Gram matrices, first, compute the Cholesky factors, and then, compute $vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L))) C^(-1)$ and $C^(-T) vec(y_D - m(Z_"cond"), y_L - m(Z_"cond"))$ via the blocks. These are the constituents of the posterior mean and covariance update (@eq:posterior-block-cholesky-update).
 
 It is possible to precompute $C_(11)$ in the data conditioning step, because it does not depend on $Z_"test"$ and $cal(L)$. This makes it possible to amortize the conditioning over many inference calls even with different functional conditionings.
 
-The Cholesky decomposition for $C_(11)$ costs $cal(O)(n_(P_"train")^3 n_(X_"train")^3)$, which is very expensive when the training dataset is large.
+The Cholesky decomposition for $C_(11)$ costs $cal(O)(n_(P_"cond")^3 n_(X_"cond")^3)$, which is very expensive when the conditioning dataset is large.
 Here, the central assumption of @eq:multiplicativity comes in. Because the mean and kernel are the product of the means and kernels on the subspaces $PP$ and $XX$ and the data contains every combination of points from these spaces, the mean vectors and Kernel matrices split into Kronecker products:
 $ m(Z) &= m((P,X)) &&= m_P (P) times.o m_X (X) \
   k(Z,Z) &= k((P,X),(P,X)) &&= k_P (P,P) times.o k_X (X,X) $
-For the mean vectors, this is not all to advantageous, because they are anyways small compared to the kernel matrices, but for the latter, this is very useful. Defining an object that represents a Kronecker product between two matrices makes it possible to have a representation of for example $k(Z_"test", Z_"train") = k_P (P_"test", P_"train") times.o k_X (X_"test", X_"train")$ that evaluates the Kronecker product lazily. Some computations necessary for the inference can then be sped up by exploiting the Kronecker structure. \
-For example, $C_(21) = (C_(11)^(-1)k(Z_"train", cal(L)))^T = (C_(11)^(-1) (k_P (P_"train", P_"test") times.o k_X (X_"train", cal(L)))^T$ can be cheaply computed via inverses of the much smaller Kronecker factors if $C_(11)$ also has Kronecker structure. Sadly, this is not the case. Recall that $C_(11)$ is defined as $"Cholesky"(k(Z_"train",Z_"train") + Sigma)$. $k(Z_"train",Z_"train")$ has Kronecker structure, and the Cholesky decomposition of a Kronecker product is the Kronecker product of the Cholesky factors of the Kronecker factors. However, the sum $k(Z_"train",Z_"train") + Sigma$ destroys the Kronecker structure, even if $Sigma$ were Kronecker-structured. Therefore, from now on, $Sigma$ is assumed to be zero. This means that the data observations are assumed as exactly correct, without variance. On the other side, it means that $C_(11)$ is the Kronecker product of the Cholesky factors of $k_P (P_"train", P_"train")$ and $k_X (X_"train", X_"train")$. This turns the aforementioned cost of $cal(O)(n_(P_"train")^3 n_(X_"train")^3)$ into $cal(O)(n_(P_"train")^3 + n_(X_"train")^3)$, and it allows efficient calculation of $C_(21)$. Because $C_(21)$ then also inherits the Kronecker structure, the expression $C_(21) C_(21)^T$ needed for $C_22$ is also cheaper. For $C_(22) = "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)$, the Kronecker structure breaks just like for $k(Z_"train",Z_"train") + Sigma$ due to the summation. In practice, this does not matter however. If it had Kronecker structure, one of its factors would be a $n_(P_"test") times n_(P_"test")$-matrix, which is often $1 times 1$ in practice. In this case, there is nothing to be gained in comparison to the Cholesky decomposition on the dense Schur complement.
+For the mean vectors, this is not all to advantageous, because they are anyways small compared to the kernel matrices, but for the latter, this is very useful. Defining an object that represents a Kronecker product between two matrices makes it possible to have a representation of for example $k(Z_"test", Z_"cond") = k_P (P_"test", P_"cond") times.o k_X (X_"test", X_"cond")$ that evaluates the Kronecker product lazily. Some computations necessary for the inference can then be sped up by exploiting the Kronecker structure. \
+For example, $C_(21) = (C_(11)^(-1)k(Z_"cond", cal(L)))^T = (C_(11)^(-1) (k_P (P_"cond", P_"test") times.o k_X (X_"cond", cal(L)))^T$ can be cheaply computed via inverses of the much smaller Kronecker factors if $C_(11)$ also has Kronecker structure. Sadly, this is not the case. Recall that $C_(11)$ is defined as $"Cholesky"(k(Z_"cond",Z_"cond") + Sigma)$. $k(Z_"cond",Z_"cond")$ has Kronecker structure, and the Cholesky decomposition of a Kronecker product is the Kronecker product of the Cholesky factors of the Kronecker factors. However, the sum $k(Z_"cond",Z_"cond") + Sigma$ destroys the Kronecker structure, even if $Sigma$ were Kronecker-structured. Therefore, from now on, $Sigma$ is assumed to be zero. This means that the data observations are assumed as exactly correct, without variance. On the other side, it means that $C_(11)$ is the Kronecker product of the Cholesky factors of $k_P (P_"cond", P_"cond")$ and $k_X (X_"cond", X_"cond")$. This turns the aforementioned cost of $cal(O)(n_(P_"cond")^3 n_(X_"cond")^3)$ into $cal(O)(n_(P_"cond")^3 + n_(X_"cond")^3)$, and it allows efficient calculation of $C_(21)$. Because $C_(21)$ then also inherits the Kronecker structure, the expression $C_(21) C_(21)^T$ needed for $C_22$ is also cheaper. For $C_(22) = "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)$, the Kronecker structure breaks just like for $k(Z_"cond",Z_"cond") + Sigma$ due to the summation. In practice, this does not matter however. If it had Kronecker structure, one of its factors would be a $n_(P_"test") times n_(P_"test")$-matrix, which is often $1 times 1$ in practice. In this case, there is nothing to be gained in comparison to the Cholesky decomposition on the dense Schur complement.
 
 == Implementation
 
@@ -343,7 +343,7 @@ table(
 
 The first task is to define two independent priors on the spaces $PP$ and $XX$. This is very close to the ``` GPJax``` implementation. There are three differences:
 - A ``` DeepKernelFunction``` object is implemented following #cite(<DKL-impl>, form: "prose") to facilitate deep kernel learning as explained in @sec:dkl.
-- The implementation of the Matérn family of kernels is changed for the following reason: Matérn-$nu$ as a function of its arguments $x,x'$ is in $C^(2(nu - 1/2))$. This means that Matérn-$1/2$ is indifferentiable, Matérn-$3/2$ is twice differentiable and Matérn-$5/2$ is four times differentiable at the problematic point $x=x'$. This is practically relevant because the functional condition might differentiate its input function, which is applied twice to the kernel to compute $k(cal(L), cal(L))$. For example, when conditioning on a second order PDE, $k(cal(L), cal(L))$ relies on the fourth derivative of the kernel. Only Matérn-$5/2$ is theoretically equipped to handle this. Even then, the standard GPJax implementation fails, because the fourth-order autodifferentiation of the kernel fails numerically, producing NaNs. To prevent this, the implementation of the Matérn kernels is changed to resort to its $2(nu - 1/2)$-order Taylor expansion when $x~=x'$, which guarantees sufficient stable differentiation, because autodiff has to differentiate a simple polynomial. Higher Taylor orders are unnecessary because they vanish for the use case $x=x'$. This is a failure case that even ``` linpde-gp``` does not fully remedy. For multidimensional Matérn-kernels, the analytic derivatives are not implemented, and the implementation resorts to the unstable autodiff.
+- The implementation of the Matérn family of kernels is changed for the following reason: Matérn-$nu$ as a function of its arguments $x,x'$ is in $C^(2(nu - 1/2))$. This means that Matérn-$1/2$ is indifferentiable, Matérn-$3/2$ is twice differentiable and Matérn-$5/2$ is four times differentiable at the problematic point $x=x'$. This is practically relevant because the functional condition might differentiate its input function, which is applied twice to the kernel to compute $k(cal(L), cal(L))$. For example, when conditioning on a second order PDE, $k(cal(L), cal(L))$ relies on the fourth derivative of the kernel. Only Matérn-$5/2$ is theoretically equipped to handle this. Even then, the standard GPJax implementation fails, because the fourth-order autodifferentiation of the kernel fails numerically, producing NaNs. To prevent this, the implementation of the Matérn kernels is changed to resort to its $2(nu - 1/2)$-order Taylor expansion when $x approx x'$, which guarantees sufficient stable differentiation, because autodiff has to differentiate a simple polynomial. Higher Taylor orders are unnecessary because they vanish for the use case $x=x'$. This is a failure case that even ``` linpde-gp``` does not fully remedy. For multidimensional Matérn-kernels, the analytic derivatives are not implemented, and the implementation resorts to the unstable autodiff.
 
 - A ``` SeparablePrior``` object is exposed that combines two priors on separate domains to represent the prior on the joint domain $PP times XX$.
 
@@ -396,8 +396,8 @@ Validation, logging and early stopping are omitted here for brevity.
 === Conditioning
 
 The prior can be conditioned on data and functionals as described in section @sec:posterior-inference.
-The implementation provides a method ``` condition_on_data``` that computes the kernel matrices $k_P (P_"train", P_"train")$ and $k_X (X_"train", X_"train")$, then computes the Cholesky decompositions of those matrices, and uses these to construct a ``` KroneckerLinearOperator``` that represents $C_11$.
-It also computes the data residual $y_D - m(P_"train") times.o m(X_"train").$ These are all the quantities that do not depend on the test set and functionals and as such can be computed eagerly for amortization.
+The implementation provides a method ``` condition_on_data``` that computes the kernel matrices $k_P (P_"cond", P_"cond")$ and $k_X (X_"cond", X_"cond")$, then computes the Cholesky decompositions of those matrices, and uses these to construct a ``` KroneckerLinearOperator``` that represents $C_11$.
+It also computes the data residual $y_D - m(P_"cond") times.o m(X_"cond").$ These are all the quantities that do not depend on the test set and functionals and as such can be computed eagerly for amortization.
 
 The method ``` condition_on_functional``` requires a functional $cal(L)$ and corresponding data $y_L$, and optionally accepts a scalar uncertainty.
 It does not compute anything eagerly, and instead just saves the given data. This makes it possible to call ``` condition_on_functional``` multiple times to condition on multiple different functionals. Two functionals $cal(L)_1, cal(L)_2$ are combined to the functional $cal(L): u mapsto vec(cal(L)_1 [u], cal(L)_2 [u])$, and the $y$-data and variance are similarly stacked. When computing $k(cal(L),cal(L))$ at inference time, this gives the full functional Gram matrix $mat(k(cal(L)_1, cal(L)_1), k(cal(L)_1, cal(L)_2); k(cal(L)_2, cal(L)_1), k(cal(L)_2, cal(L)_2))$. In comparison to eagerly computing $k(cal(L)_1, cal(L)_1)$ and $k(cal(L)_2, cal(L)_2)$, this procedure retains the cross-covariance between the functional's information. Multiple calls stack the data recursively such that this works for an arbitrary number of different functionals.
