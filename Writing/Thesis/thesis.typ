@@ -237,6 +237,7 @@ Here, $y_L in RR^l$ is the (uncertain) true value of the functional evaluated on
 //which allows the efficient inference described in section #inline-note[Which section?]
 
 == Deep Kernel Learning
+<sec:dkl>
 
 As is usual in GP regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
 For the purpose of learning a DE solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic DE from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
@@ -298,20 +299,61 @@ For this thesis, the author's personal decision was made not to use this ready-m
 + The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
 #inline-note[Mention failure of linpde for fourth derivative of Matern?]
 
-=== GP Prior
+The following subsections describe the implementation following its interface in the sequence a practioner would use it for modelling an operator.
 
-#inline-note[Describe GPJax prior definition, custom Matern kernels]
-//In the implementation, this is reflected by constructing a prior over $P$ and $X$ independently following the usual ``` GPJax``` workflow. These are then combined by constructing a ``` SeparablePrior``` object from the two priors.
+=== Prior Definition
 
+The first task is to define two independent priors on the spaces $PP$ and $XX$. This is very close to the ``` GPJax``` implementation. There are three differences:
+- A ``` DeepKernelFunction``` object is implemented following #cite(<DKL-impl>, form: "prose") to facilitate deep kernel learning as explained in @sec:dkl.
+- The implementation of the Matérn family of kernels is changed for the following reason: Matérn-$nu$ as a function of its arguments $x,x'$ is in $C^(2(nu - 1/2))$. This means that Matérn-$1/2$ is indifferentiable, Matérn-$3/2$ is twice differentiable and Matérn-$5/2$ is four times differentiable at the problematic point $x=x'$. This is practically relevant because the functional condition might differentiate its input function, which is applied twice to the kernel to compute $k(cal(L), cal(L))$. For example, when conditioning on a second order PDE, $k(cal(L), cal(L))$ relies on the fourth derivative of the kernel. Only Matérn-$5/2$ is theoretically equipped to handle this. Even then, the standard GPJax implementation fails, because the fourth-order autodifferentiation of the kernel fails numerically, producing NaNs. To prevent this, the implementation of the Matérn kernels is changed to resort to its $2(nu - 1/2)$-order Taylor expansion when $x~=x'$, which guarantees sufficient stable differentiation, because autodiff has to differentiate a simple polynomial. Higher Taylor orders are unnecessary because they vanish for the use case $x=x'$. This is a failure case that even ``` linpde-gp``` does not fully remedy. For multidimensional Matérn-kernels, the analytic derivatives are not implemented, and the implementation resorts to the unstable autodiff.
+
+- A ``` SeparablePrior``` object is exposed that combines two priors on separate domains to represent the prior on the joint domain $PP times XX$.
+
+Typical usage would then look as follows:
+```Python
+import gpjax as gpx
+
+meanf_P = gpx.mean_functions.zero_mean()
+kernel_P = gpx.kernels.Matern32()
+prior_P = gpx.gps.Prior(meanf_P, kernel_P)
+
+meanf_X = gpx.mean_functions.zero_mean()
+base_kernel_X = gpx.kernels.Matern52()
+network = ... # Some callable Equinox module
+kernel_X = gpx.kernels.DeepKernelFunction(base_kernel_X, network)
+prior_X = gpx.gps.Prior(meanf_X, kernel_X)
+
+prior = separable_gps.SeparablePrior(prior_P, prior_X)
+```
 
 === Training
 
-The deep kernel learning implementation for this work follows #cite(<DKL-impl>, form: "prose"), and the neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
-
 For the Gaussian likelihood, the full mean vector and Gram matrix of the training data are required. The Kronecker structure cannot be exploited here.
 Together with the fact that training a deep neural network with a possibly high-dimensional input space requires a large dataset, this means that optimization must use mini-batches.
-The choice of optimization algorithm is ``` Adamw``` @adamw.
-Most of the implementation for training reuses the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping.
+Most of the implementation for training reuses the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping. Continuing the usage, example, this is what the training could look like:
+
+```Python
+P_train = ... # some array of shape (n_P_train, d_P)
+X_train = ... # some array of shape (n_X_train, d_S+1)
+y_train = ... # some array of shape (n_P_train, n_X_train)
+D_train = gpx.SeparableDataset(P_train, X_train, y_train.ravel())
+likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_train.n, obs_stddev=0.001)
+model = prior * likelihood
+loss = -gpx.objectives.separable_conjugate_mll(model, D_train)
+import optax
+optimzer = optax.adamw(# some fixed or scheduled learning rate #)
+fit_model, losses = gpx.fit(
+    model=model,
+    objective=loss,
+    train_data=D_train,
+    optim=optimizer,
+    num_iters=..., # number of steps
+    batch_size=..., # batch size
+    key=..., # jnp.random.key
+)
+```
+
+Validation, logging and early stopping are omitted here for brevity.
 
 === Kronecker Linear Operators
 
@@ -360,6 +402,8 @@ table(
 #pagebreak()
 = Experiments
 
+The choice of optimization algorithm is ``` Adamw``` @adamw.
+The neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
 == Burgers Equation
 
 === Functional Conditioning Results
