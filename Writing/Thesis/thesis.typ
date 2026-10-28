@@ -169,8 +169,7 @@ $ forall i: y_i = u(z_i) + epsilon_i, quad epsilon ~ cal(N)(0,Sigma) $<eq:modela
 For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @eq:modelassumption using Bayes rule. The resultant posterior is again a GP, parameterized by the following mean and covariance function:
 $ m|_cal(D) (dot) &= m(dot)&& +k(dot,Z)(k(Z,Z) + Sigma)^(-1) (y - m(Z)) \
 k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<eq:posterior-update>
-These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$.
-#inline-note[Add syntax for $K_(Z Z)$ ?]
+These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$. \
 The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of conditioning points.
 In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels include the radial basis function (RBF) and Matérn-Family of kernels
 $ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
@@ -216,7 +215,7 @@ This chapter presents first the mathematical framework and ideas and then the im
 == Setup
 
 Let $XX subset.eq RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset.eq RR^(d_P)$ some parameter space, as introduced in section @sec:simulation. \
-The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints (and functional information, which is introduced later). \
+The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints and functional information. \
 Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$.
 
 The latent function is modelled through a Gaussian process:
@@ -266,7 +265,9 @@ underbrace(mat(k(Z_"cond",Z_"cond") + Sigma , k(Z_"cond", cal(L));
 k(cal(L), Z_"cond"), k(cal(L), cal(L)) + Tau),G)^(-1)
  vec(k(Z_"cond",Z_"test"), k(cal(L), Z_"test"))
 $<eq:posterior-block-update>
-This hides one important subtlety: $L$ is a functional acting on a single solution function $u_p$, so it can act on $m_X$ and $k_X$, not on $m$ and $p$ directly (recall @eq:multiplicativity). This stems from the assumption that the functional condition holds for all $u_p$, independent from the parameters. Conditioning the functional information at $P_"test"$ resolves this: Defining $k(cal(L),cal(L)) = k_P (P_"test", P_"test") times.o k_X (cal(L),cal(L))$ (and similarly for all the other kernel and mean evaluations involving $cal(L)$) means that the condition is enforces at exactly the parameters of interest. #inline-note[Mention analytical alternative?] \
+This hides one important subtlety: $L$ is a functional acting on a single solution function $u_p$, so it can act on $m_X$ and $k_X$, not on $m$ and $p$ directly (recall @eq:multiplicativity). This stems from the assumption that the functional condition holds for all $u_p$, independent from the parameters. Conditioning the functional information at $P_"test"$ resolves this: Defining
+$ k(cal(L),cal(L)) = k_P (P_"test", P_"test") times.o k_X (cal(L),cal(L)) $<eq:functional-matrix-split>
+(and similarly for all the other kernel and mean evaluations involving $cal(L)$) means that the condition is enforces at exactly the parameters of interest. #inline-note[Mention analytical alternative?] \
 The computationally most expensive part for computing @eq:posterior-block-update is of course the inverse of the $(n_(P_"cond") n_(X_"cond") + l) times (n_(P_"cond") n_(X_"cond") + l)$ Gram matrix $G$. The block Cholesky decomposition
 $ G = C C^T, quad C = mat(C_(11), 0; C_(21), C_(22)) $ helps here. Using it, @eq:posterior-block-update becomes
 $ &m|_(cal(D),cal(L)) (Z_"test") =  m(Z_"test") &&+ (vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L))) C^(-1))
@@ -405,7 +406,7 @@ It does not compute anything eagerly, and instead just saves the given data. Thi
 
 The computation of $k_X (cal(L),cal(L)) = cal(L)[x mapsto cal(L)[x' mapsto k_X (x,x')]]$ is not straightforward. $cal(L)[x' mapsto k_X (x,x')]$ is a vector of length $l$, so $x mapsto cal(L)[x' mapsto k_X (x,x')]$ is a vector-valued function, but the functional $L$ is defined on real-valued functions. The notation $cal(L)[x mapsto cal(L)[x' mapsto k_X (x,x')]]$ means that $cal(L)$ applies to every component function of the vector-valued function individually, finally producing an $l times l$-matrix. This can be slow because the outer functional is applied to every index of the output of the inner functional, essentially building the matrix entry by entry. To circumvent this, the user can optionally define the functional to act on vector-valued functions and apply the desired operation on every component function in a vectorized manner. In practice, this means considering an extra batch dimension and replacing any ``` jnp.grad``` with ``` jnp.jac```. When passing ``` vectorize=True``` in the call to ``` condition_on_functional```, the implementation exploits this to compute $k_X (cal(L),cal(L))$ directly via $cal(L)[x mapsto cal(L)[x' mapsto k_X (x,x')]]$ without having to ``` vmap```. The functional is then evaluated exactly $2$ times compared to $2l$ times in the element-wise case. This often improves the time to compute $k_X (cal(L),cal(L))$, but a quantitative analysis has not been performed.
 
-To continue the example, here the trained model is conditioned on a dataset and two functionals. One of them contains gradients of the solution function, one numerically integrates it.
+To continue the example, here, the trained model is conditioned on a dataset and two functionals. One of them contains gradients of the solution function, one numerically integrates it.
 ```Python
 P_cond = ... # some array of shape (n_P_cond, d_P)
 X_cond = ... # some array of shape (n_X_cond, d_S+1)
@@ -414,7 +415,7 @@ D_cond = gpx.SeparableDataset(P_cond, X_cond, y_cond.ravel())
 posterior = fit_model.condition_on_data(D_cond)
 
 # Solution is differentiable at the boundary:
-# du/ds (X_left) - u/ds (X_right) = 0
+# ∂u/∂s(X_left) - ∂u/∂s(X_right) = 0
 T = ... # array of time points at which to condition
 S_left = ... # Left domain boundary
 S_right = ... # Right domain boundary
@@ -446,12 +447,31 @@ cond_posterior.condition_on_functional(space_integral, y_integral)
 ```
 === Inference
 
+For inference, the user passes $P_"test"$ and $X_"test"$ at which the posterior is sought.
+The implementation first computes all the required kernel evaluation matrices and combines them to ``` KroneckerLinearOperators```. $k_X (cal(L),cal(L))$, $k_X (cal(L), X_"cond")$ and $X_"test" mapsto k_X (cal(L), X_"test")$ are cached to be optionally reused in future inference invocations with the same functionals. In practice this means that the expensive $k_X (cal(L),cal(L))$-matrix, while not being precomputed during the functional conditioning, it is still computed just once at the first batch during batched inference. The rest of the implementation follows precisely the maths described in @sec:posterior-inference, implemented with the ``` KroneckerLinearOperators``` and block matrix computations.
+The method can optionally produce the full covariance or just the diagonal variance, in which case the efficient ``` KroneckerLinearOperator.squared_sum()``` method is used.
+
+```Python
+P_test = ... # some array of shape (n_P_test, d_P)
+X_test = ... # some array of shape (n_X_test, d_S+1)
+posterior_dist = cond_posterior.predict(
+    P_test, X_test, return_covariance_type="diagonal"
+)
+
+posterior_mean = posterior_dist.mean.reshape((n_P_test, n_X_test))
+posterior_std = jnp.sqrt(posterior_dist.variance).reshape((n_P_test, n_X_test))
+```
+
+This interface accepts test points with arbitrary $n_P_"test"$. The solution on $XX$ is conditioned on the functional information at all points from $P_"test"$ in accordance with @eq:functional-matrix-split. Thus, all test points contain the conditioning information from the functional at all test parameters. This is not inherently bad, but often unwanted because conditioning the inference at a single $p_"test"$ on the functional holding at that particular $p_"test"$ delivers the most information with the least computational effort. Therefore, a second, simplified interface is offered:
+Calling the posterior with a ingle $p_"test"$ yields a function that can be evaluated at $X_"test"$. This interface implements the probabilistic currying introduced by #cite(<prob-currying>, form:"prose"): The conditioned GP can be seen as a function-valued GP, because it can be evaluated at a point in $PP$ to produce a GP over points in $XX$.
 
 #pagebreak()
 = Experiments
 
 The choice of optimization algorithm is ``` Adamw``` @adamw.
 The neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
+
+
 == Burgers Equation
 
 === Functional Conditioning Results
