@@ -255,16 +255,40 @@ The goal is to compute the posterior distribution attained by evaluating the pri
 The posterior distribution of $u_(P_"test") (X_"test")$ is Gaussian with mean and covariance given by the conditioned prior mean and covariance evaluated at $Z_"test"$:
 $ &m|_(cal(D),cal(L)) (Z_"test") \
 &=  m(Z_"test") &&+ vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L)))
-mat(k(Z_"train",Z_"train") + Sigma, k(Z_"train", cal(L));
-k(cal(L), Z_"train"), k(cal(L),cal(L)) + Tau;)^(-1)
+underbrace(mat(k(Z_"train",Z_"train") + Sigma, k(Z_"train", cal(L));
+k(cal(L), Z_"train"), k(cal(L),cal(L)) + Tau;),G)^(-1)
 vec(y_D - m(Z_"train"), y_L - m(Z_"train")) \
 &k|_(cal(D),cal(L)) (Z_"test",Z_"test") \
 &= k(Z_"test",Z_"test") &&- vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L)))
-mat(k(Z_"train",Z_"train") + Sigma , k(Z_"train", cal(L));
-k(cal(L), Z_"train"), k(cal(L), cal(L)) + Tau)^(-1)
+underbrace(mat(k(Z_"train",Z_"train") + Sigma , k(Z_"train", cal(L));
+k(cal(L), Z_"train"), k(cal(L), cal(L)) + Tau),G)^(-1)
  vec(k(Z_"train",Z_"test"), k(cal(L), Z_"test"))
+$<eq:posterior-block-update>
+This hides one important subtlety: $L$ is a functional acting on a single solution function $u_p$, so it can act on $m_X$ and $k_X$, not on $m$ and $p$ directly (recall @eq:multiplicativity). This stems from the assumption that the functional condition holds for all $u_p$, independent from the parameters. Conditioning the functional information at $P_"test"$ resolves this: Defining $k(cal(L),cal(L)) = k_P (P_"test", P_"test") times.o k_X (cal(L),cal(L))$ (and similarly for all the other kernel and mean evaluations involving $cal(L)$) means that the condition is enforces at exactly the parameters of interest. #inline-note[Mention analytical alternative?] \
+The computationally most expensive part for computing @eq:posterior-block-update is of course the inverse of the $(n_(P_"train") n_(X_"train") + l) times (n_(P_"train") n_(X_"train") + l)$ Gram matrix $G$. The block Cholesky decomposition
+$ G = C C^T, quad C = mat(C_(11), 0; C_(21), C_(22)) $ helps here. Using it, @eq:posterior-block-update becomes
+$ &m|_(cal(D),cal(L)) (Z_"test") =  m(Z_"test") &&+ (vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1))
+(C^(-T) vec(y_D - m(Z_"train"), y_L - m(Z_"train"))) \
+&k|_(cal(D),cal(L)) (Z_"test",Z_"test") = k(Z_"test",Z_"test") &&- (vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1))
+(vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1))^T $<eq:posterior-block-cholesky-update>
+The computation of $vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1)$ and $C^(-T) vec(y_D - m(Z_"train"), y_L - m(Z_"train"))$ can use the Block structure of the Cholesky matrix such that only inverses of the individual blocks are needed, and $C_(11)$ and $C_(22)$ are triagonal. This leaves the question how to compute the Cholesky blocks
+$ mat(C_(11), 0; C_(21), C_(22)) mat(C_(11), 0; C_(21), C_(22))^T = G $.
+Comparing the blocks and solving for $C_(11), C_(21)$ and $C_(22)$ yields:
+$ C_(11) &= "Cholesky"(k(Z_"train",Z_"train") + Sigma) \
+  C_(21) &= (C_(11)^(-1)k(Z_"train", cal(L)))^T \
+  C_(22) &= "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)
 $
-This hides one important subtlety: $L$ is a functional acting on a single solution function $u_p$, so it can act on $m_X$ and $k_X$, not on $m$ and $p$ directly (recall @eq:multiplicativity). This stems from the assumption that the functional condition holds for all $u_p$, independent from the parameters. Conditioning the functional information at $P_"test"$ resolves this: Defining $k(cal(L),cal(L)) = k_P(P_"test", P_"test") times.o k_X(cal(L),cal(L))$ (and similarly for all the other kernel and mean evaluations involving $L$) means that the condition
+Note that $C_(22)$ is the Cholesky factor of the Schur complement $G\/(k(Z_"train",Z_"train") + Sigma)$. \
+This derivation gives a direct recipe on how to compute the posterior: Given all the necessary Gram matrices, first, compute the Cholesky factors, and then, compute $vec(k(Z_"test", Z_"train"), k(Z_"test", cal(L))) C^(-1)$ and $C^(-T) vec(y_D - m(Z_"train"), y_L - m(Z_"train"))$ via the blocks. These are the constituents of the posterior mean and covariance update (@eq:posterior-block-cholesky-update).
+
+It is possible to precompute $C_(11)$ in the data conditioning step, because it does not depend on $Z_"test"$ and $cal(L)$. This makes it possible to amortize the conditioning over many inference calls even with different functional conditionings.
+
+The Cholesky decomposition for $C_(11)$ costs $cal(O)(n_(P_"train")^3 n_(X_"train")^3)$, which is very expensive when the training dataset is large.
+Here, the central assumption of @eq:multiplicativity comes in. Because the mean and kernel are the product of the means and kernels on the subspaces $PP$ and $XX$ and the data contains every combination of points from these spaces, the mean vectors and Kernel matrices split into Kronecker products:
+$ m(Z) &= m((P,X)) &&= m_P (P) times.o m_X (X) \
+  k(Z,Z) &= k((P,X),(P,X)) &&= k_P (P,P) times.o k_X (X,X) $
+For the mean vectors, this is not all to advantageous, because they are anyways small compared to the kernel matrices, but for the latter, this is very useful. Defining an object that represents a Kronecker product between two matrices makes it possible to have a representation of for example $k(Z_"test", Z_"train") = k_P (P_"test", P_"train") times.o k_X (X_"test", X_"train")$ that evaluates the Kronecker product lazily. Some computations necessary for the inference can then be sped up by exploiting the Kronecker structure. \
+For example, $C_(21) = (C_(11)^(-1)k(Z_"train", cal(L)))^T = (C_(11)^(-1) (k_P (P_"train", P_"test") times.o k_X (X_"train", cal(L)))^T$ can be cheaply computed via inverses of the much smaller Kronecker factors if $C_(11)$ also has Kronecker structure. Sadly, this is not the case. Recall that $C_(11)$ is defined as $"Cholesky"(k(Z_"train",Z_"train") + Sigma)$. $k(Z_"train",Z_"train")$ has Kronecker structure, and the Cholesky decomposition of a Kronecker product is the Kronecker product of the Cholesky factors of the Kronecker factors. However, the sum $k(Z_"train",Z_"train") + Sigma$ destroys the Kronecker structure, even if $Sigma$ were Kronecker-structured. Therefore, from now on, $Sigma$ is assumed to be zero. This means that the data observations are assumed as exactly correct, without variance. On the other side, it means that $C_(11)$ is the Kronecker product of the Cholesky factors of $k_P (P_"train", P_"train")$ and $k_X (X_"train", X_"train")$. This turns the aforementioned cost of $cal(O)(n_(P_"train")^3 n_(X_"train")^3)$ into $cal(O)(n_(P_"train")^3 + n_(X_"train")^3)$, and it allows efficient calculation of $C_(21)$. Because $C_(21)$ then also inherits the Kronecker structure, the expression $C_(21) C_(21)^T$ needed for $C_22$ is also cheaper. For $C_(22) = "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)$, the Kronecker structure breaks just like for $k(Z_"train",Z_"train") + Sigma$ due to the summation. In practice, this does not matter however. If it had Kronecker structure, one of its factors would be a $n_(P_"test") times n_(P_"test")$-matrix, which is often $1 times 1$ in practice. In this case, there is nothing to be gained in comparison to the Cholesky decomposition on the dense Schur complement.
 
 == Implementation
 
