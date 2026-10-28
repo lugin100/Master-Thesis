@@ -301,6 +301,44 @@ For this thesis, the author's personal decision was made not to use this ready-m
 
 The following subsections describe the implementation following its interface in the sequence a practioner would use it for modelling an operator.
 
+=== Kronecker Linear Operators
+
+As mentioned in the introduction, the tractability of the GP inference mechanism heavily relies on the Kronecker structure of the involved matrices.
+When a matrix has a decomposition into Kronecker factors, common operations such as the matrix-vector product can be implemented much more efficiently.
+This is a well-known fact; see #cite(<Kronecker-LA>, form: "prose") for a reference of the properties used in this chapter and an argument for the ubiquity of Kronecker structured matrix linear algebra.
+Nevertheless, a complete implementation for efficient linear algebra with Kronecker products does not exist in Python.#footnote[#link("https://github.com/nickelnine37/pykronecker") exists but is unmaintained and does not support non-square matrices or exploitation of their structure.] Hence, this functionality is newly implemented for this work, in the form of a ``` KroneckerLinearOperator``` class extending the lineax package @lineax. This class encapsulates a linear operator that is defined as the Kronecker product of two other linear operators. It never instantiates the full matrix unless ``` as_matrix()``` is explicitly called.
+The notation $A$ and $B$ is used for the Kronecker factors in this chapter to highlight the generality of the implementation. They correspond to Gram matrices on the spaces $PP$ and $XX$ in the notation used throughout this work.
+While storing the full matrix $A times.o B$ for two matrices of shape $(n_A, m_A)$ and $(n_B,m_B)$ respectively would take $cal(O)(n_A n_B m_A m_B)$ space, the ``` KroneckerLinearOperator``` only takes the space required for storing the constituent linear operators, which is $cal(O)(n_A m_A  + n_B m_B)$ in the case of dense matrix operators. If the constituents again have special structure such as diagonality or Kronecker structure, the memory footprint is further reduced. For computations, the class implements the matrix-vector product via the vec-trick:
+$ (A times.o B)v = "vec"(B "mat"(v) A^T) $<vec-trick>
+Here, $"mat"(v)$ denotes the $(m_A times m_B)$-matrix produced from reordering the vector $v$ of length $m_A m_B$ row-wise, and $"vec"$ denotes its inverse, flattening the matrix back to a vector. Using the vec-trick, the matrix-vector product takes $cal(O)(n_A m_A + n_B m_B)$ multiplications instead of the naive $n_A m_A n_B m_B$. For matrix multiplication, the implementation `vmap`'s over the matrix-vector product in the general case. In the special case that the other factor is also a ``` KroneckerLinearOperator```, the multiplication is performed using the mixed-product property:
+$ (A times.o B)(C times.o D) = (A C) times.o (B D) $<mixed-product>
+which again saves computation by operating exclusively on the smaller constituent operators. \
+In the inference mechanism, matrix multiplication with the inverse of the Kronecker-structured Gram matrix is needed.
+Because matrix inversion propagates to the Kronecker factors ($(A times.o B)^(-1) = A^(-1) times.o B^(-1)$), this is in theory easy to implement: The inverse of a ``` KroneckerLinearOperator``` is another ``` KroneckerLinearOperator``` with inverted factors, and all the previous efficient implementations  are directly available. Though, in practice, one of course wants to avoid explicit construction of the matrix inverses for numerical stability. Hence, following the ``` lineax``` architecture, a solver class is implemented that handles linear solves with the KroneckerLinearOperator. Using the rules from above (@vec-trick and @mixed-product), it dispatches the computation to linear solves on the factor operators. This also realizes efficiency gains from exploiting potential structure of the factors (such as triagonality). \
+Lastly, the inference mechanism needs to compute the square of a Kronecker-structured matrix as the covariance update. If the user requests only the posterior variance instead of the full covariance, only the diagonal of this product is required. Here, the Kronecker structure once again admits a simplification:
+$diag((A times.o B)^T (A times.o B)) = diag(A^T A) times.o diag(B^T B)$, which follows from @mixed-product and because the diagonal of Kronecker products is the Kronecker product of diagonals. The expressions $diag(A^T A)$ can be efficiently computed by summing over the element-wise squares of the matrix columns. These tricks combined allow the computation in $cal(O)(n_A m_A + n_B m_B + m_A m_B)$ compared to the naive $cal(O)(n_A^2 n_B^2 m_A m_B)$. This already includes the instantiation of the dense (but still diagonal) result, which the ``` KroneckerLinearOperator``` does not perform eagerly but the inference mechanism must eventually do to obtain the final result.
+
+
+ @tab:kronecker-operations sums up the implementation of the discussed operations.
+
+
+#figure(
+table(
+  columns: (auto, auto, auto),
+  inset: 10pt,
+  align: horizon,
+  table.header(
+    [*Operation*], [*Algebraic Trick*], [*Implementation*],
+  ),
+  $(A times.o B)^T$, $=A^T times.o B^T$, [Return new ``` KroneckerLinearOperator``` with transposed factors.],
+  $(A times.o B)v$, $="vec"(B "mat"(v) A^T)$, [Matrix multiplication with factors],
+  $(A times.o B)(C times.o D)$, $=(A C) times.o (B D)$, [Matrix multiplication of factors],
+  $(A times.o B)^(-1) v$, $="vec"(B^(-1) "mat"(v) A^(-T))$, [Linear solves with factors],
+  $(A times.o B)^(-1)(C times.o D)$, $=(A^(-1) C) times.o (B^(-1) D)$, [Linear solves with factors],
+  $"diag"((A times.o B)^T (A times.o B))$, $(sum_i A_(i j)^2)_j times.o (sum_k B_(k l)^2)_l$, [Squared sum on factors]
+), caption: "Kronecker-matrix operations and their efficient implementation."
+)<tab:kronecker-operations>
+
 === Prior Definition
 
 The first task is to define two independent priors on the spaces $PP$ and $XX$. This is very close to the ``` GPJax``` implementation. There are three differences:
@@ -354,44 +392,6 @@ fit_model, losses = gpx.fit(
 ```
 
 Validation, logging and early stopping are omitted here for brevity.
-
-=== Kronecker Linear Operators
-
-As mentioned in the introduction, the tractability of the GP inference mechanism heavily relies on the Kronecker structure of the involved matrices.
-When a matrix has a decomposition into Kronecker factors, common operations such as the matrix-vector product can be implemented much more efficiently.
-This is a well-known fact; see #cite(<Kronecker-LA>, form: "prose") for a reference of the properties used in this chapter and an argument for the ubiquity of Kronecker structured matrix linear algebra.
-Nevertheless, a complete implementation for efficient linear algebra with Kronecker products does not exist in Python.#footnote[#link("https://github.com/nickelnine37/pykronecker") exists but is unmaintained and does not support non-square matrices or exploitation of their structure.] Hence, this functionality is newly implemented for this work, in the form of a ``` KroneckerLinearOperator``` class extending the lineax package @lineax. This class encapsulates a linear operator that is defined as the Kronecker product of two other linear operators. It never instantiates the full matrix unless ``` as_matrix()``` is explicitly called.
-The notation $A$ and $B$ is used for the Kronecker factors in this chapter to highlight the generality of the implementation. They correspond to Gram matrices on the spaces $PP$ and $XX$ in the notation used throughout this work.
-While storing the full matrix $A times.o B$ for two matrices of shape $(n_A, m_A)$ and $(n_B,m_B)$ respectively would take $cal(O)(n_A n_B m_A m_B)$ space, the ``` KroneckerLinearOperator``` only takes the space required for storing the constituent linear operators, which is $cal(O)(n_A m_A  + n_B m_B)$ in the case of dense matrix operators. If the constituents again have special structure such as diagonality or Kronecker structure, the memory footprint is further reduced. For computations, the class implements the matrix-vector product via the vec-trick:
-$ (A times.o B)v = "vec"(B "mat"(v) A^T) $<vec-trick>
-Here, $"mat"(v)$ denotes the $(m_A times m_B)$-matrix produced from reordering the vector $v$ of length $m_A m_B$ row-wise, and $"vec"$ denotes its inverse, flattening the matrix back to a vector. Using the vec-trick, the matrix-vector product takes $cal(O)(n_A m_A + n_B m_B)$ multiplications instead of the naive $n_A m_A n_B m_B$. For matrix multiplication, the implementation `vmap`'s over the matrix-vector product in the general case. In the special case that the other factor is also a ``` KroneckerLinearOperator```, the multiplication is performed using the mixed-product property:
-$ (A times.o B)(C times.o D) = (A C) times.o (B D) $<mixed-product>
-which again saves computation by operating exclusively on the smaller constituent operators. \
-In the inference mechanism, matrix multiplication with the inverse of the Kronecker-structured Gram matrix is needed.
-Because matrix inversion propagates to the Kronecker factors ($(A times.o B)^(-1) = A^(-1) times.o B^(-1)$), this is in theory easy to implement: The inverse of a ``` KroneckerLinearOperator``` is another ``` KroneckerLinearOperator``` with inverted factors, and all the previous efficient implementations  are directly available. Though, in practice, one of course wants to avoid explicit construction of the matrix inverses for numerical stability. Hence, following the ``` lineax``` architecture, a solver class is implemented that handles linear solves with the KroneckerLinearOperator. Using the rules from above (@vec-trick and @mixed-product), it dispatches the computation to linear solves on the factor operators. This also realizes efficiency gains from exploiting potential structure of the factors (such as triagonality). \
-Lastly, the inference mechanism needs to compute the square of a Kronecker-structured matrix as the covariance update. If the user requests only the posterior variance instead of the full covariance, only the diagonal of this product is required. Here, the Kronecker structure once again admits a simplification:
-$diag((A times.o B)^T (A times.o B)) = diag(A^T A) times.o diag(B^T B)$, which follows from @mixed-product and because the diagonal of Kronecker products is the Kronecker product of diagonals. The expressions $diag(A^T A)$ can be efficiently computed by summing over the element-wise squares of the matrix columns. These tricks combined allow the computation in $cal(O)(n_A m_A + n_B m_B + m_A m_B)$ compared to the naive $cal(O)(n_A^2 n_B^2 m_A m_B)$. This already includes the instantiation of the dense (but still diagonal) result, which the ``` KroneckerLinearOperator``` does not perform eagerly but the inference mechanism must eventually do to obtain the final result.
-
-
- @tab:kronecker-operations sums up the implementation of the discussed operations.
-
-
-#figure(
-table(
-  columns: (auto, auto, auto),
-  inset: 10pt,
-  align: horizon,
-  table.header(
-    [*Operation*], [*Algebraic Trick*], [*Implementation*],
-  ),
-  $(A times.o B)^T$, $=A^T times.o B^T$, [Return new ``` KroneckerLinearOperator``` with transposed factors.],
-  $(A times.o B)v$, $="vec"(B "mat"(v) A^T)$, [Matrix multiplication with factors],
-  $(A times.o B)(C times.o D)$, $=(A C) times.o (B D)$, [Matrix multiplication of factors],
-  $(A times.o B)^(-1) v$, $="vec"(B^(-1) "mat"(v) A^(-T))$, [Linear solves with factors],
-  $(A times.o B)^(-1)(C times.o D)$, $=(A^(-1) C) times.o (B^(-1) D)$, [Linear solves with factors],
-  $"diag"((A times.o B)^T (A times.o B))$, $(sum_i A_(i j)^2)_j times.o (sum_k B_(k l)^2)_l$, [Squared sum on factors]
-), caption: "Kronecker-matrix operations and their efficient implementation."
-)<tab:kronecker-operations>
 
 === Conditioning
 
