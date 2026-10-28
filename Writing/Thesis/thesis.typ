@@ -247,6 +247,7 @@ $ k_P (p,p') = k_"base" (f(p), f(p')) $
 The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$.
 
 == Posterior Inference
+<sec:posterior-inference>
 
 Let $P_"test" in PP^(n_P_"test")$ the parameters of interest at inference time, and $X_"test" in XX^(n_X_"test")$ the points at which the function is to be evaluated, with $n_P_"test"$ and $n_X_"test"$ arbitrary integers. Define $Z_"test" = (P_"test", X_"test")$.
 The goal is to compute the posterior distribution attained by evaluating the prior Gaussian process (@eq:prior) after conditioning it on the data (@eq:data-condition) and functional information (@eq:functional-condition). As explained in @sec:background-functionals, the functional conditoning can be handled just like normal conditioning (on finite data) as long as the involved quantities are calculated accordingly.
@@ -297,7 +298,6 @@ Gaussian processes are of course not novel, so multiple implementations exist in
 For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
 + The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the deep kernel learning and training.
 + The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
-#inline-note[Mention failure of linpde for fourth derivative of Matern?]
 
 The following subsections describe the implementation following its interface in the sequence a practioner would use it for modelling an operator.
 
@@ -330,7 +330,7 @@ prior = separable_gps.SeparablePrior(prior_P, prior_X)
 
 For the Gaussian likelihood, the full mean vector and Gram matrix of the training data are required. The Kronecker structure cannot be exploited here.
 Together with the fact that training a deep neural network with a possibly high-dimensional input space requires a large dataset, this means that optimization must use mini-batches.
-Most of the implementation for training reuses the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping. Continuing the usage, example, this is what the training could look like:
+Most of the implementation for training reuses the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping. Continuing the usage example, this is what the training could look like:
 
 ```Python
 P_train = ... # some array of shape (n_P_train, d_P)
@@ -395,7 +395,54 @@ table(
 
 === Conditioning
 
+The prior can be conditioned on data and functionals as described in section @sec:posterior-inference.
+The implementation provides a method ``` condition_on_data``` that computes the kernel matrices $k_P (P_"train", P_"train")$ and $k_X (X_"train", X_"train")$, then computes the Cholesky decompositions of those matrices, and uses these to construct a ``` KroneckerLinearOperator``` that represents $C_11$.
+It also computes the data residual $y_D - m(P_"train") times.o m(X_"train").$ These are all the quantities that do not depend on the test set and functionals and as such can be computed eagerly for amortization.
 
+The method ``` condition_on_functional``` requires a functional $cal(L)$ and corresponding data $y_L$, and optionally accepts a scalar uncertainty.
+It does not compute anything eagerly, and instead just saves the given data. This makes it possible to call ``` condition_on_functional``` multiple times to condition on multiple different functionals. Two functionals $cal(L)_1, cal(L)_2$ are combined to the functional $cal(L): u mapsto vec(cal(L)_1 [u], cal(L)_2 [u])$, and the $y$-data and variance are similarly stacked. When computing $k(cal(L),cal(L))$ at inference time, this gives the full functional Gram matrix $mat(k(cal(L)_1, cal(L)_1), k(cal(L)_1, cal(L)_2); k(cal(L)_2, cal(L)_1), k(cal(L)_2, cal(L)_2))$. In comparison to eagerly computing $k(cal(L)_1, cal(L)_1)$ and $k(cal(L)_2, cal(L)_2)$, this procedure retains the cross-covariance between the functional's information. Multiple calls stack the data recursively such that this works for an arbitrary number of different functionals.
+
+The computation of $k_X (cal(L),cal(L)) = cal(L)[x mapsto cal(L)[x' mapsto k_X (x,x')]]$ is not straightforward. $cal(L)[x' mapsto k_X (x,x')]$ is a vector of length $l$, so $x mapsto cal(L)[x' mapsto k_X (x,x')]$ is a vector-valued function, but the functional $L$ is defined on real-valued functions. The notation $cal(L)[x mapsto cal(L)[x' mapsto k_X (x,x')]]$ means that $cal(L)$ applies to every component function of the vector-valued function individually, finally producing an $l times l$-matrix. This can be slow because the outer functional is applied to every index of the output of the inner functional, essentially building the matrix entry by entry. To circumvent this, the user can optionally define the functional to act on vector-valued functions and apply the desired operation on every component function in a vectorized manner. In practice, this means considering an extra batch dimension and replacing any ``` jnp.grad``` with ``` jnp.jac```. When passing ``` vectorize=True``` in the call to ``` condition_on_functional```, the implementation exploits this to compute $k_X (cal(L),cal(L))$ directly via $cal(L)[x mapsto cal(L)[x' mapsto k_X (x,x')]]$ without having to ``` vmap```. The functional is then evaluated exactly $2$ times compared to $2l$ times in the element-wise case. This often improves the time to compute $k_X (cal(L),cal(L))$, but a quantitative analysis has not been performed.
+
+To continue the example, here the trained model is conditioned on a dataset and two functionals. One of them contains gradients of the solution function, one numerically integrates it.
+```Python
+P_cond = ... # some array of shape (n_P_cond, d_P)
+X_cond = ... # some array of shape (n_X_cond, d_S+1)
+y_cond = ... # some array of shape (n_P_cond, n_X_cond)
+D_cond = gpx.SeparableDataset(P_cond, X_cond, y_cond.ravel())
+posterior = fit_model.condition_on_data(D_cond)
+
+# Solution is differentiable at the boundary:
+# du/ds (X_left) - u/ds (X_right) = 0
+T = ... # array of time points at which to condition
+S_left = ... # Left domain boundary
+S_right = ... # Right domain boundary
+X_left = gpx.cartesian_concatenation(T, S_left)
+X_right = gpx.cartesian_concatenation(T, S_right)
+
+def L_smooth(u):
+    grad = jax.grad(u)
+
+    def diff(x_left, x_right):
+        return grad(x_left)[1] - grad(x_right)[1]
+
+    return jax.vmap(diff)(X_left, X_right)
+
+y_smooth = jnp.zeros_like(T)
+cond_posterior.condition_on_functional(L_smooth, y_smooth)
+
+# Integral over space is 0 at times T
+S_integration = ... # integration points in space
+integration_points = gpx.cartesian_concatenation(T, S_integration)
+
+def space_integral(u):
+    values = jax.vmap(u)(integration_points)
+    values = values.reshape(len(T), len(S_integration))
+    return jax.scipy.integrate.trapezoid(values, S_integration, axis=-1)
+
+y_integral = jnp.zeros_like(T)
+cond_posterior.condition_on_functional(space_integral, y_integral)
+```
 === Inference
 
 
