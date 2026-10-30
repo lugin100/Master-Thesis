@@ -295,6 +295,24 @@ def _(S_test, mo, plot_trajectory_animation_2D, y_test):
     return
 
 
+@app.cell
+def _(jnp, y_test):
+    trajectories_test = y_test
+
+    # Test which functionals are fulfilled
+
+    print(
+        jnp.abs(
+            trajectories_test[:, :, 0, :]
+            + trajectories_test[:, :, -1, :]
+            + trajectories_test[:, :, :, 0]
+            + trajectories_test[:, :, :, -1]
+        ).mean()
+    )
+    # -> Space interval borders are 0
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
