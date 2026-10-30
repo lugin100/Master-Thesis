@@ -163,7 +163,7 @@ def _(Path, generate_dataset, prefix, time_subsample_factor):
 @app.cell
 def _(Path, generate_dataset, n_S_train, prefix, time_subsample_factor):
     # Conditioning data
-    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024-ic-values.npz")
+    cond_data_path = Path(f"{prefix}/Conditioning-Data/512.npz")
     n_P_cond = 1024
     seed_cond = 758393675
     n_S_cond = n_S_train
@@ -177,7 +177,7 @@ def _(Path, generate_dataset, n_S_train, prefix, time_subsample_factor):
 @app.cell
 def _(Path, generate_dataset, n_S_train, prefix, time_subsample_factor):
     # Validation data
-    val_data_path = Path(f"{prefix}/Validation-Data/128-ic-values.npz")
+    val_data_path = Path(f"{prefix}/Validation-Data/128.npz")
     n_P_val = 128
     seed_val = 10246756
     n_S_val = n_S_train
