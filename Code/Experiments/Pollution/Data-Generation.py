@@ -52,10 +52,13 @@ def _(jnp):
 
 
 @app.cell
-def _(S_max, dT, ex, jax, n_S, n_T):
+def _(S_max, dT, ex, jax, jnp, n_S, n_T):
     def generate_initial_conditions(key, n):
         ic_gen = ex.ic.RandomGaussianBlobs(
-            num_spatial_dims=2, domain_extent=S_max, num_blobs=1
+            num_spatial_dims=2,
+            domain_extent=S_max,
+            num_blobs=1,
+            position_range=(0.5, 0.5),
         )
         keys = jax.random.split(key, n)
 
@@ -63,7 +66,10 @@ def _(S_max, dT, ex, jax, n_S, n_T):
 
     def compute_numerical_ground_truth(ics):
         def compute_single_trajectory(p):
-            stepper = ex.stepper.Diffusion(2, S_max, n_S, dT, diffusivity=0.01)
+            v = jnp.array((0, -0.6))
+            stepper = ex.stepper.AdvectionDiffusion(
+                2, S_max, n_S, dT, diffusivity=0.04, velocity=v
+            )
             return ex.rollout(stepper, n_T - 1, include_init=True)(p[None, :])
 
         trajectories = jax.vmap(compute_single_trajectory)(ics)
@@ -133,7 +139,7 @@ def _(Path, generate_dataset, prefix, time_subsample_factor):
         generate_dataset(
             seed_train, train_data_path, n_P_train, time_subsample_factor, n_S_train
         )
-    return n_S_train, train_data_path
+    return n_P_train, n_S_train, train_data_path
 
 
 @app.cell
@@ -174,15 +180,17 @@ def _(Path, generate_dataset, prefix):
 
     if not test_data_path.exists():
         generate_dataset(seed_test, test_data_path, n_P_test)
-    return (
-        test_data_path,
-        n_P_test,
-    )
+    return n_P_test, test_data_path
 
 
 @app.cell
 def _(
-    cond_data_path, load_dataset, test_data_path, train_data_path, n_P_train, n_P_test
+    cond_data_path,
+    load_dataset,
+    n_P_test,
+    n_P_train,
+    test_data_path,
+    train_data_path,
 ):
     P_train, X_train, trajectories_train = load_dataset(train_data_path)
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
