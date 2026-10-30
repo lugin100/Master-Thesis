@@ -24,7 +24,7 @@ def _():
 def _(Path, gpx, load_dataset, prefix):
     n_P_test = 100
 
-    cond_data_path = Path(f"{prefix}/Conditioning-Data/1024.npz")
+    cond_data_path = Path(f"{prefix}/Conditioning-Data/512.npz")
     test_data_path = Path(f"{prefix}/Test-Data/{n_P_test}.npz")
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)

@@ -12,18 +12,6 @@ def _():
     from utils.Training import load_dataset
 
     jax.config.update("jax_enable_x64", True)  # Double precision
-    prefix = "Experiments/Pollution/Data"  # for file storage
-    return Path, jnp, load_dataset, prefix
-
-
-@app.cell
-def _():
-    import jax
-    import jax.numpy as jnp
-    from pathlib import Path
-    from utils.Training import load_dataset
-
-    jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Wave/Data"  # for file storage
     return Path, jnp, load_dataset, prefix
 
@@ -36,7 +24,7 @@ def _(Path, load_dataset, prefix):
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
 
     trajectories_test = trajectories_test.reshape(n_P_test, 128, 128)
-    return
+    return (trajectories_test,)
 
 
 @app.cell
@@ -59,15 +47,34 @@ def _(load_inference_result):
     stds = []
     labels = []
 
-    _mean, _std = load_inference_result("Baseline")
+    _mean, _std = load_inference_result("First-Test")
     means.append(_mean)
     stds.append(_std)
     labels.append("Baseline")
 
-    _mean, _std = load_inference_result("Baseline-2")
-    means.append(_mean)
-    stds.append(_std)
-    labels.append("With PDE")
+    # _mean, _std = load_inference_result("Baseline-2")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append("With PDE")
+    return labels, means, stds
+
+
+@app.cell
+def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
+    index_P_test = 1
+    plot_trajectory_animation(
+        S,
+        trajectories_test[index_P_test],
+        pred=means[1][index_P_test],
+        std=stds[1][index_P_test],
+    )
+    mo.video("Experiments/Animation-Buffer/animation.mp4")
+    return
+
+
+@app.cell
+def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
+    plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
     return
 
 
