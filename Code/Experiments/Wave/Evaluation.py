@@ -6,25 +6,44 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import marimo as mo
     import jax
     import jax.numpy as jnp
     from pathlib import Path
     from utils.Training import load_dataset
+    from Plotting import (
+        plot_trajectory_animation,
+        plot_RMSEs,
+    )
+    from utils.Evaluation import (
+        RMSE,
+    )
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Wave/Data"  # for file storage
-    return Path, jnp, load_dataset, prefix
+    return (
+        Path,
+        RMSE,
+        jnp,
+        load_dataset,
+        mo,
+        plot_RMSEs,
+        plot_trajectory_animation,
+        prefix,
+    )
 
 
 @app.cell
-def _(Path, load_dataset, prefix):
+def _(Path, jnp, load_dataset, prefix):
     n_P_test = 100
+    S = jnp.linspace(0, 4, 128)
+    T = jnp.linspace(0, 1.0, 128)
     test_data_path = Path(f"{prefix}/Test-Data/{n_P_test}.npz")
 
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
 
     trajectories_test = trajectories_test.reshape(n_P_test, 128, 128)
-    return (trajectories_test,)
+    return S, T, trajectories_test
 
 
 @app.cell
@@ -65,8 +84,8 @@ def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
     plot_trajectory_animation(
         S,
         trajectories_test[index_P_test],
-        pred=means[1][index_P_test],
-        std=stds[1][index_P_test],
+        pred=means[0][index_P_test],
+        std=stds[0][index_P_test],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
