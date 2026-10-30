@@ -2,7 +2,7 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Beseline",
+    "run_name": "Baseline",
     "data_path": "Experiments/Wave/Data",
     "problem": "Wave",
     "train_data_path": "Train-Data/1024.npz",
@@ -18,10 +18,10 @@ config = {
     "lr_end": 0.1,
     "warmup_steps": 25,
     "total_steps": 500,
-    "batch_size": 256,
+    "batch_size": 32,
     "val_every": 10,
     "early_stopping_patience": 10,
-    "val_batch_size": 128,
+    "val_batch_size": 32,
 }
 
 train_data_path = f"{config['data_path']}/{config['train_data_path']}"
