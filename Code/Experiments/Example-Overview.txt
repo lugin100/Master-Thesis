@@ -1,0 +1,50 @@
+Burgers Equation
+----------------
+
+Dimensions: 1 time + 1 space
+Parameters: IC Parameterization
+Functionals:
+- BCs
+- Space integral
+- PDE (nonlinear, varies)
+
+
+Navier-Stokes
+-------------
+
+Dimensions: 1 time + 2 space
+Parameters: 2 parameters of PDE
+Functionals:
+- Boundary values
+- PDE (nonlinear, varies)
+
+
+Gravitational Waves
+-------------------
+
+Dimensions: 1 time
+Parameters: 6 parameters of black holes
+Functionals:
+- None
+Lots of (correlated) output dimensions
+
+Pollution
+---------
+
+Advection-Diffusion
+Dimensions: 1 time + 2 space
+Parameters: IC
+Functionals:
+- PDE (linear, constant)
+- d/dt int u ds
+
+Wave
+----
+
+Fixed wave speed
+Dimensions: 1 time + 1 space
+Parameters: IC displacement / velocity
+Functionals:
+- PDE (linear, constant)
+- int u ds
+- BCs
