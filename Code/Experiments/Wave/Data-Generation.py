@@ -45,9 +45,9 @@ def _(jnp):
 def _(S_max, dT, ex, jax, jnp, n_S, n_T, v_wave):
     def generate_initial_conditions(key, n):
         gb_gen = ex.ic.RandomGaussianBlobs(
-            1, position_range=(0.5, 0.5), variance_range=(0.01, 0.1)
+            1, position_range=(0.5, 0.5), variance_range=(0.01, 0.03)
         )
-        grf_gen = ex.ic.GaussianRandomField(1, powerlaw_exponent=3.5)
+        grf_gen = ex.ic.GaussianRandomField(1, powerlaw_exponent=4.5)
         v_gen = ex.ic.GaussianRandomField(1, powerlaw_exponent=5)
 
         gb_key, grf_key, v_key = jax.random.split(key, 3)
@@ -60,8 +60,8 @@ def _(S_max, dT, ex, jax, jnp, n_S, n_T, v_wave):
         grf_ics = jax.vmap(lambda key: grf_gen(n_ic, key=key))(grf_keys).squeeze(1)
         v_ics = jax.vmap(lambda key: v_gen(n_ic, key=key))(v_keys).squeeze(1)
 
-        initial_u = grf_ics * 0.95 + gb_ics * 0.05
-        initial_v = v_ics
+        initial_u = gb_ics * 100.0 * grf_ics
+        initial_v = v_ics * 100
         return jnp.concatenate((initial_u, initial_v), axis=1)
 
     def compute_numerical_ground_truth(ics):
@@ -81,7 +81,6 @@ def _(S_max, dT, ex, jax, jnp, n_S, n_T, v_wave):
 
         trajectories = jax.vmap(compute_single_trajectory)(u_0)
         trajectories = trajectories[:, :, 0].squeeze()
-        # Standardize?
         return trajectories
 
     return compute_numerical_ground_truth, generate_initial_conditions
