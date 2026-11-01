@@ -17,7 +17,7 @@ def _():
 
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Wave/Data"  # for file storage
-    return Path, gpx, inference, jnp, load_dataset, load_model, prefix
+    return Path, gpx, inference, jax, jnp, load_dataset, load_model, prefix
 
 
 @app.cell
@@ -36,7 +36,7 @@ def _(Path, gpx, load_dataset, prefix):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    model_name = "Baseline-New-Data"
+    model_name = "Baseline"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{model_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -49,7 +49,47 @@ def _(D, Path, gpx, load_model, prefix):
 
 @app.cell
 def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
-    _name = "New-Data"
+    _name = "Baseline"
+    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+    if _path.exists():
+        raise ValueError("Inference results with this name already exist.")
+
+    print(f"Running inference for model {_name}")
+    _mean, _std = inference(cond_posterior, P_test, X_test, batch_size_P=1)
+    _mean = _mean.reshape(n_P_test, 128, 128)
+    _std = _std.reshape(n_P_test, 128, 128)
+    jnp.savez(_path, mean=_mean, std=_std)
+    return
+
+
+@app.cell
+def _(cond_posterior, gpx, jax, jnp):
+    # Condition on PDE
+
+    T_pde = jnp.linspace(0.0, 1.0, 40)
+    S_pde = jnp.linspace(0.0, 4.0, 80)
+    evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
+    v_wave = 1.0
+
+    def pde(u):
+        jac = jax.jacfwd(u)
+
+        def pde_at(x):
+            du_dtt = jax.jacfwd(lambda x: jac(x)[..., 0])(x)[..., 0]
+            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
+            return du_dtt - v_wave**2 * du_dss
+
+        return jax.vmap(pde_at)(evaluation_points)
+
+    y_pde = jnp.zeros((len(evaluation_points), 1))
+
+    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.05, vectorize=True)
+    return
+
+
+@app.cell
+def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
+    _name = "With-PDE"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         raise ValueError("Inference results with this name already exist.")
