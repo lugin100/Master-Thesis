@@ -66,8 +66,8 @@ def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
 def _(cond_posterior, gpx, jax, jnp):
     # Condition on PDE
 
-    T_pde = jnp.linspace(0.0, 1.0, 40)
-    S_pde = jnp.linspace(0.0, 4.0, 80)
+    T_pde = jnp.linspace(0.0, 1.0, 100)
+    S_pde = jnp.linspace(1.0, 3.0, 200)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     v_wave = 1.0
 
@@ -83,17 +83,17 @@ def _(cond_posterior, gpx, jax, jnp):
 
             return du_dtt - v_wave**2 * du_dss
 
-        return jax.lax.map(pde_at, evaluation_points)
+        return jax.lax.map(pde_at, evaluation_points, batch_size=200)
 
     y_pde = jnp.zeros((len(evaluation_points), 1))
 
-    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.05, vectorize=True)
+    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.0, vectorize=True)
     return
 
 
 @app.cell
 def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
-    _name = "With-PDE"
+    _name = "With-PDE-100x200_S-relevant_uncertainty=0"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         raise ValueError("Inference results with this name already exist.")
