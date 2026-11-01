@@ -36,7 +36,7 @@ def _(Path, gpx, load_dataset, prefix):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    model_name = "Baseline"
+    model_name = "Baseline-New-Data"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{model_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -49,7 +49,7 @@ def _(D, Path, gpx, load_model, prefix):
 
 @app.cell
 def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
-    _name = "First-Test"
+    _name = "New-Data"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         raise ValueError("Inference results with this name already exist.")
