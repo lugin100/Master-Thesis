@@ -340,4 +340,6 @@ Results: Burgers Equation plots look good, one thing Tim would recommend is scal
 Meeting Tim 02.11
 -----------------
 
+How to learn FNO? Problem: IC has no time dimension, so domain is different from solution. Also, want to evaluate at arbitrary points. FNO-GNO?
+
 Keep interpretation of results completely out of chapter 4, or include it and make discussion a broader recap?
