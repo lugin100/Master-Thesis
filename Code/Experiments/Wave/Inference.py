@@ -71,15 +71,19 @@ def _(cond_posterior, gpx, jax, jnp):
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     v_wave = 1.0
 
-    def pde(u):
-        jac = jax.jacfwd(u)
+    def second_derivative(u, x, axis):
+        e = jnp.eye(x.shape[-1], dtype=x.dtype)[axis]
 
+        return jax.jvp(lambda z: jax.jvp(u, (z,), (e,))[1], (x,), (e,))[1]
+
+    def pde(u):
         def pde_at(x):
-            du_dtt = jax.jacfwd(lambda x: jac(x)[..., 0])(x)[..., 0]
-            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
+            du_dtt = second_derivative(u, x, 0)
+            du_dss = second_derivative(u, x, 1)
+
             return du_dtt - v_wave**2 * du_dss
 
-        return jax.vmap(pde_at)(evaluation_points)
+        return jax.lax.map(pde_at, evaluation_points)
 
     y_pde = jnp.zeros((len(evaluation_points), 1))
 
