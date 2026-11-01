@@ -66,34 +66,69 @@ def _(load_inference_result):
     stds = []
     labels = []
 
-    _mean, _std = load_inference_result("First-Test")
+    _mean, _std = load_inference_result("Baseline")
     means.append(_mean)
     stds.append(_std)
     labels.append("Baseline")
 
-    # _mean, _std = load_inference_result("Baseline-2")
+    # _mean, _std = load_inference_result("With-PDE-40x60")
     # means.append(_mean)
     # stds.append(_std)
-    # labels.append("With PDE")
+    # labels.append("With PDE 40x60")
+
+    # _mean, _std = load_inference_result("With-PDE-40x60-T_max-half_S_max-half")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append("With PDE 40x60 on T_max/2, S_max/2 cube")
+
+    # _mean, _std = load_inference_result("With-PDE-30x90_S_relevant")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append("With PDE 30x90 on S in [1,3] cube")
+
+    # _mean, _std = load_inference_result("With-PDE-20x130_S_relevant")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append("With PDE 20x130 on S in [1,3] cube")
+
+    # _mean, _std = load_inference_result("With-PDE-90x30_S_relevant")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append("With PDE 90x30 on S in [1,3] cube")
+
+    # _mean, _std = load_inference_result("With-PDE-50x100_S-relevant")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append("With PDE 50x100 on S in [1,3] cube")
+
+    _mean, _std = load_inference_result("With-PDE-100x200_S-relevant")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("With PDE 100x200 on S in [1,3] cube")
+
+    _mean, _std = load_inference_result("With-PDE-100x200_S-relevant_uncertainty=0")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("With PDE 100x200 on S in [1,3] cube, 0 uncertainty")
     return labels, means, stds
-
-
-@app.cell
-def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
-    index_P_test = 1
-    plot_trajectory_animation(
-        S,
-        trajectories_test[index_P_test],
-        pred=means[0][index_P_test],
-        std=stds[0][index_P_test],
-    )
-    mo.video("Experiments/Animation-Buffer/animation.mp4")
-    return
 
 
 @app.cell
 def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
     plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+    return
+
+
+@app.cell
+def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
+    index_P_test = 0
+    plot_trajectory_animation(
+        S,
+        trajectories_test[index_P_test],
+        pred=means[1][index_P_test],
+        std=stds[1][index_P_test],
+    )
+    mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 
