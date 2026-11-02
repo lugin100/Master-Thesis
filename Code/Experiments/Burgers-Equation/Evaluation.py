@@ -186,8 +186,8 @@ def _(mo):
 
 @app.cell
 def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
-    T_pde = jnp.linspace(0.1, 4.9, 30)
-    S_pde = jnp.linspace(0.1, 4.9, 40)
+    T_pde = jnp.linspace(0.1, 4.9, 100)
+    S_pde = jnp.linspace(0.1, 4.9, 200)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     nu = 0.1
 
@@ -237,6 +237,14 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     y_pde = rhs.reshape(-1, 1)
 
     cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
+    return
+
+
+@app.cell
+def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-100x200"
+    _label = "u|D,PDE_100x200"
+    infer(_name, _label)
     return
 
 
