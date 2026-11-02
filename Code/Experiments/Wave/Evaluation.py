@@ -110,6 +110,11 @@ def _(load_inference_result):
     means.append(_mean)
     stds.append(_std)
     labels.append("With PDE 100x200 on S in [1,3] cube, 0 uncertainty")
+
+    _mean, _std = load_inference_result("With-PDE-100x200_uncertainty=0")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("With PDE 100x200, 0 uncertainty")
     return labels, means, stds
 
 
