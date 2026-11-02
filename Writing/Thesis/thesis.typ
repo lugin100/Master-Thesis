@@ -475,17 +475,54 @@ The neural network is a fully connected network with sigmoid activation througho
 
 == Burgers Equation
 
+=== Problem Description
+
+Plot of exemplary ICs
+Exemplary trajectory animation
+
+=== Model
+
+Exemplary solution animation
+RMSEs
+Sample difficulty vs error
+Calibration
+
 === Functional Conditioning Results
 
+Sequential conditioning RMSEs
+Sequential conditioning Calibration
+Functional error table
+
+==== PDE Conditioning
+
+RMSEs for different linearization functions
+RMSEs for collocation point scale
+
+
 === FNO Comparison
+
+== Wave Equation
+
+=== Problem Description
+
+=== Model
+
+=== Results
+
+Exemplary Trajectory animation
+RMSEs for different PDE scales
+Calibration for different PDE scales
+
+
+== Gravitational Wave Surrogate Modelling
+
+=== Existing Methodology
+
+=== Flexible Reduced Order Modelling
 
 == Navier Stokes
 
 === SBI Parameter Inference
-
-== Gravitational Wave Surrogate Modelling
-
-=== Flexible Reduced Order Modelling
 
 #pagebreak()
 = Discussion
