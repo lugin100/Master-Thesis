@@ -227,7 +227,11 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
 
             return du_dt + m_x * du_ds + m_s_x * u_x - nu * du_dss
 
-        return jax.lax.map(pde_at, evaluation_points, m_vals, m_s_vals, batch_size=200)
+        return jax.lax.map(
+            lambda args: pde_at(*args),
+            (evaluation_points, m_vals, m_s_vals),
+            batch_size=200,
+        )
 
     rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
     y_pde = rhs.reshape(-1, 1)
