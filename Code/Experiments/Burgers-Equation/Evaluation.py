@@ -284,6 +284,14 @@ def _(infer):
     return
 
 
+@app.cell
+def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-30x40-quick"
+    _label = "u|D,PDE_30x40-quick"
+    infer(_name, _label)
+    return
+
+
 @app.cell(disabled=True)
 def _(S_max, T, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
