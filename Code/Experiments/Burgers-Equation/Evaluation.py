@@ -211,15 +211,23 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     m_ss_vals = m_ss(evaluation_points)
 
     def pde(u):
-        jac = jax.jacfwd(u)
+        def basis(x, i):
+            return jnp.zeros_like(x).at[i].set(1.0)
 
         def pde_at(x, m_x, m_s_x):
-            du_dt = jac(x)[..., 0]
-            du_ds = jac(x)[..., 1]
-            du_dss = jax.jacfwd(lambda x: jac(x)[..., 1])(x)[..., 1]
-            return du_dt + m_x * du_ds + m_s_x * u(x) - nu * du_dss
+            e_t = basis(x, 0)
+            e_s = basis(x, 1)
 
-        return jax.vmap(pde_at)(evaluation_points, m_vals, m_s_vals)
+            u_x, du_dt = jax.jvp(u, (x,), (e_t,))
+
+            def du_ds_fn(z):
+                return jax.jvp(u, (z,), (basis(z, 1),))[1]
+
+            du_ds, du_dss = jax.jvp(du_ds_fn, (x,), (e_s,))
+
+            return du_dt + m_x * du_ds + m_s_x * u_x - nu * du_dss
+
+        return jax.lax.map(pde_at, evaluation_points, m_vals, m_s_vals, batch_size=200)
 
     rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
     y_pde = rhs.reshape(-1, 1)
