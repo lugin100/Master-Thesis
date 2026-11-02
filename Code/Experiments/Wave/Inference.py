@@ -51,14 +51,14 @@ def _(D, Path, gpx, load_model, prefix):
 def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
     _name = "Baseline"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
-    if _path.exists():
-        raise ValueError("Inference results with this name already exist.")
+    # if _path.exists():
+    #    raise ValueError("Inference results with this name already exist.")
 
-    print(f"Running inference for model {_name}")
-    _mean, _std = inference(cond_posterior, P_test, X_test, batch_size_P=1)
-    _mean = _mean.reshape(n_P_test, 128, 128)
-    _std = _std.reshape(n_P_test, 128, 128)
-    jnp.savez(_path, mean=_mean, std=_std)
+    # print(f"Running inference for model {_name}")
+    # _mean, _std = inference(cond_posterior, P_test, X_test, batch_size_P=1)
+    # _mean = _mean.reshape(n_P_test, 128, 128)
+    # _std = _std.reshape(n_P_test, 128, 128)
+    # jnp.savez(_path, mean=_mean, std=_std)
     return
 
 
@@ -67,7 +67,7 @@ def _(cond_posterior, gpx, jax, jnp):
     # Condition on PDE
 
     T_pde = jnp.linspace(0.0, 1.0, 100)
-    S_pde = jnp.linspace(1.0, 3.0, 200)
+    S_pde = jnp.linspace(0.0, 4.0, 200)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     v_wave = 1.0
 
@@ -93,7 +93,7 @@ def _(cond_posterior, gpx, jax, jnp):
 
 @app.cell
 def _(P_test, Path, X_test, cond_posterior, inference, jnp, n_P_test, prefix):
-    _name = "With-PDE-100x200_S-relevant_uncertainty=0"
+    _name = "With-PDE-100x200_uncertainty=0"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         raise ValueError("Inference results with this name already exist.")
