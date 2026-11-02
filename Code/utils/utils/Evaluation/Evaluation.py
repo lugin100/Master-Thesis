@@ -116,6 +116,7 @@ def CRPS(ground_truth, predicted_mean, predicted_std):
     std = predicted_std.flatten()
     std = np.maximum(std, 1e-10)
     z = (gt - mean) / std
-    phi = norm.pdf(z)
-    CRPS = std * (z * (2 * phi - 1) + 2 * phi - 1 / np.sqrt(np.pi))
-    return CRPS
+    pdf = norm.pdf(z)
+    cdf = norm.cdf(z)
+    crps = std * (z * (2 * cdf - 1) + 2 * pdf - 1 / np.sqrt(np.pi))
+    return crps
