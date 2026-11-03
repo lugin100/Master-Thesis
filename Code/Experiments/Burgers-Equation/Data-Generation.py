@@ -18,7 +18,7 @@ def _():
     import exponax as ex
     from pathlib import Path
     from utils.Training import load_dataset
-    from Plotting import plot_initial_conditions
+    from Plotting import plot_initial_conditions, plot_trajectory_animation, save
     import gpjax as gpx
 
     jax.config.update("jax_enable_x64", True)  # Double precision
@@ -31,7 +31,9 @@ def _():
         jnp,
         load_dataset,
         plot_initial_conditions,
+        plot_trajectory_animation,
         prefix,
+        save,
     )
 
 
@@ -207,9 +209,13 @@ def _(P_train, X_train, trajectories_train):
 
 
 @app.cell
-def _(S, plot_initial_conditions, trajectories_test):
+def _(S, plot_initial_conditions, save, trajectories_test):
     # Data visualizations
-    plot_initial_conditions(S, trajectories_test[:20, 0, :], "Test set")
+    plot = plot_initial_conditions(
+        S, trajectories_test[:20, 0, :], "Initial Condition Test Set Samples"
+    )
+    save(plot, "Experiments/Burgers-Equation/Plots/IC-Samples")
+    plot
     return
 
 
@@ -218,6 +224,15 @@ def _(S_max, jnp, n_S_train, plot_initial_conditions, trajectories_train):
     plot_initial_conditions(
         jnp.linspace(0, S_max, n_S_train), trajectories_train[:20, 0, :], "Train set"
     )
+    return
+
+
+@app.cell
+def _(S, T, mo, plot_trajectory_animation, trajectories_test):
+    plot_trajectory_animation(
+        T, S, trajectories_test[2], title="Ground truth trajectory"
+    )
+    mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
 
 

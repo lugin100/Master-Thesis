@@ -7,6 +7,8 @@ from tueplots import bundles
 
 import matplotlib.style
 
+plt.rcParams["text.usetex"] = True
+
 matplotlib.style.use("default")
 plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
@@ -19,19 +21,19 @@ c1 = colors[1]
 
 
 def plot_trajectory_animation(
-    S_test, truth, S_train=None, y_train=None, pred=None, std=None
+    T, S, truth, S_train=None, y_train=None, pred=None, std=None, title=None
 ):
     fig, ax = plt.subplots()
-    (line1,) = ax.plot(S_test, truth[0, :], label="True Solution", color=c0)
+    (line1,) = ax.plot(S, truth[0, :], label="True Solution", color=c0)
     if S_train is not None and y_train is not None:
         y_train = y_train.reshape((-1, len(S_train)))
         sparse_factor = truth.shape[0] / y_train.shape[0]
         points = ax.scatter(S_train, y_train[0, :], label="Training data", color=c0)
     if pred is not None:
-        (line2,) = ax.plot(S_test, pred[0, :], label="Posterior mean", color=c1)
+        (line2,) = ax.plot(S, pred[0, :], label="Posterior mean", color=c1)
     if std is not None:
         fill = ax.fill_between(
-            S_test,
+            S,
             pred[0, :] - std[0, :],
             pred[0, :] + std[0, :],
             label="Posterior Uncertainty",
@@ -39,14 +41,16 @@ def plot_trajectory_animation(
             color=c1,
         )
     ax.grid()
-    ax.set_xlabel("S")
-    ax.set_ylabel("u")
-    fig.legend(loc="upper right")
+    ax.set_xlabel("$s$")
+    ax.set_ylabel("$u(t,s)$")
+    # fig.legend(loc="upper right")
+    fig.suptitle(title)
+    text = ax.text(-0.1, 1.4, "$t=0$")
 
     def update(frame):
         line1.set_ydata(truth[frame, :])
         output = [line1]
-        if S_test is not None and y_train is not None:
+        if S is not None and y_train is not None:
             if frame % sparse_factor == 0:
                 train_index = int(frame / sparse_factor)
                 new = jnp.column_stack((S_train, y_train[train_index, :]))
@@ -61,12 +65,13 @@ def plot_trajectory_animation(
         if std is not None:
             deviation = 2 * std[frame, :]
             dummy = ax.fill_between(
-                S_test, pred[frame, :] - deviation, pred[frame, :] + deviation
+                S, pred[frame, :] - deviation, pred[frame, :] + deviation
             )
             dp = dummy.get_paths()[0]
             dummy.remove()
             fill.set_paths([dp.vertices])
             output.append(fill)
+        text.set_text(f"$t={T[frame]:.2f}$")
         return output
 
     frames = truth.shape[0]
@@ -79,11 +84,11 @@ def plot_trajectory_animation(
 def plot_initial_conditions(S, ics, title, alt_color=False):
     c = c1 if alt_color else c0
     plt.plot(S, ics.mT, color=c)
-    plt.xlabel("S")
-    plt.ylabel("u")
+    plt.xlabel("$s$")
+    plt.ylabel("$u(t=0,s)$")
     plt.grid()
     if title is not None:
-        plt.title(title)
+        plt.title(title, weight="bold")
     return plt.gca()
 
 
