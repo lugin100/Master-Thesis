@@ -477,8 +477,32 @@ The neural network is a fully connected network with sigmoid activation througho
 
 === Problem Description
 
-Plot of exemplary ICs
-Exemplary trajectory animation
+This example concerns Burgers Equation, a nonlinear PDE, in one spatial dimension:
+
+$ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $
+
+It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on dimensionless units $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic boundary conditions. The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
+The initial conditions are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 initial conditions drawn from this distribution. @fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax``` by #cite(<exponax>, form: "prose").
+
+
+#figure(
+  image("Figures/Burgers/IC-Samples", width: 80%),
+  caption: [20 Samples drawn from the distribution of initial conditions.],
+) <fig:burgers-ICs>
+
+
+#figure(
+  image("Figures/Animation-Placeholder.pdf", width: 80%),
+  caption: [An exemplary ground truth trajectory following Burgers equation.],
+) <fig:burgers-ground-truth>
+
+
+
+
+
+//,
+//  caption: [Exemplary ground truth trajectory.],
+// <fig:burgers-ground-truth>
 
 === Model
 
@@ -493,11 +517,10 @@ Sequential conditioning RMSEs
 Sequential conditioning Calibration
 Functional error table
 
-==== PDE Conditioning
-
 RMSEs for different linearization functions
 RMSEs for collocation point scale
 
+=== Out-of-Distribution Evaluation
 
 === FNO Comparison
 
