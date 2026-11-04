@@ -18,7 +18,12 @@ def _():
     import exponax as ex
     from pathlib import Path
     from utils.Training import load_dataset
-    from Plotting import plot_initial_conditions, plot_trajectory_animation, save
+    from Plotting import (
+        plot_initial_conditions,
+        plot_trajectory_animation,
+        plot_trajectory_static,
+        save,
+    )
     import gpjax as gpx
 
     jax.config.update("jax_enable_x64", True)  # Double precision
@@ -32,6 +37,7 @@ def _():
         load_dataset,
         plot_initial_conditions,
         plot_trajectory_animation,
+        plot_trajectory_static,
         prefix,
         save,
     )
@@ -233,6 +239,15 @@ def _(S, T, mo, plot_trajectory_animation, trajectories_test):
         T, S, trajectories_test[2], title="Ground truth trajectory"
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
+    return
+
+
+@app.cell
+def _(S, T, plot_trajectory_static, save, trajectories_test):
+    _plot = plot_trajectory_static(
+        T, S, trajectories_test[2], title="Exemplary ground truth trajectory"
+    )
+    save(_plot, "Experiments/Burgers-Equation/Plots/Exemplary-Trajectory")
     return
 
 
