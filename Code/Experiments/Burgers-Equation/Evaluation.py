@@ -20,6 +20,7 @@ def _():
     import gpjax as gpx
     from Plotting import (
         plot_trajectory_animation,
+        plot_trajectory_static,
         plot_RMSEs,
         plot_difficulty_vs_error,
         plot_calibration_curve,
@@ -56,6 +57,7 @@ def _():
         plot_calibration_curve,
         plot_difficulty_vs_error,
         plot_trajectory_animation,
+        plot_trajectory_static,
         prefix,
         save,
     )
@@ -176,6 +178,74 @@ def _(
     return infer, labels, means, stds
 
 
+@app.cell
+def _(
+    RMSE,
+    S,
+    T,
+    compute_calibration,
+    difficulty_and_error,
+    labels,
+    means,
+    plot_RMSEs,
+    plot_calibration_curve,
+    plot_difficulty_vs_error,
+    plot_trajectory_static,
+    save,
+    stds,
+    trajectories_test,
+    trajectories_train,
+):
+    # Example
+    _index_P_test = 2
+    _plot = plot_trajectory_static(
+        T,
+        S,
+        trajectories_test[_index_P_test],
+        pred=means[0][_index_P_test],
+        std=stds[0][_index_P_test],
+        title="Exemplary posterior trajectory",
+    )
+    save(
+        _plot,
+        "Experiments/Burgers-Equation/Plots/Without-functionals/Exemplary-Predicted-Trajectory",
+    )
+
+    # RMSE
+    _plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+    save(
+        _plot,
+        "Experiments/Burgers-Equation/Plots/Without-functionals/RMSE",
+    )
+
+    # Sample difficulty vs. error
+    difficulty, rmses = difficulty_and_error(
+        trajectories_test,
+        trajectories_train,
+        means[0],
+    )
+    _plot = plot_difficulty_vs_error(difficulty, rmses, [labels[0]])
+    save(
+        _plot,
+        "Experiments/Burgers-Equation/Plots/Without-functionals/Difficulty",
+    )
+
+    # Calibration
+    _conf_levels, _coverages = compute_calibration(trajectories_test, means, stds)
+    _plot = plot_calibration_curve(_conf_levels, _coverages, labels)
+    save(
+        _plot,
+        "Experiments/Burgers-Equation/Plots/Without-functionals/Calibration",
+    )
+    print(RMSE(trajectories_test, means[0]))
+    return
+
+
+@app.cell
+def _():
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -184,7 +254,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     T_pde = jnp.linspace(0.1, 4.9, 100)
     S_pde = jnp.linspace(0.1, 4.9, 200)
@@ -375,9 +445,10 @@ def _(mo):
 
 
 @app.cell
-def _(S, means, mo, plot_trajectory_animation, stds, trajectories_test):
+def _(S, T, means, mo, plot_trajectory_animation, stds, trajectories_test):
     index_P_test = 1
     plot_trajectory_animation(
+        T,
         S,
         trajectories_test[index_P_test],
         pred=means[1][index_P_test],
@@ -413,26 +484,6 @@ def _(labels, stds):
     print("Mean of standard deviation")
     for _label, _std in zip(labels, stds):
         print(f"{_label}:  {_std.mean():.3f}")
-    return
-
-
-@app.cell
-def _(
-    difficulty_and_error,
-    labels,
-    means,
-    plot_difficulty_vs_error,
-    trajectories_test,
-    trajectories_train,
-):
-    # Sample difficulty vs. error
-    difficulty, rmses = difficulty_and_error(
-        trajectories_test,
-        trajectories_train,
-        means[0],
-    )
-
-    plot_difficulty_vs_error(difficulty, rmses, [labels[1]])
     return
 
 

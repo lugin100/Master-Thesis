@@ -14,7 +14,7 @@ plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
 colors = tueplots.constants.color.palettes.tue_plot
-colors[:2] = colors[:2][::-1]
+# colors[:2] = colors[:2][::-1]
 c0 = colors[0]
 c1 = colors[1]
 
@@ -84,9 +84,9 @@ def plot_trajectory_static(
     T, S, truth, S_train=None, y_train=None, pred=None, std=None, title=None
 ):
     frames = truth.shape[0]
-    frame_indices = np.linspace(0, frames, 6).round().astype(int)
+    frame_indices = np.linspace(0, frames - 1, 6).round().astype(int)
 
-    fig, axs = plt.subplots(2, 3, figsize=(12, 6), sharex="col", sharey="row")
+    fig, axs = plt.subplots(2, 3, figsize=(8, 5), sharex="col", sharey="row")
     axs = axs.ravel()
 
     y_train_reshaped = None
@@ -98,7 +98,7 @@ def plot_trajectory_static(
     ylim0 = None
 
     for i, (ax, frame) in enumerate(zip(axs, frame_indices)):
-        ax.plot(S, truth[frame, :], label="True Solution", color=c0)
+        ax.plot(S, truth[frame, :], label="True solution", color=c1)
 
         if S_train is not None and y_train_reshaped is not None:
             if frame % sparse_factor == 0:
@@ -107,11 +107,11 @@ def plot_trajectory_static(
                     S_train,
                     y_train_reshaped[train_index, :],
                     label="Training data",
-                    color=c0,
+                    color=c1,
                 )
 
         if pred is not None:
-            ax.plot(S, pred[frame, :], label="Posterior mean", color=c1)
+            ax.plot(S, pred[frame, :], label="Posterior mean", color=c0)
 
         if std is not None:
             deviation = 2 * std[frame, :]  # matches the FuncAnimation update
@@ -119,9 +119,9 @@ def plot_trajectory_static(
                 S,
                 pred[frame, :] - deviation,
                 pred[frame, :] + deviation,
-                label="Posterior Uncertainty",
+                label="Posterior standard deviation",
                 alpha=0.4,
-                color=c1,
+                color=c0,
             )
 
         ax.grid()
@@ -145,6 +145,7 @@ def plot_trajectory_static(
     fig.suptitle(title, weight="bold")
     plt.tight_layout()
     plt.sca(axs[-1])
+    plt.legend()
     return plt.gca()
 
 
@@ -164,8 +165,8 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
         predictions = [predictions]
     if not isinstance(labels, list):
         labels = [labels]
-    fig = plt.figure(figsize=(10, 6))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.3)
+    fig = plt.figure(figsize=(8, 5))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.5)
 
     ax_a = fig.add_subplot(gs[:, 0])  # Left: full figure height
     ax_t = fig.add_subplot(gs[0, 1])  # Top right
@@ -200,27 +201,24 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_t.plot(T_test, rmse_t, label=labels)
     ax_t.set_title("RMSE over time", weight="bold")
     ax_t.set_ylim(0, None)
-    ax_t.set_xlabel("T")
-    ax_t.set_ylabel("RMSE")
+    ax_t.set_xlabel("$t$")
     ax_t.legend()
-    if ground_truth.ndim == 4:
-        labels = sum([[label + "_S_0", label + "_S_1"] for label in labels], [])
     ax_s.plot(S_test, rmse_s.T, label=labels)
     ax_s.set_ylim(0, None)
     ax_s.set_title("RMSE over space", weight="bold")
-    ax_s.set_xlabel("S")
-    ax_s.set_ylabel("RMSE")
+    ax_s.set_xlabel("$s$")
     ax_s.legend()
     fig.tight_layout()
     return fig.gca()
 
 
 def plot_difficulty_vs_error(difficulty, rmses, labels):
+    plt.figure(figsize=(8, 5))
     lim = max(max(max(rmses)), max(difficulty)) * 1.05
     for rmse, label in zip(rmses, labels):
         plt.scatter(difficulty, rmse, marker="x", label=label)
-    plt.xlabel("Min RMSE between test IC and train ICs")
-    plt.ylabel("RMSE between test trajectory\n and prediction")
+    plt.xlabel("RMSE between test IC and closest train IC")
+    plt.ylabel("RMSE between ground truth\n and prediction")
     plt.xlim(0, lim)
     plt.ylim(0, lim)
     plt.grid(True, alpha=0.3)
@@ -229,6 +227,7 @@ def plot_difficulty_vs_error(difficulty, rmses, labels):
 
 
 def plot_calibration_curve(conf_levels, coverages, labels):
+    plt.figure(figsize=(8, 5))
     for coverage, label in zip(coverages, labels):
         plt.plot(conf_levels, coverage, label=label)
     plt.title("Calibration curve", weight="bold")
@@ -277,4 +276,5 @@ def plot_std_evolution(stds, labels, S):
 
 def save(plot, path):
     plot.figure.savefig(path, format="pdf", bbox_inches="tight")
+    plt.clf()
     return plot
