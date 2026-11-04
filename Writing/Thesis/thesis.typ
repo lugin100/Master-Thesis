@@ -4,12 +4,13 @@
 #import "@preview/drafting:0.2.2": inline-note, margin-note, set-margin-note-defaults
 #set-margin-note-defaults(side: left)
 
+#import "@preview/acrostiche:0.7.0": *
+
 
 // Custom rules & layout
 
 // Citation style
 #set cite(style: "custom-style.csl")
-
 
 // Equation numbering
 #set math.equation(numbering: "(1)")
@@ -101,7 +102,16 @@ Also, we can refer to @tab_example and @fig_gp. A link to an externel document #
 #margin-note[This is a margin todo note.] #inline-note[This is an inline todo note.]
 
 */
-#inline-note[Add list of used acronyms]
+
+#init-acronyms((
+  "DE": ("Differential Equation","Differential Equations"),
+  "PDE": ("Partial Differential Equation", "Partial Differential Equations"),
+  "IC": ("Initial Condition"),
+  "SBI": ("Simulation-Based Inference"),
+  "GP": ("Gaussian Process", "Gaussian Processes"),
+  "RMSE": ("Root Mean Square Error")
+))
+#print-index(title: "List of Acronyms", row-gutter: 6pt)
 
 #pagebreak()
 = Introduction
@@ -143,30 +153,30 @@ This chapter presents the existing theory and results which this work builds upo
 
 == Simulation <sec:simulation>
 
-As discussed in the introduction, many simulation problems can be described by a differential equation (DE). In its most general form, differential equations are equations that relate a function with its derivatives @DE-book @pde-applications. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
+As discussed in the introduction, many simulation problems can be described by a #acr("DE"). In its most general form, differential equations are equations that relate a function with its derivatives @DE-book @pde-applications. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
 
-A simple to understand example for this is the motion of a pendulum under the influence of gravity, which is taken from #cite(<Pendulum-Example>, form: "prose"). The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the DE $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
-In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the DE and an initial condition is the so-called initial value problem. For other DEs, different constraints such as boundary conditions (conditions on the function's value at its domain boundaries) or mixes of initial and boundary conditions, are of interest.
-The process of computing a solution from a given initial and/or boundary condition is termed forward problem. Often, inverse problems are of even greater interest: Computing the conditions that led to the dynamics of a specific system @inverse-problems. In the example's context, this would be finding the initial conditions $(theta_0, omega_0)$ that led to the observed trajectory $theta(t)$. It can also mean finding parameters of the DE (such as the gravitational constant $g$ or the drag coefficient $c$) given the trajectory and initial conditions.
+A simple to understand example for this is the motion of a pendulum under the influence of gravity, which is taken from #cite(<Pendulum-Example>, form: "prose"). The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the #acr("DE") $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
+In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the #acr("DE") and an #acr("IC") is the so-called initial value problem. For other DEs, different constraints such as boundary conditions (conditions on the function's value at its domain boundaries) or mixes of initial and boundary conditions, are of interest.
+The process of computing a solution from a given initial and/or boundary condition is termed forward problem. Often, inverse problems are of even greater interest: Computing the conditions that led to the dynamics of a specific system @inverse-problems. In the example's context, this would be finding the #acrpl("IC") $(theta_0, omega_0)$ that led to the observed trajectory $theta(t)$. It can also mean finding parameters of the #acr("DE") (such as the gravitational constant $g$ or the drag coefficient $c$) given the trajectory and #acrpl("IC").
 
 For the purpose of this work, these problems are put into an abstracted mathematical framework:
-Let $p$ a vector of parameters from some space of possible parameters $PP$. This can encode anything from initial conditions or boundary conditions to DE parameters. Let there also be a domain $XX$ of the solution, often a subset of spacetime. Then $u_p: XX -> RR$ denotes the solution function of the DE given parameters $p$. In this notation, the mapping $p mapsto u_p$ realizes the forward problem, and its inverse ($u_p mapsto p$) the inverse problem.
+Let $p$ a vector of parameters from some space of possible parameters $PP$. This can encode anything from #acrpl("IC") or boundary conditions to #acr("DE") parameters. Let there also be a domain $XX$ of the solution, often a subset of spacetime. Then $u_p: XX -> RR$ denotes the solution function of the #acr("DE") given parameters $p$. In this notation, the mapping $p mapsto u_p$ realizes the forward problem, and its inverse ($u_p mapsto p$) the inverse problem.
 
-In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem @uniqueness-theorems-odes @uniqueness-theorem-poisson. This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of initial conditions $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail partial differential equations (PDEs), meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the DE involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) DEs is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist @numerical-pde-methods.
+In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem @uniqueness-theorems-odes @uniqueness-theorem-poisson. This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of #acrpl("IC") $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail #acrpl("PDE"), meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the #acr("DE") involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) #acrpl("DE") is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist @numerical-pde-methods.
 
-Inverse problems cannot be solved directly via numerical methods. Instead, one promising approach is that of Bayesian inference @Bayesian-Statistics. Here, a posterior probability distribution over the parameters given the solution trajectory is computed. This requires the formulation of a likelihood function which represents the likelihood of seeing a solution given a parameter vector $p$. Though precisely because the forward problem cannot be solved analytically, this likelihood is intractable. Simulation-based inference (SBI) tackles this to perform Bayesian inference without access to a closed-form likelihood @SBI-General @SBI-Application. SBI uses pairs of data $(p, u_p (x))$ in order to learn a surrogate of the likelihood or the posterior directly. This voids the need for a closed-form likelihood, but instead relies on many simulations in order to train a neural network.
+Inverse problems cannot be solved directly via numerical methods. Instead, one promising approach is that of Bayesian inference @Bayesian-Statistics. Here, a posterior probability distribution over the parameters given the solution trajectory is computed. This requires the formulation of a likelihood function which represents the likelihood of seeing a solution given a parameter vector $p$. Though precisely because the forward problem cannot be solved analytically, this likelihood is intractable. #acr("SBI") tackles this to perform Bayesian inference without access to a closed-form likelihood @SBI-General @SBI-Application. #acr("SBI") uses pairs of data $(p, u_p (x))$ in order to learn a surrogate of the likelihood or the posterior directly. This voids the need for a closed-form likelihood, but instead relies on many simulations in order to train a neural network.
 
 
 == Gaussian Processes
 
-Gaussian processes are the most fundamental methodological concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by #cite(<GPs-book>, form: "prose") that this section is based on. \
-A Gaussian process (GP) is a stochastic process, i.e. a distribution over functions $u$. It is called Gaussian due to its defining property: Given a set of evaluation points ${z_i| i in {1,...,n}}$ on the domain of $u$, the joint distribution of $(u(z_i))_i$ under the GP is a multivariate Gaussian distribution.
+The #acr("GP") is the most fundamental methodological concept to this work. Hence, a concise overview is given here, and a more thorough introduction can be found in the standard book by #cite(<GPs-book>, form: "prose") that this section is based on. \
+A #acr("GP") is a stochastic process, i.e. a distribution over functions $u$. It is called Gaussian due to its defining property: Given a set of evaluation points ${z_i| i in {1,...,n}}$ on the domain of $u$, the joint distribution of $(u(z_i))_i$ under the #acr("GP") is a multivariate Gaussian distribution.
 Let $m(z) := EE[u(z)]$ the function mapping a point $z$ to the mean of $u(z)$ under the distribution of $u$, and similarly, $k(z,z') := CC"ov"[u(z), u(z')]$ the function for the covariance.
-Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any GP: $ u(z) ~ cal(G P)(m(z), k(z,z)) $
+Because the Gaussian distribution is completely parameterized by its mean and covariance, the mean and covariance function  completely parameterize any #acr("GP"): $ u(z) ~ cal(G P)(m(z), k(z,z)) $
 This mathematical construct draws its practical importance from the fact that it allows Bayesian inference in closed form.
 Given a dataset $cal(D) = {(z_i,y_i) | i in {1,...,n}}$ of $n$ observations, the goal is to find a function $u$ that explains the relationship of $z$ and $y$ up to Gaussian noise:
 $ forall i: y_i = u(z_i) + epsilon_i, quad epsilon ~ cal(N)(0,Sigma) $<eq:modelassumption>
-For Bayesian inference, also a GP prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @eq:modelassumption using Bayes rule. The resultant posterior is again a GP, parameterized by the following mean and covariance function:
+For Bayesian inference, also a #acr("GP") prior $cal(G P)(m,k)$ is necessary, which describes the initial guess of the function distribution. The prior can be conditioned on the data with the likelihood as described by @eq:modelassumption using Bayes rule. The resultant posterior is again a #acr("GP"), parameterized by the following mean and covariance function:
 $ m|_cal(D) (dot) &= m(dot)&& +k(dot,Z)(k(Z,Z) + Sigma)^(-1) (y - m(Z)) \
 k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<eq:posterior-update>
 These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$. \
@@ -179,12 +189,12 @@ $ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
   $
 #inline-note[Missing kernel definitions?]
 where $rho$ and $sigma$ are hyperparameters that can be tuned to the problem using maximum likelihood in order to find a representative prior.
-#footnote("Strictly speaking, the unconditioned GP with optimized hyperparameters is not a prior anymore, in the sense that it did see training data. Nevertheless it will still be referred to as a prior throughout this work, since it is the object that is conditioned on data to produce the posterior.")
+#footnote([Strictly speaking, the unconditioned #acr("GP") with optimized hyperparameters is not a prior anymore, in the sense that it did see training data. Nevertheless it will still be referred to as a prior throughout this work, since it is the object that is conditioned on data to produce the posterior.])
 
 == Functional Conditioning
 <sec:background-functionals>
 
-Especially, but not restricted to, the case of learning the solution function of a differential equation, one might want to condition the GP not just on data, but on more abstract physical information. These information can often be described by a functional, that is a function $cal(L)$ mapping the solution function $u$ to a vector $cal(L)[u] in RR^l$. The standard process of conditioning on data is an instance of this: In this case, the functional $cal(L)$ _evaluates_ the function $u$ at data points $x_i$: $cal(L)[u] = (u(x_i))_i$. The usual condition (see @eq:modelassumption) can then be stated in terms of the functional as $ y = cal(L)[u] + epsilon, quad epsilon ~ cal(N)(0,Sigma). $ The posterior update formulas (see @eq:posterior-update)
+Especially, but not restricted to, the case of learning the solution function of a differential equation, one might want to condition the #acr("GP") not just on data, but on more abstract physical information. These information can often be described by a functional, that is a function $cal(L)$ mapping the solution function $u$ to a vector $cal(L)[u] in RR^l$. The standard process of conditioning on data is an instance of this: In this case, the functional $cal(L)$ _evaluates_ the function $u$ at data points $x_i$: $cal(L)[u] = (u(x_i))_i$. The usual condition (see @eq:modelassumption) can then be stated in terms of the functional as $ y = cal(L)[u] + epsilon, quad epsilon ~ cal(N)(0,Sigma). $ The posterior update formulas (see @eq:posterior-update)
 can also be expressed with the functional by replacing the explicit evaluation at $X$:
 $ m(X) &"becomes" cal(L)[m] &&=: m(cal(L)) \
 k(dot, X) &"becomes" cal(L)[y mapsto k(dot, y)] &&=: k(dot,cal(L)) \
@@ -216,7 +226,7 @@ This chapter presents first the mathematical framework and ideas and then the im
 
 Let $XX subset.eq RR^(d_S + 1)$ some space of spatiotemporal coordinates with $d_S$ displacement coordinates and one time coordinate. Let $PP subset.eq RR^(d_P)$ some parameter space, as introduced in section @sec:simulation. \
 The goal is to model a latent function $u: PP times XX -> RR$ based on finite datapoints and functional information. \
-Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of DE operators, this is the solution or trajectory of the DE for a given set of parameters $p$.
+Let $u_p: XX -> RR$ denote the function $x mapsto u(p,x)$ for a fixed parameter value $p$. In the interpretation of #acr("DE") operators, this is the solution or trajectory of the #acr("DE") for a given set of parameters $p$.
 
 The latent function is modelled through a Gaussian process:
 $ u_p (x) ~ cal(G P)(m((p,x)), thick k((p,x),(p',x')) $<eq:prior>
@@ -238,8 +248,8 @@ Here, $y_L in RR^l$ is the (uncertain) true value of the functional evaluated on
 == Deep Kernel Learning
 <sec:dkl>
 
-As is usual in GP regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
-For the purpose of learning a DE solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic DE from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
+As is usual in #acr("GP") regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
+For the purpose of learning a #acr("DE") solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic #acr("DE") from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
 In practice, this means that simple, off-the-shelf kernels are unable to encompass the complexity of the true function even with optimized hyperparameters. Another problem is that the parameter space can be rather high-dimensional, for example when encoding the intitial function at disretized points in space. \
 For these reason,s this work uses deep kernel learning, a technique first described in @DKL. Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
 $ k_P (p,p') = k_"base" (f(p), f(p')) $
@@ -295,7 +305,7 @@ For example, $C_(21) = (C_(11)^(-1)k(Z_"cond", cal(L)))^T = (C_(11)^(-1) (k_P (P
 
 == Implementation
 
-Gaussian processes are of course not novel, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon GPs from the ``` probnum``` package @probnum.
+Gaussian processes are of course not novel, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon #acrpl("GP") from the ``` probnum``` package @probnum.
 For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
 + The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the deep kernel learning and training.
 + The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
@@ -305,7 +315,7 @@ First, the implementation of a ``` KroneckerLinearOperator``` is presented. This
 
 === Kronecker Linear Operators
 
-As explained, the tractability of the GP inference mechanism heavily relies on the Kronecker structure of the involved kernel evaluation matrices.
+As explained, the tractability of the #acr("GP") inference mechanism heavily relies on the Kronecker structure of the involved kernel evaluation matrices.
 When a matrix has a decomposition into Kronecker factors, common operations such as the matrix-vector product can be implemented much more efficiently.
 This is a well-known fact; see #cite(<Kronecker-LA>, form: "prose") for a reference of the properties used in this chapter and an argument for the ubiquity of Kronecker structured matrix linear algebra.
 Nevertheless, a complete implementation for efficient linear algebra with Kronecker products does not exist in Python.#footnote[#link("https://github.com/nickelnine37/pykronecker") exists but is unmaintained and does not support non-square matrices or exploitation of their structure.] Hence, this functionality is newly implemented for this work, in the form of a ``` KroneckerLinearOperator``` class extending the lineax package @lineax. This class encapsulates a linear operator that is defined as the Kronecker product of two other linear operators. It never instantiates the full matrix unless ``` as_matrix()``` is explicitly called.
@@ -478,12 +488,12 @@ The neural network is a fully connected network with sigmoid activation througho
 
 === Problem Description
 
-This example concerns Burgers Equation, a nonlinear PDE, in one spatial dimension:
+This example concerns Burgers Equation, a nonlinear #acr("PDE"), in one spatial dimension:
 
 $ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $
 
 It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on dimensionless units $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic boundary conditions. The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
-The initial conditions are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 initial conditions drawn from this distribution.
+The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 #acrpl("IC") drawn from this distribution.
 #figure(
   image("Figures/Burgers/IC-Samples", width: 80%),
   caption: [20 Samples drawn from the distribution of initial conditions.],
@@ -496,11 +506,11 @@ The initial conditions are drawn from a distribution of two sines with fixed fre
 ) <fig:burgers-ground-truth>
 
 @fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```, a numerical PDE solver by #cite(<exponax>, form: "prose"). The dynamics are stronger in the first half of the obsered timeframe and slower in the second half. In particular, at the beginning, the solution forms a shockwave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shockwave and its location in space varies across samples.
-For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. This yields $n_X_"train" = 280$. The initial condition is discretized on $n_P_"train" = 80$ points.
+For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. This yields $n_X_"train" = 280$. The #acr("IC") is discretized on $n_P_"train" = 80$ points.
 
 === Model
 
-The PDE is of order $2$, so a Matérn kernel modelling it's solution must have $nu >= 5\/2$ in order to be able to condition on the PDE, as discussed in @sec:prior-definition. The natural choice is $nu = 5\/2$, because it makes no further assumptions on the solution's regularity. Hence, this kernel is chosen for $k_X$. For $k_P$, a deep kernel is utilized: The initial condition, discretized at $80$ points, is mapped through a fully connected deep neural network with hidden layers $[64, 32]$ down to a dimension of $8$, which is fed into a Matérn-$3\/2$ base kernel. In total, the model has $7444$ trainable parameters. Training used a dataset of $5000$ samples with a batch size of $64$. The hidden dimensionality and learning rate schedule underwent some manual optimization on a validation test set of size $128$. The final learning rate schedule uses $40$ warmup steps ($approx 1\/2$ epoch) to ramp up to a maximum of $0.2$, before decaying to half of the maximum at step $400$ using cosine decay. Before reaching this, the optimization stopped after $230$ steps due to early stopping on the validation set.
+The PDE is of order $2$, so a Matérn kernel modelling it's solution must have $nu >= 5\/2$ in order to be able to condition on the PDE, as discussed in @sec:prior-definition. The natural choice is $nu = 5\/2$, because it makes no further assumptions on the solution's regularity. Hence, this kernel is chosen for $k_X$. For $k_P$, a deep kernel is utilized: The $80$ #acr("IC") points are mapped through a fully connected deep neural network with hidden layers $[64, 32]$ down to a dimension of $8$, which is fed into a Matérn-$3\/2$ base kernel. In total, the model has $7444$ trainable parameters. Training used a dataset of $5000$ samples with a batch size of $64$. The hidden dimensionality and learning rate schedule underwent some manual optimization on a validation test set of size $128$. The final learning rate schedule uses $40$ warmup steps ($approx 1\/2$ epoch) to ramp up to a maximum of $0.2$, before decaying to half of the maximum at step $400$ using cosine decay. Before reaching this, the optimization stopped after $230$ steps due to early stopping on the validation set.
 
 The trained model is subsequently conditioned on data with $n_P_"cond"=512$ samples. This trained and conditioned model produces the trajectory shown in @fig:burgers-prediction on the same sample from @fig:burgers-ground-truth, which the model has not seen during training, validation or conditioning.
 The posterior mean is visually close to the ground truth. The largest deviations occur close to $t=0$ and around the shockwave, which makes sense, because these are the points in time and space where the trajectory is most dynamic. The posterior standard deviation is quite large given the mean's accuracy, meaning that the prediction is underconfident.
@@ -509,7 +519,7 @@ The posterior mean is visually close to the ground truth. The largest deviations
   caption: [An exemplary ground truth trajectory (gray) and the posterior mean and standard deviation (red).],
 ) <fig:burgers-prediction>
 To quantify these observations, the model is evaluated on an independent test set of $n_P_"test"=100$ samples.
-@fig:RMSE shows the root mean square error (RMSE) between the predictions mean and the ground truth on the test data set. The left plot shows the performance across the $100$ samples. It's distribution is skewed towards small values, with two outliers that have a larger RMSE. The overall RMSE is $0.046$. The RMSE as a function of time is larger in the beginning and smaller at the end. This is somewhat counterintuitive since the model is given the solution at $t=0$, but it makes sense considering that the solutions are much more dynamic in the beginning. The RMSE across space shows smaller errors at the domain boundaries, which is probably due to the periodic boundary condition.
+@fig:RMSE shows the #acr("RMSE") between the predictions mean and the ground truth on the test data set. The left plot shows the performance across the $100$ samples. It's distribution is skewed towards small values, with two outliers that have a larger RMSE. The overall RMSE is $0.046$. The RMSE as a function of time is larger in the beginning and smaller at the end. This is somewhat counterintuitive since the model is given the solution at $t=0$, but it makes sense considering that the solutions are much more dynamic in the beginning. The RMSE across space shows smaller errors at the domain boundaries, which is probably due to the periodic boundary condition.
 #figure(
   image("Figures/Burgers/RMSE-No-Func", width: 100%),
   caption: [RMSE between predictions and ground truth across samples (left), time (upper right) and space (lower right).],
@@ -522,8 +532,8 @@ The curve confirms the underconfidence of the model already suspected fom @fig:b
   caption: [Calibration of predictions.],
 ) <fig:calibration>
 
-Finally, @fig:difficulty plots the actual RMSE for each sample on the y-axis against the RMSE of the initial condition to its closest IC from the training data. The latter serves as a measure for the difficulty of the sample. The scatterplot shows a positive correlation, meaning that the model performs better on simpler samples, with only few outliers. Also, most samples lie below the diagonal, which means that the model has learned to interpolate the parameter space.
-All of these measures combined are good indicators that the trained model has learned the PDE operator well; and certainly better than its confidence suggests.
+Finally, @fig:difficulty plots the actual RMSE for each sample on the y-axis against the RMSE of the IC to its closest IC from the training data. The latter serves as a measure for the difficulty of the sample. The scatterplot shows a positive correlation, meaning that the model performs better on simpler samples, with only few outliers. Also, most samples lie below the diagonal, which means that the model has learned to interpolate the parameter space.
+All of these measures combined are good indicators that the trained model has learned the P#acr("DE") operator well; and certainly better than its confidence suggests.
 
 
 #figure(
@@ -563,8 +573,8 @@ RMSEs for collocation point scale
 === Results
 
 Exemplary Trajectory animation
-RMSEs for different PDE scales
-Calibration for different PDE scales
+RMSEs for different P#acr("DE") scales
+Calibration for different P#acr("DE") scales
 
 
 == Gravitational Wave Surrogate Modelling
