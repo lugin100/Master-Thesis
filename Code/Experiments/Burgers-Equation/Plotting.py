@@ -14,7 +14,6 @@ plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
 colors = tueplots.constants.color.palettes.tue_plot
-# colors[0], colors[1] = colors[1], colors[0]
 colors[:2] = colors[:2][::-1]
 c0 = colors[0]
 c1 = colors[1]
@@ -79,6 +78,74 @@ def plot_trajectory_animation(
     animation.save(
         filename="Experiments/Animation-Buffer/animation.mp4", writer="ffmpeg"
     )
+
+
+def plot_trajectory_static(
+    T, S, truth, S_train=None, y_train=None, pred=None, std=None, title=None
+):
+    frames = truth.shape[0]
+    frame_indices = np.linspace(0, frames, 6).round().astype(int)
+
+    fig, axs = plt.subplots(2, 3, figsize=(12, 6), sharex="col", sharey="row")
+    axs = axs.ravel()
+
+    y_train_reshaped = None
+    sparse_factor = None
+    if S_train is not None and y_train is not None:
+        y_train_reshaped = y_train.reshape((-1, len(S_train)))
+        sparse_factor = truth.shape[0] / y_train_reshaped.shape[0]
+
+    ylim0 = None
+
+    for i, (ax, frame) in enumerate(zip(axs, frame_indices)):
+        ax.plot(S, truth[frame, :], label="True Solution", color=c0)
+
+        if S_train is not None and y_train_reshaped is not None:
+            if frame % sparse_factor == 0:
+                train_index = int(frame / sparse_factor)
+                ax.scatter(
+                    S_train,
+                    y_train_reshaped[train_index, :],
+                    label="Training data",
+                    color=c0,
+                )
+
+        if pred is not None:
+            ax.plot(S, pred[frame, :], label="Posterior mean", color=c1)
+
+        if std is not None:
+            deviation = 2 * std[frame, :]  # matches the FuncAnimation update
+            ax.fill_between(
+                S,
+                pred[frame, :] - deviation,
+                pred[frame, :] + deviation,
+                label="Posterior Uncertainty",
+                alpha=0.4,
+                color=c1,
+            )
+
+        ax.grid()
+        ax.set_title(f"$t={T[frame]:.2f}$")
+
+        # Shared axis labels: x labels on bottom row, y labels on left column
+        row = i // 3
+        col = i % 3
+        if row == 1:
+            ax.set_xlabel("$s$")
+        if col == 0:
+            ax.set_ylabel("$u(t,s)$")
+
+        if i == 0:
+            ylim0 = ax.get_ylim()
+
+    # Use the same y-limits (from the first frame) for all subplots
+    for ax in axs:
+        ax.set_ylim(ylim0)
+
+    fig.suptitle(title, weight="bold")
+    plt.tight_layout()
+    plt.sca(axs[-1])
+    return plt.gca()
 
 
 def plot_initial_conditions(S, ics, title, alt_color=False):
