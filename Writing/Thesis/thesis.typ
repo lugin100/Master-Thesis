@@ -152,7 +152,7 @@ The process of computing a solution from a given initial and/or boundary conditi
 For the purpose of this work, these problems are put into an abstracted mathematical framework:
 Let $p$ a vector of parameters from some space of possible parameters $PP$. This can encode anything from initial conditions or boundary conditions to DE parameters. Let there also be a domain $XX$ of the solution, often a subset of spacetime. Then $u_p: XX -> RR$ denotes the solution function of the DE given parameters $p$. In this notation, the mapping $p mapsto u_p$ realizes the forward problem, and its inverse ($u_p mapsto p$) the inverse problem.
 
-In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem @uniqueness-theorems-odes @uniqueness-theorem-poisson. This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of initial conditions $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail partial differential equations, meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the DE involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) DEs is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist @numerical-pde-methods.
+In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem @uniqueness-theorems-odes @uniqueness-theorem-poisson. This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of initial conditions $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail partial differential equations (PDEs), meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the DE involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) DEs is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist @numerical-pde-methods.
 
 Inverse problems cannot be solved directly via numerical methods. Instead, one promising approach is that of Bayesian inference @Bayesian-Statistics. Here, a posterior probability distribution over the parameters given the solution trajectory is computed. This requires the formulation of a likelihood function which represents the likelihood of seeing a solution given a parameter vector $p$. Though precisely because the forward problem cannot be solved analytically, this likelihood is intractable. Simulation-based inference (SBI) tackles this to perform Bayesian inference without access to a closed-form likelihood @SBI-General @SBI-Application. SBI uses pairs of data $(p, u_p (x))$ in order to learn a surrogate of the likelihood or the posterior directly. This voids the need for a closed-form likelihood, but instead relies on many simulations in order to train a neural network.
 
@@ -342,6 +342,7 @@ table(
 )<tab:kronecker-operations>
 
 === Prior Definition
+<sec:prior-definition>
 
 The first modelling step is to define two independent priors on the spaces $PP$ and $XX$. This is very close to the ``` GPJax``` implementation. There are three differences:
 - A ``` DeepKernelFunction``` object is implemented following #cite(<DKL-impl>, form: "prose") to facilitate deep kernel learning as explained in @sec:dkl.
@@ -482,9 +483,7 @@ This example concerns Burgers Equation, a nonlinear PDE, in one spatial dimensio
 $ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $
 
 It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on dimensionless units $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic boundary conditions. The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
-The initial conditions are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 initial conditions drawn from this distribution. @fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax``` by #cite(<exponax>, form: "prose").
-
-
+The initial conditions are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 initial conditions drawn from this distribution.
 #figure(
   image("Figures/Burgers/IC-Samples", width: 80%),
   caption: [20 Samples drawn from the distribution of initial conditions.],
@@ -492,21 +491,52 @@ The initial conditions are drawn from a distribution of two sines with fixed fre
 
 
 #figure(
-  image("Figures/Animation-Placeholder.pdf", width: 80%),
+  image("Figures/Burgers/Exemplary-Trajectory", width: 100%),
   caption: [An exemplary ground truth trajectory following Burgers equation.],
 ) <fig:burgers-ground-truth>
 
-
-
-
-
-//,
-//  caption: [Exemplary ground truth trajectory.],
-// <fig:burgers-ground-truth>
+@fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```, a numerical PDE solver by #cite(<exponax>, form: "prose"). The dynamics are stronger in the first half of the obsered timeframe and slower in the second half. In particular, at the beginning, the solution forms a shockwave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shockwave and its location in space varies across samples.
+For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. This yields $n_X_"train" = 280$. The initial condition is discretized on $n_P_"train" = 80$ points.
 
 === Model
 
-Exemplary solution animation
+The PDE is of order $2$, so a Matérn kernel modelling it's solution must have $nu >= 5\/2$ in order to be able to condition on the PDE, as discussed in @sec:prior-definition. The natural choice is $nu = 5\/2$, because it makes no further assumptions on the solution's regularity. Hence, this kernel is chosen for $k_X$. For $k_P$, a deep kernel is utilized: The initial condition, discretized at $80$ points, is mapped through a fully connected deep neural network with hidden layers $[64, 32]$ down to a dimension of $8$, which is fed into a Matérn-$3\/2$ base kernel. In total, the model has $7444$ trainable parameters. Training used a dataset of $5000$ samples with a batch size of $64$. The hidden dimensionality and learning rate schedule underwent some manual optimization on a validation test set of size $128$. The final learning rate schedule uses $40$ warmup steps ($approx 1\/2$ epoch) to ramp up to a maximum of $0.2$, before decaying to half of the maximum at step $400$ using cosine decay. Before reaching this, the optimization stopped after $230$ steps due to early stopping on the validation set.
+
+The trained model is subsequently conditioned on data with $n_P_"cond"=512$ samples. This trained and conditioned model produces the trajectory shown in @fig:burgers-prediction on the same sample from @fig:burgers-ground-truth, which the model has not seen during training, validation or conditioning.
+The posterior mean is visually close to the ground truth. The largest deviations occur close to $t=0$ and around the shockwave, which makes sense, because these are the points in time and space where the trajectory is most dynamic. The posterior standard deviation is quite large given the mean's accuracy, meaning that the prediction is underconfident.
+#figure(
+  image("Figures/Burgers/Exemplary-Predicted-Trajectory", width: 100%),
+  caption: [An exemplary ground truth trajectory (gray) and the posterior mean and standard deviation (red).],
+) <fig:burgers-prediction>
+To quantify these observations, the model is evaluated on an independent test set of $n_P_"test"=100$ samples.
+@fig:RMSE shows the root mean square error (RMSE) between the predictions mean and the ground truth on the test data set. The left plot shows the performance across the $100$ samples. It's distribution is skewed towards small values, with two outliers that have a larger RMSE. The overall RMSE is $0.046$. The RMSE as a function of time is larger in the beginning and smaller at the end. This is somewhat counterintuitive since the model is given the solution at $t=0$, but it makes sense considering that the solutions are much more dynamic in the beginning. The RMSE across space shows smaller errors at the domain boundaries, which is probably due to the periodic boundary condition.
+#figure(
+  image("Figures/Burgers/RMSE-No-Func", width: 100%),
+  caption: [RMSE between predictions and ground truth across samples (left), time (upper right) and space (lower right).],
+) <fig:RMSE>
+
+@fig:calibration shows the calibration curve of the model, which plots the empirical deviation of the prediction from the predicted confidence.
+The curve confirms the underconfidence of the model already suspected fom @fig:burgers-prediction.
+#figure(
+  image("Figures/Burgers/Calibration-No-Func", width: 100%),
+  caption: [Calibration of predictions.],
+) <fig:calibration>
+
+Finally, @fig:difficulty plots the actual RMSE for each sample on the y-axis against the RMSE of the initial condition to its closest IC from the training data. The latter serves as a measure for the difficulty of the sample. The scatterplot shows a positive correlation, meaning that the model performs better on simpler samples, with only few outliers. Also, most samples lie below the diagonal, which means that the model has learned to interpolate the parameter space.
+All of these measures combined are good indicators that the trained model has learned the PDE operator well; and certainly better than its confidence suggests.
+
+
+#figure(
+  image("Figures/Burgers/Difficulty", width: 100%),
+  caption: [Sample difficulty versus model's performance on them.],
+) <fig:difficulty>
+
+
+
+
+
+
+
 RMSEs
 Sample difficulty vs error
 Calibration
