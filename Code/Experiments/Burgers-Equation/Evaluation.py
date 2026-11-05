@@ -312,6 +312,32 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
 
 @app.cell(disabled=True)
 def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
+    _label = "u|D,PDE linearized around 0"
+    infer(_name, _label)
+    return
+
+
+@app.cell(disabled=True)
+def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-previous-mean"
+    _label = "u|D,PDE linearized around previous mean"
+    infer(_name, _label)
+    return
+
+
+@app.cell(disabled=True)
+def _(infer):
+    _name = (
+        "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-ground-truth-mean"
+    )
+    _label = "u|D,PDE linearized around ground truth mean"
+    infer(_name, _label)
+    return
+
+
+@app.cell
+def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-100x200"
     _label = "u|D,PDE_100x200"
     infer(_name, _label)
@@ -350,7 +376,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-30x80"
     _label = "u|D,PDE_30x80"
@@ -358,7 +384,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-80x30"
     _label = "u|D,PDE_80x30"
@@ -366,7 +392,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(S_max, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
     T_BC = jnp.linspace(0.0, 5.0, 200)
@@ -385,7 +411,7 @@ def _(S_max, cond_posterior, gpx, jax, jnp):
     return X_left, X_right
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(X_left, X_right, cond_posterior, jax, jnp):
     # Solution is differentiable at the boundary
 
@@ -403,7 +429,7 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-Large"
     _label = "u|D,BC"
@@ -411,7 +437,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     n_S_integration = 200
@@ -430,7 +456,7 @@ def _(cond_posterior, gpx, jax, jnp):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-Integral-Large"
     _label = "u|D,INT"
@@ -438,7 +464,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large"
     _label = "u|D,BC,INT"
@@ -454,7 +480,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(S, T, means, mo, plot_trajectory_animation, stds, trajectories_test):
     index_P_test = 2
     plot_trajectory_animation(
@@ -483,7 +509,7 @@ def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
 
     save(
         plot,
-        "Experiments/Burgers-Equation/Plots/Sequential-Functional-Conditioning-RMSEs",
+        "Experiments/Burgers-Equation/Plots/RMSE-PDE-Scale-Comparison",
     )
     plot
     return
@@ -526,10 +552,7 @@ def _(
     # Calibration
     conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
     _plot = plot_calibration_curve(conf_levels, coverages, labels)
-    save(
-        _plot,
-        "Experiments/Burgers-Equation/Plots/Sequential-Functional-Conditioning-Calibrations",
-    )
+    save(_plot, "Experiments/Burgers-Equation/Plots/Calibration-PDE-Scale-Compraison")
     return
 
 
