@@ -40,7 +40,7 @@ Discussion:
 
 Strengths:
 	- Amortization
-	- Flexibility
+	- Flexibility (Resolution-independent: Evaluate at any points)
 	- Incorporating physical knowedge
 	- Probabilistic output
 	- Differentiable model
