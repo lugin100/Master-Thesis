@@ -122,10 +122,10 @@ def _(mo):
 
 @app.cell
 def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
-    S_max_new = 5.0
+    S_max_new = 6.0
     n_S_new = int(n_S * S_max_new / S_max)
     S_new = ex.make_grid(1, S_max_new, n_S_new).squeeze()
-    T_max_new = 6.0
+    T_max_new = 5.0
     n_T_new = int(n_T * T_max_new / T_max)
     T_new = ex.make_grid(1, T_max_new, n_T_new).squeeze()
 
@@ -168,8 +168,8 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
 
     def generate_ood_data(seed, n_P):
         key = jax.random.PRNGKey(seed)
-        # ics = generate_original_ics(key, n_P)
-        ics = generate_ood_ics(key, n_P)
+        ics = generate_original_ics(key, n_P)
+        # ics = generate_ood_ics(key, n_P)
         trajectories = compute_numerical_ground_truth(ics)
         return ics, X_new, trajectories
 
@@ -206,11 +206,11 @@ def _(
     _plot = plot_initial_conditions(
         S_new,
         ood_trajectories[:10, 0, :],
-        title="Original vs OOD Test set",
+        title="Original vs OOD Test samples",
         alt_color=True,
-        label="OOD ICs",
+        label="ICs on wider domain",
     )
-    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/IC-Comparison")
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-S/IC-Comparison")
     return
 
 
@@ -232,7 +232,7 @@ def _(
     stds = []
     labels = []
 
-    _name = "Best-Model_On-OOD-T_without-functionals"
+    _name = "Best-Model_On-OOD-S_without-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -248,7 +248,7 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("u|D")
+    labels.append("u|D, OOD Space")
     return labels, means, stds
 
 
@@ -333,7 +333,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "Best-Model_On-OOD-T_With-BC-and-Integral"
+    _name = "Best-Model_On-OOD-S_With-BC-and-Integral"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -349,7 +349,47 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("u|D,BC,INT")
+    labels.append("u|D,BC,INT, OOD Space")
+    return
+
+
+@app.cell(disabled=True)
+def _(Path, jnp, labels, means, prefix, stds):
+    _name = "Best-Model_On-OOD-S_without-functionals"
+    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+    _results = jnp.load(_path)
+    _mean, _std = (_results["mean"], _results["std"])
+
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("u|D, OOD Space")
+
+    _name = "Best-Model_On-OOD-S_With-BC-and-Integral"
+    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+    _results = jnp.load(_path)
+    _mean, _std = (_results["mean"], _results["std"])
+
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("u|D,BC,INT, OOD Space")
+
+    _name = "Best-Model_On-OOD-ICs_without-functionals"
+    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+    _results = jnp.load(_path)
+    _mean, _std = (_results["mean"], _results["std"])
+
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("u|D, OOD ICs")
+
+    _name = "Best-Model_On-OOD-ICs_With-BC-and-Integral"
+    _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
+    _results = jnp.load(_path)
+    _mean, _std = (_results["mean"], _results["std"])
+
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("u|D,BC,INT, OOD ICs")
     return
 
 
@@ -376,27 +416,53 @@ def _(
 
 
 @app.cell
-def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs, save):
+def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs):
     _plot = plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/RMSE_Functional-Comparison")
+    # save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/RMSE_Functional-Comparison")
     return
 
 
 @app.cell
 def _(
     compute_calibration,
+    jnp,
     labels,
     means,
     ood_trajectories,
     plot_calibration_curve,
-    save,
+    prefix,
     stds,
 ):
     _conf_levels, _coverages = compute_calibration(ood_trajectories, means, stds)
     _plot = plot_calibration_curve(_conf_levels, _coverages, labels)
+    jnp.save(f"{prefix}/Coverage/S.npz", _coverages)
+    # save(
+    #    _plot,
+    #    "Experiments/Burgers-Equation/Plots/OOD-Calibration-Comparison",
+    # )
+    return
+
+
+@app.cell
+def _(jnp, plot_calibration_curve, prefix, save):
+    _conf_levels = jnp.linspace(0.01, 0.99, 50)
+    _coverages = []
+    _coverages.append(jnp.load(f"{prefix}/Coverage/IC.npz.npy"))
+    _coverages.append(jnp.load(f"{prefix}/Coverage/S.npz.npy"))
+    _coverages.append(jnp.load(f"{prefix}/Coverage/T.npz.npy"))
+    _labels = [
+        "u|D;            OOD IC",
+        "u|D,BC,INT; OOD IC",
+        "u|D;            OOD S",
+        "u|D,BC,INT; OOD S",
+        "u|D;            OOD T",
+        "u|D,BC,INT; OOD T",
+    ]
+    _coverages = jnp.concatenate(_coverages)
+    _plot = plot_calibration_curve(_conf_levels, _coverages, _labels)
     save(
         _plot,
-        "Experiments/Burgers-Equation/Plots/OOD-T/Calibration_Functional-Comparison",
+        "Experiments/Burgers-Equation/Plots/OOD-Calibration-Comparison",
     )
     return
 

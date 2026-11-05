@@ -157,6 +157,10 @@ def plot_initial_conditions(S, ics, title, alt_color=False, label=None):
     plt.grid()
     if title is not None:
         plt.title(title, weight="bold")
+    handles, labels = plt.gca().get_legend_handles_labels()
+    labels, ids = np.unique(labels, return_index=True)
+    handles = [handles[i] for i in ids]
+    plt.legend(handles, labels, loc="best")
     return plt.gca()
 
 
