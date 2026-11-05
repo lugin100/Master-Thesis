@@ -149,9 +149,9 @@ def plot_trajectory_static(
     return plt.gca()
 
 
-def plot_initial_conditions(S, ics, title, alt_color=False):
+def plot_initial_conditions(S, ics, title, alt_color=False, label=None):
     c = c1 if alt_color else c0
-    plt.plot(S, ics.mT, color=c)
+    plt.plot(S, ics.mT, color=c, label=label)
     plt.xlabel("$s$")
     plt.ylabel("$u(t=0,s)$")
     plt.grid()

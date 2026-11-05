@@ -168,8 +168,8 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
 
     def generate_ood_data(seed, n_P):
         key = jax.random.PRNGKey(seed)
-        ics = generate_original_ics(key, n_P)
-        # ics = generate_ood_ics(key, n_P)
+        # ics = generate_original_ics(key, n_P)
+        ics = generate_ood_ics(key, n_P)
         trajectories = compute_numerical_ground_truth(ics)
         return ics, X_new, trajectories
 
@@ -200,12 +200,15 @@ def _(
     save,
     trajectories_test,
 ):
-    plot_initial_conditions(S, trajectories_test[:10, 0, :], title=None)
+    plot_initial_conditions(
+        S, trajectories_test[:10, 0, :], title=None, label="Original ICs"
+    )
     _plot = plot_initial_conditions(
         S_new,
         ood_trajectories[:10, 0, :],
         title="Original vs OOD Test set",
         alt_color=True,
+        label="OOD ICs",
     )
     save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/IC-Comparison")
     return
@@ -298,7 +301,7 @@ def _(X_left, X_right, cond_posterior, jax, jnp, n_T_func):
 
 
 @app.cell
-def _(S_new, S_max_new, T_max_new, cond_posterior, gpx, jax, jnp, n_S_new, n_T_new):
+def _(S_max_new, T_max_new, cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     T_int = jnp.linspace(0.0, T_max_new, 100)[:, None]
     S_int = jnp.linspace(0.0, S_max_new, 200)[:, None]
@@ -372,14 +375,14 @@ def _(
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs, save):
     _plot = plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-ICs/RMSE_Functional-Comparison")
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/RMSE_Functional-Comparison")
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     compute_calibration,
     labels,
@@ -393,7 +396,7 @@ def _(
     _plot = plot_calibration_curve(_conf_levels, _coverages, labels)
     save(
         _plot,
-        "Experiments/Burgers-Equation/Plots/OOD-ICs/Calibration_Functional-Comparison",
+        "Experiments/Burgers-Equation/Plots/OOD-T/Calibration_Functional-Comparison",
     )
     return
 
