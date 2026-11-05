@@ -51,57 +51,6 @@
 )
 #makeTueAIfrontmatter()
 
-/*
-=== Syntax Lookup
-
-== Colors
-
-- Primary Colors:
-  - #text("TUred", fill: TUred)
-  - #text("TUgold", fill: TUgold)
-  - #text("TUdark", fill: TUdark)
-
-== Tables
-
-Here is an example table.
-#figure(
-  table(
-    columns: (auto, auto, auto),
-    align: (left, left, right),
-    stroke: none,
-
-    table.hline(stroke: 1pt),
-    table.cell(colspan: 2, align: center)[Item], [],
-    table.hline(start: 0, end: 2, stroke: 0.5pt),
-    [Animal], [Description], [Price (\$)],
-    table.hline(stroke: 0.5pt),
-
-    [Gnat], [per gram], [13.65],
-    [], [each], [0.01],
-    [Gnu], [stuffed], [92.50],
-    [Emu], [stuffed], [33.33],
-    [Armadillo], [frozen], [8.99],
-
-    table.hline(stroke: 1pt),
-  ),
-  caption: [A nice table example.],
-) <tab_example>
-
-== Figures
-
-#place(
-  auto,
-  float: true,
-  [#figure(
-    image("../tueplots-demo/tueplots_example_tue_ai_thesis.pdf"),
-    caption: [A univariate Gaussian Process, generated using `tueplots` to match the thesis layout exactly. See `scripts/plot_gp.py.`],
-  ) <fig_gp>],
-)
-We can cite conference papers #cite(<gatys2016image>, style: "chicago-author-date"), journal papers #cite(<von2008consistency>, style: "chicago-author-date") or books like #cite(<scholkopf2002learning>, style: "chicago-author-date").
-Also, we can refer to @tab_example and @fig_gp. A link to an externel document #link("https://tuebingen.ai")[looks like this].
-#margin-note[This is a margin todo note.] #inline-note[This is an inline todo note.]
-
-*/
 
 #init-acronyms((
   "DE": ("Differential Equation","Differential Equations"),
