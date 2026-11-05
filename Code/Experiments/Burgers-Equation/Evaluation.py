@@ -432,6 +432,14 @@ def _(cond_posterior, gpx, jax, jnp):
 
 @app.cell
 def _(infer):
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-Integral-Large"
+    _label = "u|D,INT"
+    infer(_name, _label)
+    return
+
+
+@app.cell
+def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large"
     _label = "u|D,BC,INT"
     infer(_name, _label)
@@ -522,7 +530,6 @@ def _(
         _plot,
         "Experiments/Burgers-Equation/Plots/Sequential-Functional-Conditioning-Calibrations",
     )
-
     return
 
 
