@@ -14,7 +14,7 @@
 
 // Equation numbering
 #set math.equation(numbering: "(1)")
-
+s
 // Do not wrap inline-math
 #let no-break(eq) = box(layout(size => {
   let w = measure(eq, ..size).width
@@ -58,7 +58,9 @@
   "IC": ("Initial Condition"),
   "SBI": ("Simulation-Based Inference"),
   "GP": ("Gaussian Process", "Gaussian Processes"),
-  "RMSE": ("Root Mean Square Error")
+  "RMSE": ("Root Mean Square Error"),
+  "CRPS": ("Continuously Ranked Probability Score"),
+  "BC": ("Boundary Condition"),
 ))
 #print-index(title: "List of Acronyms", row-gutter: 6pt)
 
@@ -110,11 +112,11 @@ This chapter presents the existing theory and results which this work builds upo
 As discussed in the introduction, many simulation problems can be described by a #acr("DE"). In its most general form, differential equations are equations that relate a function to its derivatives @DE-book @pde-applications. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
 
 A simple to understand example for this is the motion of a pendulum under the influence of gravity, which is taken from #cite(<Pendulum-Example>, form: "prose"). The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the #acr("DE") $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
-In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the #acr("DE") and an #acr("IC") is the so-called initial value problem. For other DEs, different constraints such as boundary conditions (conditions on the function's value at its domain boundaries) or mixes of initial and boundary conditions, are of interest.
+In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$. The problem of finding the solution that satisfies both the #acr("DE") and an #acr("IC") is the so-called initial value problem. For other DEs, different constraints such as #acrpl("BC") (conditions on the function's value at its domain boundaries) or mixes of #acrpl("IC") and #acrpl("BC"), are of interest.
 The process of computing a solution from a given initial and/or boundary condition is termed forward problem. Often, inverse problems are of even greater interest: Computing the conditions that led to the dynamics of a specific system @inverse-problems. In the example's context, this would be finding the #acrpl("IC") $(theta_0, omega_0)$ that led to the observed trajectory $theta(t)$. It can also mean finding parameters of the #acr("DE") (such as the gravitational constant $g$ or the drag coefficient $c$) given the trajectory and #acrpl("IC").
 
 For the purpose of this work, these problems are put into an abstracted mathematical framework:
-Let $p$ a vector of parameters from some space of possible parameters $PP$. This can encode anything from #acrpl("IC") or boundary conditions to #acr("DE") parameters. Let there also be a domain $XX$ of the solution, often a subset of spacetime. Then $u_p: XX -> RR$ denotes the solution function of the #acr("DE") given parameters $p$. In this notation, the mapping $p mapsto u_p$ realizes the forward problem, and its inverse ($u_p mapsto p$) the inverse problem.
+Let $p$ a vector of parameters from some space of possible parameters $PP$. This can encode anything from #acrpl("IC") or #acrpl("BC") to #acr("DE") parameters. Let there also be a domain $XX$ of the solution, often a subset of spacetime. Then $u_p: XX -> RR$ denotes the solution function of the #acr("DE") given parameters $p$. In this notation, the mapping $p mapsto u_p$ realizes the forward problem, and its inverse ($u_p mapsto p$) the inverse problem.
 
 In most cases, mathematical theory can guarantee the existence and uniqueness of the solution of an initial/boundary value problem @uniqueness-theorems-odes @uniqueness-theorem-poisson. This means that the forward problem is a function: Every parameter maps to exactly one solution. However, it can give an analytic expression for the forward function only in very simple cases. Even for the simple pendulum example presented here, no exact analytic expression for the solution as a function of #acrpl("IC") $p = (theta_0, omega_0)$ is known. Most practically relevant problems entail #acrpl("PDE"), meaning equations where the domain of the solution is multidimensional (e.g. a time and multiple space dimensions) and the #acr("DE") involves partial derivatives of the solution. For these, virtually no analytic solutions are known, and must therefore be computed numerically. The numerical solution of (partial) #acrpl("DE") is a broad field of research, and a whole host of classical methods such as finite element, finite volume or spectral methods exist @numerical-pde-methods.
 
@@ -447,7 +449,7 @@ This example concerns Burgers Equation, a nonlinear #acr("PDE"), in one spatial 
 
 $ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $
 
-It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on dimensionless units $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic boundary conditions. The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
+It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on dimensionless units $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic #acrpl("BC"). The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
 The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 #acrpl("IC") drawn from this distribution.
 #figure(
   image("Figures/Burgers/IC-Samples", width: 80%),
@@ -474,7 +476,7 @@ The posterior mean is visually close to the ground truth. The largest deviations
   caption: [An exemplary ground truth trajectory (gray) and the posterior mean and standard deviation (red).],
 ) <fig:burgers-prediction>
 To quantify these observations, the model is evaluated on an independent test set of $n_P_"test"=100$ samples.
-@fig:RMSE shows the #acr("RMSE") between the predictions mean and the ground truth on the test data set. The left plot shows the performance across the $100$ samples. It's distribution is skewed towards small values, with two outliers that have a larger RMSE. The overall RMSE is $0.046$. The RMSE as a function of time is larger in the beginning and smaller at the end. This is somewhat counterintuitive since the model is given the solution at $t=0$, but it makes sense considering that the solutions are much more dynamic in the beginning. The RMSE across space shows smaller errors at the domain boundaries, which is probably due to the periodic boundary condition.
+@fig:RMSE shows the #acr("RMSE") between the predictions mean and the ground truth on the test data set. The left plot shows the performance across the $100$ samples. It's distribution is skewed towards small values, with two outliers that have a larger RMSE. The overall RMSE is $0.046$. The RMSE as a function of time is larger in the beginning and smaller at the end. This is somewhat counterintuitive since the model is given the solution at $t=0$, but it makes sense considering that the solutions are much more dynamic in the beginning. The RMSE across space shows smaller errors at the domain boundaries, which is probably due to the periodic #acr("BC").
 #figure(
   image("Figures/Burgers/RMSE-No-Func", width: 100%),
   caption: [RMSE between predictions and ground truth across samples (left), time (upper right) and space (lower right).],
@@ -490,7 +492,6 @@ The curve confirms the underconfidence of the model already suspected fom @fig:b
 Finally, @fig:difficulty plots the actual RMSE for each sample on the y-axis against the RMSE of the IC to its closest IC from the training data. The latter serves as a measure for the difficulty of the sample. The scatterplot shows a positive correlation, meaning that the model performs better on simpler samples, with only few outliers. Also, most samples lie below the diagonal, which means that the model has learned to interpolate the parameter space.
 All of these measures combined are good indicators that the trained model has learned the P#acr("DE") operator well; and certainly better than its confidence suggests.
 
-
 #figure(
   image("Figures/Burgers/Difficulty", width: 100%),
   caption: [Sample difficulty versus model's performance on them.],
@@ -501,16 +502,47 @@ All of these measures combined are good indicators that the trained model has le
 
 
 
-
-RMSEs
-Sample difficulty vs error
-Calibration
-
 === Functional Conditioning Results
 
-Sequential conditioning RMSEs
-Sequential conditioning Calibration
-Functional error table
+The model is now additionally conditioned on functional information. The first considered physical information encodes the periodic boundary condition, meaning that the values and spatial derivatives of the solution at the domain boundaries agree:
+$ cal(L)_"BC" [u] = vec(u(t, s=0) - u(t, s=5), (partial u)/(partial s) (t, s=0) - (partial u)/(partial s) (t, s=5)) = 0 quad forall t. $
+This condition is enforced at $200$ time points. \
+The next functional encodes the fact that the spatial integral is conserved across time for all solutions. The initial conditions all integrate to $0$, so this is the value all spatial integrals must fulfill across time and samples:
+$ cal(L)_"INT" [u] = integral_0^5 u(t,s) "ds" = 0 quad forall t $
+This functional is implemented via numerical integration at $200$ points in space, and enforced at $100$ points in time. The conditioning uncertainty is $tau = 0$ because they hold exactly. For inference on the test set, the functionals are only computed once and cached, because the constraints do not depend on the samples. @fig:RMSE-Sequential, @fig:calibration-Sequential and @tab:sequential-statistics show the evaluation of the conditioned models ($u|D,"BC"$, $u|D,"INT"$ and $u|D,"BC","INT"$) in comparison with the model only conditioned on data ($u|D$).
+
+#figure(
+  image("Figures/Burgers/RMSE-Sequential", width: 100%),
+  caption: [RMSE between predictions and ground truth for different functional conditionings.],
+) <fig:RMSE-Sequential>
+
+#figure(
+  image("Figures/Burgers/Calibration-Sequential", width: 100%),
+  caption: [Calibration of predictions.],
+) <fig:calibration-Sequential>
+
+#figure(
+table(
+  columns: (auto, auto, auto, auto, auto, auto),
+  inset: 4pt,
+  align: horizon,
+  table.header(
+    [*Model*], [*Total\ RMSE*], [*CRPS*], [*Spatial integral RMSE*], [*BC discontinuity RMSE*], [*BC indifferentiability RMSE*]
+  ),
+  $u|D$, $0.046$, $0.025$, $0.162$, $0.034$, $0.010$,
+  $u|D,"BC"$, $0.042$, $0.024$, $0.135$, $0.034$, $0.011$,
+  $u|D,"INT"$, $0.029$, $0.017$, $0.020$, $0.068$, $0.032$,
+  $u|D,"BC","INT"$, $0.030$, $0.015$, $0.018$, $0.034$, $0.011$,
+  ),
+  caption: [Summary statistics of the evaluated models. The last three columns measure the RMSE between the value of the respective functional and zero.]
+) <tab:sequential-statistics>
+
+It is evident that the incorporation of physical information, especially that from the integral constraint, improves the accuracy of the predictions.
+The RMSE of $u|D,"BC","INT"$ is $35%$ lower than that of $u|D$.
+The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr(BC) error that $u|D,"INT"$ aone does not preserve. \
+It also does not lose calibration compared to the baseline $u|D$ which is not true for the models conditioned on just one of the information, although this effect is small and the model is still very underconfident.
+The #acr(CRPS) measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
+
 
 RMSEs for different linearization functions
 RMSEs for collocation point scale
