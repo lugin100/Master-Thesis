@@ -125,7 +125,7 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
     S_max_new = 5.0
     n_S_new = int(n_S * S_max_new / S_max)
     S_new = ex.make_grid(1, S_max_new, n_S_new).squeeze()
-    T_max_new = 5.0
+    T_max_new = 6.0
     n_T_new = int(n_T * T_max_new / T_max)
     T_new = ex.make_grid(1, T_max_new, n_T_new).squeeze()
 
@@ -168,8 +168,8 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
 
     def generate_ood_data(seed, n_P):
         key = jax.random.PRNGKey(seed)
-        # ics = generate_original_ics(key, n_P)
-        ics = generate_ood_ics(key, n_P)
+        ics = generate_original_ics(key, n_P)
+        # ics = generate_ood_ics(key, n_P)
         trajectories = compute_numerical_ground_truth(ics)
         return ics, X_new, trajectories
 
@@ -207,7 +207,7 @@ def _(
         title="Original vs OOD Test set",
         alt_color=True,
     )
-    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-ICs/IC-Comparison")
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/IC-Comparison")
     return
 
 
@@ -229,7 +229,7 @@ def _(
     stds = []
     labels = []
 
-    _name = "Best-Model_On-OOD-ICs_without-functionals"
+    _name = "Best-Model_On-OOD-T_without-functionals"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -237,7 +237,7 @@ def _(
     else:
         print(f"Running inference for model {_name}")
         _mean, _std = inference(
-            cond_posterior, ood_ics, X_new, batch_size_P=2, batch_size_X=None
+            cond_posterior, ood_ics, X_new, batch_size_P=1, batch_size_X=None
         )
         _mean = _mean.reshape(n_P_ood, n_T_new, n_S_new)
         _std = _std.reshape(n_P_ood, n_T_new, n_S_new)
@@ -298,16 +298,16 @@ def _(X_left, X_right, cond_posterior, jax, jnp, n_T_func):
 
 
 @app.cell
-def _(S_new, cond_posterior, gpx, jax, jnp, n_S_new, n_T_new):
+def _(S_new, S_max_new, T_max_new, cond_posterior, gpx, jax, jnp, n_S_new, n_T_new):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
-    T_int = jnp.linspace(0, n_T_new, 100)[None]
-    S_int = jnp.linspace(0, n_S_new, 200)[None]
+    T_int = jnp.linspace(0.0, T_max_new, 100)[:, None]
+    S_int = jnp.linspace(0.0, S_max_new, 200)[:, None]
     integration_points = gpx.cartesian_concatenation(T_int, S_int)
 
     def space_integral(u):
         values = jax.lax.map(u, integration_points, batch_size=200)
         values = values.reshape(100, 200)
-        return jax.scipy.integrate.trapezoid(values, S_new, axis=-1)
+        return jax.scipy.integrate.trapezoid(values, S_int.squeeze(), axis=-1)
 
     y_int = jnp.zeros((100, 1))
     cond_posterior.condition_on_functional(space_integral, y_int)
@@ -330,7 +330,7 @@ def _(
     prefix,
     stds,
 ):
-    _name = "Best-Model_On-OOD-ICs_With-BC-and-Integral"
+    _name = "Best-Model_On-OOD-T_With-BC-and-Integral"
     _path = Path(f"{prefix}/Inference-Results/{_name}.npz")
     if _path.exists():
         _results = jnp.load(_path)
@@ -338,7 +338,7 @@ def _(
     else:
         print(f"Running inference for model {_name}")
         _mean, _std = inference(
-            cond_posterior, ood_ics, X_new, batch_size_P=2, batch_size_X=None
+            cond_posterior, ood_ics, X_new, batch_size_P=1, batch_size_X=None
         )
         _mean = _mean.reshape(n_P_ood, n_T_new, n_S_new)
         _std = _std.reshape(n_P_ood, n_T_new, n_S_new)
