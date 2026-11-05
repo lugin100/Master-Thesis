@@ -168,7 +168,7 @@ def _(S_max, T_max, dT, ex, gpx, jax, jnp, n_S, n_T):
 
     def generate_ood_data(seed, n_P):
         key = jax.random.PRNGKey(seed)
-        ics = generate_original_ics(key, n_P)
+        # ics = generate_original_ics(key, n_P)
         ics = generate_ood_ics(key, n_P)
         trajectories = compute_numerical_ground_truth(ics)
         return ics, X_new, trajectories
@@ -260,7 +260,8 @@ def _(mo):
 @app.cell
 def _(S_max_new, T_max_new, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
-    T_func = jnp.linspace(0, T_max_new, 50)
+    n_T_func = 100
+    T_func = jnp.linspace(0, T_max_new, n_T_func)
     X_left = gpx.cartesian_concatenation(T_func, jnp.atleast_2d(jnp.array((0.0))))
     X_right = gpx.cartesian_concatenation(
         T_func, jnp.atleast_2d(jnp.array((S_max_new)))
@@ -273,13 +274,13 @@ def _(S_max_new, T_max_new, cond_posterior, gpx, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    y_cont = jnp.zeros((X_left.shape[0], 1))
+    y_cont = jnp.zeros((n_T_func, 1))
     cond_posterior.condition_on_functional(L_cont, y_cont)
-    return X_left, X_right
+    return X_left, X_right, n_T_func
 
 
 @app.cell
-def _(X_left, X_right, cond_posterior, jax, jnp):
+def _(X_left, X_right, cond_posterior, jax, jnp, n_T_func):
     # Solution is differentiable at the boundary
 
     def L_smooth(u):
@@ -291,22 +292,24 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
         res = jax.vmap(diff)(X_left, X_right)
         return res
 
-    y_smooth = jnp.zeros((X_left.shape[0], 1))
+    y_smooth = jnp.zeros((n_T_func, 1))
     cond_posterior.condition_on_functional(L_smooth, y_smooth)
     return
 
 
 @app.cell
-def _(S_new, T_new, cond_posterior, gpx, jax, jnp, n_S_new, n_T_new):
+def _(S_new, cond_posterior, gpx, jax, jnp, n_S_new, n_T_new):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
-    integration_points = gpx.cartesian_concatenation(T_new, S_new)
+    T_int = jnp.linspace(0, n_T_new, 100)[None]
+    S_int = jnp.linspace(0, n_S_new, 200)[None]
+    integration_points = gpx.cartesian_concatenation(T_int, S_int)
 
     def space_integral(u):
-        values = jax.vmap(u)(integration_points)
-        values = values.reshape(n_T_new, n_S_new)
+        values = jax.lax.map(u, integration_points, batch_size=200)
+        values = values.reshape(100, 200)
         return jax.scipy.integrate.trapezoid(values, S_new, axis=-1)
 
-    y_int = jnp.zeros((n_T_new, 1))
+    y_int = jnp.zeros((100, 1))
     cond_posterior.condition_on_functional(space_integral, y_int)
     return
 
@@ -347,10 +350,19 @@ def _(
     return
 
 
-@app.cell
-def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
+@app.cell(disabled=True)
+def _(
+    S_new,
+    T_new,
+    means,
+    mo,
+    ood_trajectories,
+    plot_trajectory_animation,
+    stds,
+):
     _index_P_test = 1
     plot_trajectory_animation(
+        T_new,
         S_new,
         ood_trajectories[_index_P_test],
         pred=means[1][_index_P_test],
@@ -360,14 +372,14 @@ def _(S_new, means, mo, ood_trajectories, plot_trajectory_animation, stds):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs, save):
     _plot = plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
     save(_plot, "Experiments/Burgers-Equation/Plots/OOD-ICs/RMSE_Functional-Comparison")
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     compute_calibration,
     labels,
@@ -386,7 +398,7 @@ def _(
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(S_new, jax, jnp, labels, means):
     def analyze_functional_errors(means, labels):
         print("Average space integral error:")
