@@ -539,13 +539,33 @@ table(
 
 It is evident that the incorporation of physical information, especially that from the integral constraint, improves the accuracy of the predictions.
 The RMSE of $u|D,"BC","INT"$ is $35%$ lower than that of $u|D$.
-The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr(BC) error that $u|D,"INT"$ aone does not preserve. \
+The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr("BC") error that $u|D,"INT"$ aone does not preserve. \
 It also does not lose calibration compared to the baseline $u|D$ which is not true for the models conditioned on just one of the information, although this effect is small and the model is still very underconfident.
-The #acr(CRPS) measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
+The #acr("CRPS") measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
+
+#figure(
+  image("Figures/Burgers/RMSE-PDE-Linearization-Comparison", width: 100%),
+  caption: [Comparison of RMSE between models with PDE conditionings using different linearizations.],
+) <fig:RMSE-linearization>
+
+#figure(
+  image("Figures/Burgers/RMSE-PDE-Scale-Comparison", width: 100%),
+  caption: [Comparison of RMSE between models with PDE conditionings using different collocation grids.],
+) <fig:RMSE-scales>
+
+#inline-note[Interpret these two plots]
+- Need to linearize PDE
+- Linearization around 0 is like conditioning on linear PDE
+- Linearization around previous solution depends on parameters -> must be computed for every iteration
+- This is tested later on different example
+- For now: Linearize around mean of previous predictions.
+- Effect of PDE conditioning depends also on number of collocation points (analogy: numerical PDE solvers)
+- Decision: Try linearization schemes first
+- Result: All bad, but arund zero performs best.
+- Compare scales with linearization around zero. -> Scale does not seem to help either
 
 
-RMSEs for different linearization functions
-RMSEs for collocation point scale
+
 
 === Out-of-Distribution Evaluation
 
