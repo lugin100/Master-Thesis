@@ -61,6 +61,7 @@ s
   "RMSE": ("Root Mean Square Error"),
   "CRPS": ("Continuously Ranked Probability Score"),
   "BC": ("Boundary Condition"),
+  "OOD": ("Out of Distribution"),
 ))
 #print-index(title: "List of Acronyms", row-gutter: 6pt)
 
@@ -565,9 +566,49 @@ The #acr("CRPS") measures a model's accuracy and calibration, and here, $u|D,"BC
 - Compare scales with linearization around zero. -> Scale does not seem to help either
 
 
-
-
 === Out-of-Distribution Evaluation
+
+To further analyze the model and the influence of conditioning on physical information, the model is evaluated on three different types of #acr("OOD") data:
+- Trajectories with #acrpl("IC") sampled not from the original distribution, but with a diffused noise distribution. @fig:OOD-IC-Comparison compares ten samples from both distributions to visualize the difference.
+- Trajectories on a wider domain with $S_"max"=6$. The parameters given to the model for inference are still the #acr("IC") discretizations on $[0,5]$, so the model does not receive information on the new interval $[5,6]$. This is visualized in @fig:OOD-S-Comparison.
+- Longer trajectories with $T_"max"=6$.
+
+All of these three test sets have $n_P_"test"=100$ samples.
+
+#figure(
+  image("Figures/Burgers/OOD/IC-Comparison-IC", width: 100%),
+  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from a different, diffused noise distribution for testing (red).],
+) <fig:OOD-IC-Comparison>
+
+#figure(
+  image("Figures/Burgers/OOD/IC-Comparison-S", width: 100%),
+  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from the same distribution on a wider domain (red).],
+) <fig:OOD-S-Comparison>
+
+@fig:OOD-IC-RMSE, @fig:OOD-S-RMSE and @fig:OOD-T-RMSE compare the #acrpl("RMSE") on these sets, with and without functional conditioning respectively. The functionals are identical to above, and they also hold for all of the #acr("OOD") data. The comparison shows almost no differences for the #acr("OOD") #acrpl("IC"). However, calibration (see @fig:OOD-Calibration) improves measurably. \
+On the wider domain, the #acrpl("RMSE") are much larger. This is probably because the model has learned the #acr("BC") between $s=0$ and $s=5$, which is no longer true. The functional conditioning improves on this, as it lowers the #acrpl("RMSE") at the new boundaries. However, it also lowers the posterior uncertainty such that the model becomes overconfident (@fig:OOD-Calibration). \
+Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has never seen before. Here, the functionals do not improve the accuracy of the model. The functionals relate the solution values at different $s$ with each other. For $t>5$, none of the values have been observed, so the functionals relate only unknown quantities with each other.
+
+#figure(
+  image("Figures/Burgers/OOD/RMSE-IC", width: 100%),
+  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on OOD ICs.],
+) <fig:OOD-IC-RMSE>
+
+
+#figure(
+  image("Figures/Burgers/OOD/RMSE-S", width: 100%),
+  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on a wider domain.],
+) <fig:OOD-S-RMSE>
+
+#figure(
+  image("Figures/Burgers/OOD/RMSE-T", width: 100%),
+  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval.],
+) <fig:OOD-T-RMSE>
+
+#figure(
+  image("Figures/Burgers/OOD/Calibration-Comparison", width: 100%),
+  caption: [Calibration comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval.],
+) <fig:OOD-Calibration>
 
 === FNO Comparison
 
