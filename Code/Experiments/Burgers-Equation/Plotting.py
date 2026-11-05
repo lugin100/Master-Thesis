@@ -14,7 +14,7 @@ plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
 colors = tueplots.constants.color.palettes.tue_plot
-# colors[:2] = colors[:2][::-1]
+colors[:2] = colors[:2][::-1]
 c0 = colors[0]
 c1 = colors[1]
 
@@ -276,5 +276,5 @@ def plot_std_evolution(stds, labels, S):
 
 def save(plot, path):
     plot.figure.savefig(path, format="pdf", bbox_inches="tight")
-    plt.clf()
+    # plt.clf()
     return plot

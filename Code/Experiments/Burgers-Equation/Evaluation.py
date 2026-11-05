@@ -178,7 +178,7 @@ def _(
     return infer, labels, means, stds
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     RMSE,
     S,
@@ -310,7 +310,7 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-100x200"
     _label = "u|D,PDE_100x200"
@@ -318,7 +318,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE"
     _label = "u|D,PDE_15x20"
@@ -326,7 +326,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-Dense"
     _label = "u|D,PDE_30x40"
@@ -334,7 +334,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-40x60"
     _label = "u|D,PDE_40x60"
@@ -342,7 +342,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-15x80"
     _label = "u|D,PDE_15x80"
@@ -350,7 +350,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-30x80"
     _label = "u|D,PDE_30x80"
@@ -358,7 +358,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-80x30"
     _label = "u|D,PDE_80x30"
@@ -366,7 +366,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(S_max, T, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
     X_left = gpx.cartesian_concatenation(T, jnp.atleast_2d(jnp.array((0.0))))
@@ -402,7 +402,7 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC"
     _label = "u|D,BC"
@@ -410,7 +410,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     n_S_integration = 200
@@ -428,7 +428,7 @@ def _(cond_posterior, gpx, jax, jnp):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral"
     _label = "u|D,BC,INT"
@@ -446,7 +446,7 @@ def _(mo):
 
 @app.cell
 def _(S, T, means, mo, plot_trajectory_animation, stds, trajectories_test):
-    index_P_test = 1
+    index_P_test = 2
     plot_trajectory_animation(
         T,
         S,
