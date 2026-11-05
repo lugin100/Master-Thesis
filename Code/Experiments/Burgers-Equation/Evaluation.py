@@ -367,7 +367,7 @@ def _(infer):
 
 
 @app.cell
-def _(S_max, T, cond_posterior, gpx, jax, jnp):
+def _(S_max, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
     T_BC = jnp.linspace(0.0, 5.0, 200)
     X_left = gpx.cartesian_concatenation(T_BC, jnp.atleast_2d(jnp.array((0.0))))
@@ -482,6 +482,14 @@ def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
 
 
 @app.cell
+def _(RMSE, labels, means, trajectories_test):
+    print("Total RMSE:")
+    for _label, _mean in zip(labels, means):
+        print(f"{_label}:  {RMSE(trajectories_test, _mean):.3f}")
+    return
+
+
+@app.cell
 def _(labels, stds):
     print("Mean of standard deviation")
     for _label, _std in zip(labels, stds):
@@ -503,12 +511,18 @@ def _(
     labels,
     means,
     plot_calibration_curve,
+    save,
     stds,
     trajectories_test,
 ):
     # Calibration
     conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
-    plot_calibration_curve(conf_levels, coverages, labels)
+    _plot = plot_calibration_curve(conf_levels, coverages, labels)
+    save(
+        _plot,
+        "Experiments/Burgers-Equation/Plots/Sequential-Functional-Conditioning-Calibrations",
+    )
+
     return
 
 
@@ -521,17 +535,24 @@ def _(mo):
 
 
 @app.cell
-def _(S, jax, jnp, labels, means):
+def _(RMSE, S, jax, jnp, labels, means):
     def analyze_functional_errors(means, labels):
         print("Average space integral error:")
         for _mean, _label in zip(means, labels):
             integrals = jax.scipy.integrate.trapezoid(_mean, S, axis=-1)
-            integral_error = jnp.abs(integrals).mean()
+            integral_error = RMSE(integrals, 0)
             print(f"   {_label}: {integral_error:.{3}g}")
         print("Average bc discontinuity error:")
         for _mean, _label in zip(means, labels):
             bc_diff = _mean[:, :, 0] - _mean[:, :, -1]
-            bc_error = jnp.abs(bc_diff).mean()
+            bc_error = RMSE(jnp.array(bc_diff), 0)
+            print(f"   {_label}: {bc_error:.{3}g}")
+        print("Average bc differentiability error:")
+        for _mean, _label in zip(means, labels):
+            bc_diff_diff = (_mean[:, :, 0] - _mean[:, :, 1]) - (
+                _mean[:, :, -2] - _mean[:, :, -1]
+            )
+            bc_error = RMSE(jnp.array(bc_diff_diff), 0)
             print(f"   {_label}: {bc_error:.{3}g}")
 
     analyze_functional_errors(means, labels)
