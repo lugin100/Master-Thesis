@@ -6,7 +6,6 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    import math
     import json
     from pathlib import Path
     from utils.Training import load_dataset
@@ -29,12 +28,34 @@ def _():
         jnp,
         json,
         load_dataset,
-        math,
         nrx,
         optax,
         partial,
         plt,
     )
+
+
+@app.cell
+def _():
+    config = {
+        "run_name": "FNO-Test",
+        "checkpoint_dir": "Checkpoints",
+        # Model parameters
+        "model_init_seed": 0,
+        "channels_in": 3,
+        "channels_out": 1,
+        "n_modes": (16,),
+        "width": 64,
+        "depth": 4,
+        # Training / LR parameters
+        "learning_rate": 1e-3,
+        "batch_size": 32,
+        "transition_steps_per_epoch": 100,
+        "decay_rate": 0.5,
+        "staircase": True,
+        "epochs": 20,
+    }
+    return (config,)
 
 
 @app.cell
@@ -140,33 +161,28 @@ def _(S_test, T_train, ic_train, ic_val, prepare_dataset, u_train, u_val):
     ds_val = prepare_dataset(T_train, S_test, ic_val, u_val)
     # print(ds_val["input"][0].shape)
     # print(ds_val["output"][0].shape)
-
     return ds_train, ds_val
 
 
 @app.cell
-def _(jax, nrx):
-    key = jax.random.key(0)
-    key, model_key = jax.random.split(key)
+def _(config, wandb):
+    run = wandb.init(project="PIGO", config=config)
+    return (run,)
 
+
+@app.cell
+def _(config, jax, nrx):
     model = nrx.FNO(
-        key=model_key,
-        channels_in=3,
-        channels_out=1,
-        n_modes=(16,),
-        width=64,
-        depth=4,
+        key=jax.random.key(config["model_init_seed"]),
+        channels_in=config["channels_in"],
+        channels_out=config["channels_out"],
+        n_modes=(config["n_modes"],),
+        width=config["width"],
+        depth=config["depth"],
     )
 
     # print(model)
     return (model,)
-
-
-@app.cell
-def _(ds_train, jax, model):
-    batch = next(iter(ds_train.iter(batch_size=2)))
-    jax.vmap(model)(batch["input"]).shape
-    return
 
 
 @app.cell
@@ -203,22 +219,23 @@ def _(datasets, jax, jnp, nrx, partial, stride):
     return evaluate, loss_fn
 
 
-@app.cell
-def _(ds_train, eqx, math, model, optax):
-    learning_rate = 1e-3
-    batch_size = 32
+app._unparsable_cell(
+    r"""
+    batch_size = config["batch_size"]
     steps_per_epoch = math.ceil(len(ds_train) / batch_size)
 
     schedule = optax.schedules.exponential_decay(
-        learning_rate,
-        transition_steps=steps_per_epoch * 100,
-        decay_rate=0.5,
-        staircase=True,
+        config["learning_rate"],
+        transition_steps=steps_per_epoch * config["transition_steps_per_epoch"],
+        decay_rate=config["decay_rate"]
+        staircase=config["staircase"],
     )
 
     optimiser = optax.adam(schedule)
     opt_state = optimiser.init(eqx.filter(model, eqx.is_array))
-    return batch_size, opt_state, optimiser
+    """,
+    name="_",
+)
 
 
 @app.cell
@@ -267,15 +284,17 @@ def _(datasets, jnp, nrx, optax, train_step):
 @app.cell
 def _(
     batch_size,
+    config,
     ds_train,
     ds_val,
     evaluate,
     model,
     opt_state,
     optimiser,
+    run,
     run_epoch,
 ):
-    n_epochs = 20
+    n_epochs = config["epochs"]
 
     for epoch in range(1, n_epochs + 1):
         shuffled = ds_train.shuffle(seed=epoch)
@@ -289,49 +308,56 @@ def _(
                 f"Epoch {epoch:4d}/{n_epochs}  "
                 f"train={train_loss:.4e}  test={test_loss:.4e}"
             )
+            run.log(
+                {
+                    "epoch": epoch,
+                    "train/loss": train_loss,
+                    "val/loss": test_loss,
+                },
+                step=epoch,
+            )
     trained_model = _model
     return (trained_model,)
 
 
 @app.cell
-def _(eqx, jax, json, model, nrx):
-    def save_model(name: str, model: nrx.FNO, hyperparams: dict) -> None:
-        """Save model weights and hyperparameters to a binary file.
+def _(config, eqx, jax, json, nrx, trained_model):
+    def save_model(config: dict, model: nrx.FNO) -> None:
+        """Save model weights and full config to a binary file.
 
         The file format follows the Equinox recommended pattern:
-        a JSON-encoded hyperparameter line followed by the serialised leaves.
+        a JSON-encoded config line followed by the serialised leaves.
         """
-        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{name}.eqx"
+        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{config['run_name']}.eqx"
         with open(path, "wb") as f:
-            f.write((json.dumps(hyperparams) + "\n").encode())
+            f.write((json.dumps(config) + "\n").encode())
             eqx.tree_serialise_leaves(f, model)
 
-    def load_model(name: str):
-        """Load a model previously saved with `save_model`."""
-        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{name}.eqx"
+    def load_model(config: dict):
+        """Load a model previously saved with `save_model`.
+
+        Only `config["run_name"]` is used to locate the file; the returned
+        config is the full config stored alongside the weights.
+        """
+        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{config['run_name']}.eqx"
         with open(path, "rb") as f:
-            hyperparams = json.loads(f.readline().decode())
-            hyperparams["n_modes"] = tuple(hyperparams["n_modes"])
-            skeleton = nrx.FNO(key=jax.random.key(0), **hyperparams)
+            config = json.loads(f.readline().decode())
+            config["n_modes"] = tuple(config["n_modes"])  # JSON turns tuples into lists
+            model_kwargs = {
+                k: config[k]
+                for k in ("channels_in", "channels_out", "n_modes", "width", "depth")
+            }
+            skeleton = nrx.FNO(
+                key=jax.random.key(config["model_init_seed"]),
+                **model_kwargs,
+            )
             model = eqx.tree_deserialise_leaves(f, skeleton)
-        return model, hyperparams
+        return model
 
-    hyperparams = {
-        "channels_in": 3,
-        "channels_out": 1,
-        "n_modes": list((16,)),
-        "width": 64,
-        "depth": 4,
-    }
+    save_model(trained_model, config)
 
-    save_model("Test", model, hyperparams)
-    print("Model saved.")
-
-    # Verify that saving and loading works
-    model_loaded, hyperparams_loaded = load_model("Test")
-    print("Model loaded. hyperparams:", hyperparams_loaded)
-
-    return
+    model_loaded = load_model(config)
+    return (model_loaded,)
 
 
 @app.cell
@@ -341,8 +367,8 @@ def _(
     build_input_batch,
     ic_test,
     jax,
+    model_loaded,
     plt,
-    trained_model,
     u_test,
 ):
     num_examples = 3
@@ -351,7 +377,7 @@ def _(
     print(test_input.shape)
 
     # Predict on the original resolution
-    predictions = jax.vmap(trained_model)(test_input)
+    predictions = jax.vmap(model_loaded)(test_input)
     # print(predictions.shape) # (210, 80, 1)
 
     predictions = predictions.reshape(3, 70, 80)
