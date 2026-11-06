@@ -7,19 +7,34 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import math
+    import json
+    from pathlib import Path
+    from utils.Training import load_dataset
     from functools import partial
 
     import norax as nrx
     import datasets
     import jax
     import jax.numpy as jnp
-    import numpy as np
     import optax
     import equinox as eqx
 
     import matplotlib.pyplot as plt
 
-    return datasets, eqx, jax, jnp, math, np, nrx, optax, partial, plt
+    return (
+        Path,
+        datasets,
+        eqx,
+        jax,
+        jnp,
+        json,
+        load_dataset,
+        math,
+        nrx,
+        optax,
+        partial,
+        plt,
+    )
 
 
 @app.cell
@@ -44,61 +59,110 @@ def _(ds, jnp, plt):
 
 
 @app.cell
-def _(datasets, ds, np):
-    orig_res = 8192  # original resolution
-    target_res = 256  # target resolution
-    stride = orig_res // target_res
+def _(Path, jax, jnp, load_dataset):
+    jax.config.update("jax_enable_x64", True)  # Double precision
+    prefix = "Experiments/Burgers-Equation/Data"
+    train_data_path = Path(f"{prefix}/Train-Data/5000-ic-values.npz")
+    val_data_path = Path(f"{prefix}/Validation-Data/128-ic-values.npz")
+    test_data_path = Path(f"{prefix}/Test-Data/100-ic-values.npz")
+    P_train, _, u_train = load_dataset(train_data_path)
+    P_val, _, u_val = load_dataset(val_data_path)
+    P_test, _, u_test = load_dataset(test_data_path)
 
-    def preprocess(ds: datasets.Dataset, stride: int = 1):
-        """Build ``input`` and ``output`` columns.
+    T_train = jnp.linspace(0, 5, 14, endpoint=False)
+    # S_train = jnp.linspace(0, 5, 20, endpoint=False)
+    ic_train = P_train.reshape(5000, 80)[:10]
+    u_train = u_train.reshape(5000, 14, 20)[:10]
+    ic_val = P_val.reshape(128, 80)
+    u_val = u_val.reshape(128, 14, 20)
 
-        The resulting input column stacks the
-        spatial grid and initial condition
-        along the last axis. The resulting output column
-        is reshaped to have a
-        size-1 dimension as its last axis.
+    T_test = jnp.linspace(0, 5, 70, endpoint=False)
+    S_test = jnp.linspace(0, 5, 80, endpoint=False)
+    u_test = u_test.reshape(100, 70, 80)
+    ic_test = P_test.reshape(100, 80)
 
-        Optionally downsample the spatial
-        grid with stride.
+    stride = int(80 / 20)
+    # print(jnp.allclose(ic_test, u_test[:,0,:]))
+    return (
+        S_test,
+        T_test,
+        T_train,
+        ic_test,
+        ic_train,
+        ic_val,
+        stride,
+        u_test,
+        u_train,
+        u_val,
+    )
+
+
+@app.cell
+def _(datasets, jnp):
+    def build_input_batch(T, S, ic):
         """
+        Build FNO input batches including the spatial grid, time and ic.
+        Args:
+            T: Time grid, jax array of shape (n_T)
+            S: Spatial grid, jax array of shape (n_S)
+            ic: Initial conditions discretized on S, jax array of shape (batch, n_S)
+        Returns:
+            Batch of FNO inputs, jax array of shape (n_T*batch, n_S, 3),
+            where the last dimension stacks (time, space, ic)
+        """
+        n_T = len(T)
+        n_S = len(S)
+        batch = ic.shape[0]
 
-        out_features = datasets.Features(
+        # Broadcast time, space and initial conditions
+        t_channel = jnp.broadcast_to(T[:, None, None], (n_T, batch, n_S))
+        s_channel = jnp.broadcast_to(S[None, None, :], (n_T, batch, n_S))
+        ic_channel = jnp.broadcast_to(ic[None, :, :], (n_T, batch, n_S))
+
+        # Stack channels
+        inputs = jnp.stack([t_channel, s_channel, ic_channel], axis=-1)
+
+        return inputs.reshape(n_T * batch, n_S, 3)
+
+    def prepare_dataset(T, S, ics, us):
+        """
+        Prepare a dataset for training or validation.
+        Args:
+            T: Time grid, jax array of shape (n_T)
+            S: Spatial grid, jax array of shape (n_S)
+            ics: Initial conditions, jax array of shape (N, n_S)
+            us: Solutions, jax array of shape (N, n_T, n_S')
+        Returns:
+            A datasets.Dataset with input columns from build_input and output columns with corresponding solutions on sparser spatial grid and trailing singleton channel dimension.
+        """
+        N, n_T, n_S_out = us.shape
+
+        # Construct inputs for each trajectory
+        inputs = build_input_batch(T, S, ics)
+
+        outputs = us.reshape(N * n_T, n_S_out, 1)
+
+        return datasets.Dataset.from_dict(
             {
-                "input": datasets.Array2D(shape=(target_res, 2), dtype="float32"),
-                "output": datasets.Array2D(shape=(target_res, 1), dtype="float32"),
+                "input": inputs,
+                "output": outputs,
             }
-        )
-
-        def _build(batch):
-            x = np.array(batch["x"])[:, ::stride]
-            u0 = np.array(batch["u0"])[:, ::stride]
-            u_T = np.array(batch["u_end"])[:, ::stride]
-            return {"input": np.stack([x, u0], axis=-1), "output": u_T[:, :, None]}
-
-        return ds.map(
-            _build,
-            batched=True,
-            remove_columns=ds.column_names,
-            features=out_features,
         ).with_format("jax")
 
-    preprocessed_ds = preprocess(ds, stride)
-    return orig_res, preprocessed_ds
+    return build_input_batch, prepare_dataset
 
 
 @app.cell
-def _(preprocessed_ds):
-    splits = preprocessed_ds.train_test_split(test_size=0.2, shuffle=False)
+def _(S_test, T_train, ic_train, ic_val, prepare_dataset, u_train, u_val):
+    ds_train = prepare_dataset(T_train, S_test, ic_train, u_train)
+    # print(ds_train["input"][0].shape)
+    # print(ds_train["output"][0].shape)
 
-    train_ds = splits["train"]
-    test_ds = splits["test"]
-    return test_ds, train_ds
+    ds_val = prepare_dataset(T_train, S_test, ic_val, u_val)
+    # print(ds_val["input"][0].shape)
+    # print(ds_val["output"][0].shape)
 
-
-@app.cell
-def _(train_ds):
-    print(train_ds["output"][0].shape)
-    return
+    return ds_train, ds_val
 
 
 @app.cell
@@ -108,7 +172,7 @@ def _(jax, nrx):
 
     model = nrx.FNO(
         key=model_key,
-        channels_in=2,
+        channels_in=3,
         channels_out=1,
         n_modes=(16,),
         width=64,
@@ -116,24 +180,33 @@ def _(jax, nrx):
     )
 
     print(model)
-    return key, model
+    return (model,)
 
 
 @app.cell
-def _(jax, model, train_ds):
-    batch = next(iter(train_ds.iter(batch_size=2)))
+def _(ds_train, jax, model):
+    batch = next(iter(ds_train.iter(batch_size=2)))
     jax.vmap(model)(batch["input"]).shape
     return
 
 
 @app.cell
-def _(datasets, jax, jnp, nrx, partial):
-    def relative_l2(prediction: jax.Array, target: jax.Array) -> jax.Array:
+def _(datasets, jax, jnp, nrx, partial, stride):
+    def relative_l2_masked(
+        prediction: jax.Array,
+        target: jax.Array,
+    ) -> jax.Array:
+        """Compute the relative L2 error on a spatially downsampled prediction.
+        Args:
+            prediction: Predicted solution, shape (n_S, 1).
+            target: Ground truth solution, shape (n_S // stride, 1).
+        """
+        prediction = prediction[::stride]
         return jnp.linalg.norm(prediction - target) / jnp.linalg.norm(target)
 
     @partial(jax.vmap, in_axes=(None, 0, 0))
     def loss_fn(model: nrx.FNO, x: jax.Array, y: jax.Array) -> jax.Array:
-        return relative_l2(model(x), y)
+        return relative_l2_masked(model(x), y)
 
     @jax.jit
     def eval_step(model: nrx.FNO, x: jax.Array, y: jax.Array) -> jax.Array:
@@ -152,10 +225,10 @@ def _(datasets, jax, jnp, nrx, partial):
 
 
 @app.cell
-def _(eqx, math, model, optax, train_ds):
+def _(ds_train, eqx, math, model, optax):
     learning_rate = 1e-3
     batch_size = 32
-    steps_per_epoch = math.ceil(len(train_ds) / batch_size)
+    steps_per_epoch = math.ceil(len(ds_train) / batch_size)
 
     schedule = optax.schedules.exponential_decay(
         learning_rate,
@@ -212,53 +285,98 @@ def _(datasets, jnp, nrx, optax, train_step):
     return (run_epoch,)
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     batch_size,
+    ds_train,
+    ds_val,
     evaluate,
     model,
     opt_state,
     optimiser,
     run_epoch,
-    test_ds,
-    train_ds,
 ):
-    n_epochs = 20
+    n_epochs = 10
 
     for epoch in range(1, n_epochs + 1):
-        shuffled = train_ds.shuffle(seed=epoch)
+        shuffled = ds_train.shuffle(seed=epoch)
         _model, _opt_state, train_loss = run_epoch(
             model, opt_state, optimiser, shuffled, batch_size
         )
 
         if epoch % 10 == 0 or epoch == n_epochs:
-            test_loss = evaluate(_model, test_ds, batch_size)
+            test_loss = evaluate(_model, ds_val, batch_size)
             print(
                 f"Epoch {epoch:4d}/{n_epochs}  "
                 f"train={train_loss:.4e}  test={test_loss:.4e}"
             )
+    trained_model = _model
+    return (trained_model,)
+
+
+@app.cell
+def _(eqx, jax, json, model, nrx):
+    def save_model(name: str, model: nrx.FNO, hyperparams: dict) -> None:
+        """Save model weights and hyperparameters to a binary file.
+
+        The file format follows the Equinox recommended pattern:
+        a JSON-encoded hyperparameter line followed by the serialised leaves.
+        """
+        path = f"Experiments/FNO-Comparison/Checkpoints/{name}.eqx"
+        with open(path, "wb") as f:
+            f.write((json.dumps(hyperparams) + "\n").encode())
+            eqx.tree_serialise_leaves(f, model)
+
+    def load_model(name: str):
+        """Load a model previously saved with `save_model`."""
+        path = f"Experiments/FNO-Comparison/Checkpoints/{name}.eqx"
+        with open(path, "rb") as f:
+            hyperparams = json.loads(f.readline().decode())
+            hyperparams["n_modes"] = tuple(hyperparams["n_modes"])
+            skeleton = nrx.FNO(key=jax.random.key(0), **hyperparams)
+            model = eqx.tree_deserialise_leaves(f, skeleton)
+        return model, hyperparams
+
+    hyperparams = {
+        "channels_in": 3,
+        "channels_out": 1,
+        "n_modes": list((16,)),
+        "width": 64,
+        "depth": 4,
+    }
+
+    save_model("Test", model, hyperparams)
+    print("Model saved.")
+
+    # Verify that saving and loading works
+    model_loaded, hyperparams_loaded = load_model("Test")
+    print("Model loaded. hyperparams:", hyperparams_loaded)
+
     return
 
 
 @app.cell
-def _(jax, jnp, key, model, orig_res, plt, test_ds):
+def _(
+    S_test,
+    T_test,
+    build_input_batch,
+    ic_test,
+    jax,
+    plt,
+    trained_model,
+    u_test,
+):
     num_examples = 3
 
-    new_key, sample_key = jax.random.split(key)
-    random_inds = jax.random.choice(
-        sample_key, len(test_ds), (num_examples,), replace=False
-    ).tolist()
-
-    examples = test_ds.select(random_inds)[:]
-    example_inputs = examples["input"]
-    example_outputs = examples["output"]
-
-    # Original-resolution spatial grid
-    x_full = jnp.linspace(0, 1, orig_res, endpoint=False)
+    test_input = build_input_batch(T_test, S_test, ic_test[:3])
+    print(test_input.shape)
 
     # Predict on the original resolution
-    predictions = []
+    predictions = jax.vmap(trained_model)(test_input)
+    # print(predictions.shape) # (210, 80, 1)
 
+    predictions = predictions.reshape(3, 70, 80)
+    """
     for i in range(num_examples):
         x_sparse = jnp.asarray(example_inputs[i, :, 0])
         u0_sparse = jnp.asarray(example_inputs[i, :, 1])
@@ -275,23 +393,20 @@ def _(jax, jnp, key, model, orig_res, plt, test_ds):
         predictions.append(prediction.squeeze(-1))
 
     predictions = jnp.stack(predictions)
+    """
 
     fig, axes = plt.subplots(
         2, num_examples, figsize=(16, 9), layout="tight", sharex=True
     )
+    t_index = 69
 
     for i in range(num_examples):
-        x = example_inputs[i, :, 0]
-        u0 = example_inputs[i, :, 1]
-        v_true = example_outputs[i, ...]
-        v_pred = predictions[i, ...]
-
-        axes[0, i].plot(x, u0)
+        axes[0, i].plot(S_test, ic_test[i])
         axes[0, i].set_ylabel("$u_0(x)$", fontsize=10)
-        axes[0, i].set_title(f"Sample {random_inds[i]}", fontsize=11)
+        axes[0, i].set_title(f"Sample {i}", fontsize=11)
 
-        axes[1, i].plot(x_full, v_pred, "-", label="Prediction")
-        axes[1, i].plot(x, v_true, "--", label="Ground truth")
+        axes[1, i].plot(S_test, predictions[i, t_index], "-", label="Prediction")
+        axes[1, i].plot(S_test, u_test[i, t_index], "--", label="Ground truth")
         axes[1, i].set_xlabel("$x$", fontsize=10)
         axes[1, i].set_ylabel("$u(x, t=1)$", fontsize=10)
         axes[1, i].legend(fontsize=10)
