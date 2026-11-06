@@ -32,7 +32,11 @@ gw = [
     "gwpy>=4.0.1",
     "forked-rompy>=0.0.3",
     "pybragg",
+]
 
+fno = [
+    "datasets>=5.1.0",
+    "norax>=1.0.1",
 ]
 
 [tool.uv.sources]
