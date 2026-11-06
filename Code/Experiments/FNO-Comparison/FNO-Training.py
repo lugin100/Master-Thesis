@@ -38,27 +38,6 @@ def _():
 
 
 @app.cell
-def _(datasets):
-    ds = datasets.load_dataset("TortillaChip/burgers1d-periodic", split="train")
-
-    return (ds,)
-
-
-@app.cell
-def _(ds, jnp, plt):
-    print(ds)
-    print("x.shape: ", jnp.array(ds["x"]).shape)
-    print("x[i] = linspace(0,1, 8192) for all i")
-
-    print("u0.shape: ", jnp.array(ds["u0"]).shape)
-    plt.plot(jnp.array(ds["u0"])[0])
-
-    print("u_end.shape: ", jnp.array(ds["u_end"]).shape)
-    plt.plot(jnp.array(ds["u_end"])[0])
-    return
-
-
-@app.cell
 def _(Path, jax, jnp, load_dataset):
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Burgers-Equation/Data"
@@ -71,8 +50,8 @@ def _(Path, jax, jnp, load_dataset):
 
     T_train = jnp.linspace(0, 5, 14, endpoint=False)
     # S_train = jnp.linspace(0, 5, 20, endpoint=False)
-    ic_train = P_train.reshape(5000, 80)[:10]
-    u_train = u_train.reshape(5000, 14, 20)[:10]
+    ic_train = P_train.reshape(5000, 80)
+    u_train = u_train.reshape(5000, 14, 20)
     ic_val = P_val.reshape(128, 80)
     u_val = u_val.reshape(128, 14, 20)
 
@@ -179,7 +158,7 @@ def _(jax, nrx):
         depth=4,
     )
 
-    print(model)
+    # print(model)
     return (model,)
 
 
@@ -296,7 +275,7 @@ def _(
     optimiser,
     run_epoch,
 ):
-    n_epochs = 10
+    n_epochs = 20
 
     for epoch in range(1, n_epochs + 1):
         shuffled = ds_train.shuffle(seed=epoch)
@@ -304,7 +283,7 @@ def _(
             model, opt_state, optimiser, shuffled, batch_size
         )
 
-        if epoch % 10 == 0 or epoch == n_epochs:
+        if epoch % 1 == 0 or epoch == n_epochs:
             test_loss = evaluate(_model, ds_val, batch_size)
             print(
                 f"Epoch {epoch:4d}/{n_epochs}  "
@@ -322,14 +301,14 @@ def _(eqx, jax, json, model, nrx):
         The file format follows the Equinox recommended pattern:
         a JSON-encoded hyperparameter line followed by the serialised leaves.
         """
-        path = f"Experiments/FNO-Comparison/Checkpoints/{name}.eqx"
+        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{name}.eqx"
         with open(path, "wb") as f:
             f.write((json.dumps(hyperparams) + "\n").encode())
             eqx.tree_serialise_leaves(f, model)
 
     def load_model(name: str):
         """Load a model previously saved with `save_model`."""
-        path = f"Experiments/FNO-Comparison/Checkpoints/{name}.eqx"
+        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{name}.eqx"
         with open(path, "rb") as f:
             hyperparams = json.loads(f.readline().decode())
             hyperparams["n_modes"] = tuple(hyperparams["n_modes"])
