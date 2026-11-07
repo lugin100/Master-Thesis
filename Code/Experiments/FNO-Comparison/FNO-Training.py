@@ -10,14 +10,14 @@ def _():
     from pathlib import Path
     from utils.Training import load_dataset
     from functools import partial
-
+    import math
     import norax as nrx
     import datasets
     import jax
     import jax.numpy as jnp
     import optax
     import equinox as eqx
-
+    import wandb
     import matplotlib.pyplot as plt
 
     return (
@@ -28,10 +28,12 @@ def _():
         jnp,
         json,
         load_dataset,
+        math,
         nrx,
         optax,
         partial,
         plt,
+        wandb,
     )
 
 
@@ -176,7 +178,7 @@ def _(config, jax, nrx):
         key=jax.random.key(config["model_init_seed"]),
         channels_in=config["channels_in"],
         channels_out=config["channels_out"],
-        n_modes=(config["n_modes"],),
+        n_modes=config["n_modes"],
         width=config["width"],
         depth=config["depth"],
     )
@@ -219,23 +221,21 @@ def _(datasets, jax, jnp, nrx, partial, stride):
     return evaluate, loss_fn
 
 
-app._unparsable_cell(
-    r"""
+@app.cell
+def _(config, ds_train, eqx, math, model, optax):
     batch_size = config["batch_size"]
     steps_per_epoch = math.ceil(len(ds_train) / batch_size)
 
     schedule = optax.schedules.exponential_decay(
         config["learning_rate"],
         transition_steps=steps_per_epoch * config["transition_steps_per_epoch"],
-        decay_rate=config["decay_rate"]
+        decay_rate=config["decay_rate"],
         staircase=config["staircase"],
     )
 
     optimiser = optax.adam(schedule)
     opt_state = optimiser.init(eqx.filter(model, eqx.is_array))
-    """,
-    name="_",
-)
+    return batch_size, opt_state, optimiser, schedule, steps_per_epoch
 
 
 @app.cell
@@ -293,6 +293,8 @@ def _(
     optimiser,
     run,
     run_epoch,
+    schedule,
+    steps_per_epoch,
 ):
     n_epochs = config["epochs"]
 
@@ -304,15 +306,17 @@ def _(
 
         if epoch % 1 == 0 or epoch == n_epochs:
             test_loss = evaluate(_model, ds_val, batch_size)
+            current_lr = schedule(epoch * steps_per_epoch)
             print(
                 f"Epoch {epoch:4d}/{n_epochs}  "
-                f"train={train_loss:.4e}  test={test_loss:.4e}"
+                f"train={train_loss:.4e}  test={test_loss:.4e}  lr={current_lr:.4e}"
             )
             run.log(
                 {
                     "epoch": epoch,
                     "train/loss": train_loss,
                     "val/loss": test_loss,
+                    "train/lr": current_lr,
                 },
                 step=epoch,
             )
