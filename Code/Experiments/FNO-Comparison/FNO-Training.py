@@ -74,8 +74,8 @@ def _(Path, jax, jnp, load_dataset):
 
     T_train = jnp.linspace(0, 5, 14, endpoint=False)
     # S_train = jnp.linspace(0, 5, 20, endpoint=False)
-    ic_train = P_train.reshape(5000, 80)
-    u_train = u_train.reshape(5000, 14, 20)
+    ic_train = P_train.reshape(5000, 80)[:10]
+    u_train = u_train.reshape(5000, 14, 20)[:10]
     ic_val = P_val.reshape(128, 80)
     u_val = u_val.reshape(128, 14, 20)
 
@@ -326,14 +326,15 @@ def _(
 
 
 @app.cell
-def _(config, eqx, jax, json, nrx, trained_model):
+def _(config, eqx, jax, json, nrx, trained_model, wandb):
+    path = f"Experiments/FNO-Comparison/Data/Checkpoints/{config['run_name']}.eqx"
+
     def save_model(config: dict, model: nrx.FNO) -> None:
         """Save model weights and full config to a binary file.
 
         The file format follows the Equinox recommended pattern:
         a JSON-encoded config line followed by the serialised leaves.
         """
-        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{config['run_name']}.eqx"
         with open(path, "wb") as f:
             f.write((json.dumps(config) + "\n").encode())
             eqx.tree_serialise_leaves(f, model)
@@ -344,7 +345,6 @@ def _(config, eqx, jax, json, nrx, trained_model):
         Only `config["run_name"]` is used to locate the file; the returned
         config is the full config stored alongside the weights.
         """
-        path = f"Experiments/FNO-Comparison/Data/Checkpoints/{config['run_name']}.eqx"
         with open(path, "rb") as f:
             config = json.loads(f.readline().decode())
             config["n_modes"] = tuple(config["n_modes"])  # JSON turns tuples into lists
@@ -359,7 +359,8 @@ def _(config, eqx, jax, json, nrx, trained_model):
             model = eqx.tree_deserialise_leaves(f, skeleton)
         return model
 
-    save_model(trained_model, config)
+    save_model(config, trained_model)
+    wandb.save(path)
 
     model_loaded = load_model(config)
     return (model_loaded,)
