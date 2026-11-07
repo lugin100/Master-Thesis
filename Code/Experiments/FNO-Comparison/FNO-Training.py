@@ -51,7 +51,7 @@ def _():
         "depth": 4,
         # Training / LR parameters
         "learning_rate": 1e-3,
-        "batch_size": 32,
+        "batch_size": 5,
         "transition_steps_per_epoch": 100,
         "decay_rate": 0.5,
         "staircase": True,
@@ -276,41 +276,51 @@ def _(
         optimiser: optax.GradientTransformation,
         ds: datasets.Dataset,
         batch_size: int,
+        start_step: int,
     ):
         total_loss = jnp.zeros(())
         n_samples = 0
+        num_batches = 0
         for batch in ds.iter(batch_size=batch_size):
             x, y = batch["input"], batch["output"]
             n_samples += x.shape[0]
             model, opt_state, batch_loss = train_step(model, opt_state, optimiser, x, y)
             total_loss += batch_loss
-        return model, opt_state, float(total_loss / n_samples)
+
+            current_step = start_step + num_batches
+            run.log(
+                {
+                    "train/loss": float(batch_loss / x.shape[0]),
+                    "train/lr": float(schedule(current_step)),
+                },
+                step=current_step,
+            )
+            num_batches += 1
+        return model, opt_state, float(total_loss / n_samples), start_step + num_batches
 
     best_val_loss = float("inf")
     patience_counter = 0
     trained_model = model
+    global_step = 0
 
     for epoch in range(1, config["max_epochs"] + 1):
         shuffled = ds_train.shuffle(seed=epoch)
-        trained_model, opt_state, train_loss = run_epoch(
-            trained_model, opt_state, optimiser, shuffled, batch_size
+        trained_model, opt_state, train_loss, global_step = run_epoch(
+            trained_model, opt_state, optimiser, shuffled, batch_size, global_step
         )
 
         if epoch % 1 == 0 or epoch == n_epochs:
             val_loss = evaluate(trained_model, ds_val, batch_size)
             current_lr = schedule(epoch * steps_per_epoch)
-            print(
-                f"Epoch {epoch:4d}"
-                f"train={train_loss:.4e} val={val_loss:.4e}  lr={current_lr:.4e}"
-            )
+            print(f"Epoch {epoch:4d}  lr={current_lr:.4e}")
+            print(f"train={train_loss:.4e}  val={val_loss:.4e}")
             run.log(
                 {
                     "epoch": epoch,
                     "train/loss": train_loss,
                     "val/loss": val_loss,
-                    "train/lr": current_lr,
                 },
-                step=epoch,
+                step=global_step,
             )
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
@@ -321,7 +331,6 @@ def _(
             if patience_counter >= config["patience"]:
                 print(f"Early stopping triggered at epoch {epoch}")
                 break
-
     return (trained_model,)
 
 
