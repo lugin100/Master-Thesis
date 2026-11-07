@@ -55,7 +55,8 @@ def _():
         "transition_steps_per_epoch": 100,
         "decay_rate": 0.5,
         "staircase": True,
-        "epochs": 20,
+        "max_epochs": 20,
+        "patience": 4,
     }
     return (config,)
 
@@ -222,7 +223,23 @@ def _(datasets, jax, jnp, nrx, partial, stride):
 
 
 @app.cell
-def _(config, ds_train, eqx, math, model, optax):
+def _(
+    config,
+    datasets,
+    ds_train,
+    ds_val,
+    eqx,
+    evaluate,
+    jax,
+    jnp,
+    loss_fn,
+    math,
+    model,
+    n_epochs,
+    nrx,
+    optax,
+    run,
+):
     batch_size = config["batch_size"]
     steps_per_epoch = math.ceil(len(ds_train) / batch_size)
 
@@ -235,11 +252,7 @@ def _(config, ds_train, eqx, math, model, optax):
 
     optimiser = optax.adam(schedule)
     opt_state = optimiser.init(eqx.filter(model, eqx.is_array))
-    return batch_size, opt_state, optimiser, schedule, steps_per_epoch
 
-
-@app.cell
-def _(eqx, jax, jnp, loss_fn, nrx, optax):
     @eqx.filter_jit
     def train_step(
         model: nrx.FNO,
@@ -257,11 +270,6 @@ def _(eqx, jax, jnp, loss_fn, nrx, optax):
         model = eqx.apply_updates(model, updates)
         return model, opt_state, loss * x.shape[0]
 
-    return (train_step,)
-
-
-@app.cell
-def _(datasets, jnp, nrx, optax, train_step):
     def run_epoch(
         model: nrx.FNO,
         opt_state: optax.OptState,
@@ -278,49 +286,42 @@ def _(datasets, jnp, nrx, optax, train_step):
             total_loss += batch_loss
         return model, opt_state, float(total_loss / n_samples)
 
-    return (run_epoch,)
+    best_val_loss = float("inf")
+    patience_counter = 0
+    trained_model = model
 
-
-@app.cell
-def _(
-    batch_size,
-    config,
-    ds_train,
-    ds_val,
-    evaluate,
-    model,
-    opt_state,
-    optimiser,
-    run,
-    run_epoch,
-    schedule,
-    steps_per_epoch,
-):
-    n_epochs = config["epochs"]
-
-    for epoch in range(1, n_epochs + 1):
+    for epoch in range(1, config["max_epochs"] + 1):
         shuffled = ds_train.shuffle(seed=epoch)
-        _model, _opt_state, train_loss = run_epoch(
-            model, opt_state, optimiser, shuffled, batch_size
+        trained_model, opt_state, train_loss = run_epoch(
+            trained_model, opt_state, optimiser, shuffled, batch_size
         )
 
         if epoch % 1 == 0 or epoch == n_epochs:
-            test_loss = evaluate(_model, ds_val, batch_size)
+            val_loss = evaluate(trained_model, ds_val, batch_size)
             current_lr = schedule(epoch * steps_per_epoch)
             print(
-                f"Epoch {epoch:4d}/{n_epochs}  "
-                f"train={train_loss:.4e}  test={test_loss:.4e}  lr={current_lr:.4e}"
+                f"Epoch {epoch:4d}"
+                f"train={train_loss:.4e} val={val_loss:.4e}  lr={current_lr:.4e}"
             )
             run.log(
                 {
                     "epoch": epoch,
                     "train/loss": train_loss,
-                    "val/loss": test_loss,
+                    "val/loss": val_loss,
                     "train/lr": current_lr,
                 },
                 step=epoch,
             )
-    trained_model = _model
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                patience_counter = 0
+            else:
+                patience_counter += 1
+
+            if patience_counter >= config["patience"]:
+                print(f"Early stopping triggered at epoch {epoch}")
+                break
+
     return (trained_model,)
 
 
