@@ -40,21 +40,21 @@ def _():
 @app.cell
 def _():
     config = {
-        "run_name": "FNO-First-Longer-Run",
+        "run_name": "FNO-Fixed-LR-Schdule_n-modes-16",
         "checkpoint_dir": "Checkpoints",
         # Model parameters
         "model_init_seed": 0,
         "channels_in": 3,
         "channels_out": 1,
-        "n_modes": (8,),
+        "n_modes": (16,),
         "width": 64,
         "depth": 8,
         # Training / LR parameters
-        "learning_rate": 1e-4,
+        "learning_rate": 1e-3,
         "batch_size": 256,
-        "transition_steps_per_epoch": 256,
-        "decay_rate": 0.5,
-        "staircase": True,
+        "transition_steps_per_epoch": 2,
+        "decay_rate": 0.4,
+        "staircase": False,
         "max_epochs": 20,
         "patience": 1,
     }
@@ -245,7 +245,7 @@ def _(
 
     schedule = optax.schedules.exponential_decay(
         config["learning_rate"],
-        transition_steps=steps_per_epoch * config["transition_steps_per_epoch"],
+        transition_steps=int(steps_per_epoch / config["transition_steps_per_epoch"]),
         decay_rate=config["decay_rate"],
         staircase=config["staircase"],
     )
