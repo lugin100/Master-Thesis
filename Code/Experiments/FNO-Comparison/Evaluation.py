@@ -13,8 +13,10 @@ def _():
     import jax
     import jax.numpy as jnp
     import equinox as eqx
+    from Plotting import plot_RMSEs
+    from utils.Evaluation import RMSE
 
-    return Path, eqx, jax, jnp, json, load_dataset, nrx
+    return Path, RMSE, eqx, jax, jnp, json, load_dataset, nrx, plot_RMSEs
 
 
 @app.cell
@@ -51,7 +53,7 @@ def _(Path, jnp, load_dataset):
     S_test = jnp.linspace(0, 5, 80, endpoint=False)
     u_test = u_test.reshape(100, 70, 80)
     ic_test = P_test.reshape(100, 80)
-    return S_test, T_test, ic_test, u_test
+    return S_test, T_test, ic_test, prefix, u_test
 
 
 @app.cell
@@ -117,16 +119,31 @@ def _(S_test, T_test, build_input_batch, ic_test, jax, model, u_test):
     test_input = build_input_batch(T_test, S_test, ic_test)
 
     # Predict on the original resolution
-    predictions = jax.vmap(model)(test_input)
-    predictions = predictions.reshape(70, 100, 80).transpose(1, 0, 2)
+    u_fno = jax.vmap(model)(test_input)
+    u_fno = u_fno.reshape(70, 100, 80).transpose(1, 0, 2)
 
-    print(predictions.shape)
+    print(u_fno.shape)
     print(u_test.shape)
-    return
+    return (u_fno,)
 
 
 @app.cell
-def _():
+def _(Path, jnp, prefix, u_fno):
+    # Load own model inference
+    _path = Path(
+        f"{prefix}/Inference-Results/Best-Model_Sparse-Conditioning_Original-Data_No-functionals.npz"
+    )
+    _results = jnp.load(_path)
+    _mean, _std = (_results["mean"], _results["std"])
+
+    predictions = [_mean, u_fno]
+    labels = ["GO", "FNO"]
+    return labels, predictions
+
+
+@app.cell
+def _(RMSE, S_test, T_test, labels, plot_RMSEs, predictions, u_test):
+    plot_RMSEs(u_test, predictions, RMSE, T_test, S_test, labels)
     return
 
 
