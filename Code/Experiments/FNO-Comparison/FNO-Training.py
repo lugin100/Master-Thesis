@@ -40,23 +40,23 @@ def _():
 @app.cell
 def _():
     config = {
-        "run_name": "FNO-Test",
+        "run_name": "FNO-First-Longer-Run",
         "checkpoint_dir": "Checkpoints",
         # Model parameters
         "model_init_seed": 0,
         "channels_in": 3,
         "channels_out": 1,
-        "n_modes": (16,),
+        "n_modes": (8,),
         "width": 64,
-        "depth": 4,
+        "depth": 8,
         # Training / LR parameters
-        "learning_rate": 1e-3,
-        "batch_size": 5,
-        "transition_steps_per_epoch": 100,
+        "learning_rate": 1e-4,
+        "batch_size": 256,
+        "transition_steps_per_epoch": 256,
         "decay_rate": 0.5,
         "staircase": True,
         "max_epochs": 20,
-        "patience": 4,
+        "patience": 1,
     }
     return (config,)
 
@@ -74,8 +74,8 @@ def _(Path, jax, jnp, load_dataset):
 
     T_train = jnp.linspace(0, 5, 14, endpoint=False)
     # S_train = jnp.linspace(0, 5, 20, endpoint=False)
-    ic_train = P_train.reshape(5000, 80)[:10]
-    u_train = u_train.reshape(5000, 14, 20)[:10]
+    ic_train = P_train.reshape(5000, 80)
+    u_train = u_train.reshape(5000, 14, 20)
     ic_val = P_val.reshape(128, 80)
     u_val = u_val.reshape(128, 14, 20)
 
@@ -143,7 +143,7 @@ def _(datasets, jnp):
         # Construct inputs for each trajectory
         inputs = build_input_batch(T, S, ics)
 
-        outputs = us.reshape(N * n_T, n_S_out, 1)
+        outputs = us.transpose(1, 0, 2).reshape(N * n_T, n_S_out, 1)
 
         return datasets.Dataset.from_dict(
             {
@@ -309,7 +309,7 @@ def _(
             trained_model, opt_state, optimiser, shuffled, batch_size, global_step
         )
 
-        if epoch % 1 == 0 or epoch == n_epochs:
+        if epoch % 1 == 0 or epoch == config["max_epochs"]:
             val_loss = evaluate(trained_model, ds_val, batch_size)
             current_lr = schedule(epoch * steps_per_epoch)
             print(f"Epoch {epoch:4d}  lr={current_lr:.4e}")
