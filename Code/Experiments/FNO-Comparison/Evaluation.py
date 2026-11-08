@@ -115,29 +115,43 @@ def _(config, eqx, jax, json, nrx):
 
 
 @app.cell
-def _(S_test, T_test, build_input_batch, ic_test, jax, model, u_test):
+def _(
+    Path,
+    S_test,
+    T_test,
+    build_input_batch,
+    ic_test,
+    jax,
+    jnp,
+    model,
+    prefix,
+):
     test_input = build_input_batch(T_test, S_test, ic_test)
 
     # Predict on the original resolution
     u_fno = jax.vmap(model)(test_input)
     u_fno = u_fno.reshape(70, 100, 80).transpose(1, 0, 2)
 
-    print(u_fno.shape)
-    print(u_test.shape)
-    return (u_fno,)
+    predictions = [u_fno]
+    labels = ["FNO"]
 
-
-@app.cell
-def _(Path, jnp, prefix, u_fno):
     # Load own model inference
     _path = Path(
         f"{prefix}/Inference-Results/Best-Model_Sparse-Conditioning_Original-Data_No-functionals.npz"
     )
     _results = jnp.load(_path)
     _mean, _std = (_results["mean"], _results["std"])
+    predictions.append(_mean)
+    labels.append("GO")
 
-    predictions = [_mean, u_fno]
-    labels = ["GO", "FNO"]
+    _path = Path(
+        f"{prefix}/Inference-Results/Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large.npz"
+    )
+    _results = jnp.load(_path)
+    _mean, _std = (_results["mean"], _results["std"])
+    predictions.append(_mean)
+    labels.append("PIGO")
+
     return labels, predictions
 
 
