@@ -9,6 +9,8 @@ def _():
     import marimo as mo
     import jax
     import jax.numpy as jnp
+    import exponax as ex
+    from pathlib import Path
     from Plotting import (
         plot_RMSEs,
         plot_calibration_curve,
@@ -19,31 +21,56 @@ def _():
         CRPS,
         compute_calibration,
     )
+    from utils.Training import load_dataset
 
     jax.config.update("jax_enable_x64", True)
-    # prefix = "Experiments/Navier-Stokes/Data"
+    prefix = "Experiments/Navier-Stokes/Data"
     return (
         CRPS,
+        Path,
         RMSE,
         compute_calibration,
+        ex,
         jnp,
+        load_dataset,
         mo,
         plot_RMSEs,
         plot_calibration_curve,
         plot_trajectory_animation_2D,
+        prefix,
     )
 
 
-app._unparsable_cell(
-    r"""
-    def load_result(name)
+@app.cell
+def _(ex, jnp):
+    S_max = 1.0
+    n_S_test = 50
+    S_test = ex.make_grid(2, S_max, n_S_test)
+
+    T_max = 2.0
+    n_T_test = 40
+    T_test, dT_test = jnp.linspace(0, T_max, n_T_test, retstep=True, endpoint=False)
+    return S_max, S_test, T_test, n_S_test, n_T_test
+
+
+@app.cell
+def _(Path, load_dataset, n_S_test, n_T_test, prefix):
+    # Load ground truth data
+    n_P_test = 100
+    _path = Path(f"{prefix}/Test-Data/{n_P_test}.npz")
+    P_test, X_test, y_test = load_dataset(_path)
+    y_test = y_test.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+    return (y_test,)
+
+
+@app.cell
+def _(Path, jnp, prefix):
+    def load_result(name):
         path = Path(f"{prefix}/Inference-Results/{name}.npz")
         results = jnp.load(path)
         return results["mean"], results["std"]
 
-    """,
-    name="_",
-)
+    return (load_result,)
 
 
 @app.cell
