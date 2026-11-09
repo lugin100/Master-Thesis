@@ -53,10 +53,10 @@ def _():
         "learning_rate": 1e-3,
         "batch_size": 256,
         "transition_steps_per_epoch": 1,
-        "decay_rate": 0.3,
+        "decay_rate": 0.9,
         "staircase": False,
-        "max_epochs": 40,
-        "patience": 3,
+        "max_epochs": 20,
+        "patience": 2,
     }
     return (config,)
 
