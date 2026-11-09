@@ -2,7 +2,7 @@ from utils.Training import train, load_dataset
 import gpjax as gpx
 
 config = {
-    "run_name": "Test",
+    "run_name": "New-Test",
     "data_path": "Experiments/Navier-Stokes/Data/",
     "problem": "Navier-Stokes",
     "train_data_path": "Train-Data/1000.npz",

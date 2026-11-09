@@ -323,7 +323,7 @@ def _(mo):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    run_name = "Baseline"
+    run_name = "New-Test"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
