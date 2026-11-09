@@ -43,7 +43,6 @@ def _(Path, gpx, load_dataset, prefix):
 
     P_cond, X_cond, y_cond = load_dataset(cond_data_path)
     D = gpx.SeparableDataset(P_cond, X_cond, y_cond)
-    print(D)
     return (D,)
 
 
@@ -115,7 +114,7 @@ def _(
         path = Path(f"{prefix}/Inference-Results/{name}.npz")
         print(f"Running inference for model {name}")
         mean, std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=-1
+            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=4000
         )
         mean = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         std = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
