@@ -137,7 +137,7 @@ def _(
 
     # Load own model inference
     _path = Path(
-        f"{prefix}/Inference-Results/Best-Model_Sparse-Conditioning_Original-Data_No-functionals.npz"
+        f"{prefix}/Inference-Results/Best-Model_Conditioning-On-Train-Data_No-functionals.npz"
     )
     _results = jnp.load(_path)
     _mean, _std = (_results["mean"], _results["std"])
@@ -145,13 +145,12 @@ def _(
     labels.append("GO")
 
     _path = Path(
-        f"{prefix}/Inference-Results/Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large.npz"
+        f"{prefix}/Inference-Results/Best-Model_Conditioning-On-Train-Data_With-BC-and-Integral-Large.npz"
     )
     _results = jnp.load(_path)
     _mean, _std = (_results["mean"], _results["std"])
     predictions.append(_mean)
     labels.append("PIGO")
-
     return labels, predictions
 
 
