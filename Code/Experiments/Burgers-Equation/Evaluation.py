@@ -84,7 +84,9 @@ def _(Path, gpx, load_dataset, prefix):
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
 
-    D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
+    # D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
+    D = gpx.SeparableDataset(P_train, X_train, trajectories_train[:, None])
+
     trajectories_train = trajectories_train.reshape(5000, 14, 20)
     trajectories_test = trajectories_test.reshape(100, 70, 80)
     return D, P_test, X_test, trajectories_test, trajectories_train
@@ -172,7 +174,7 @@ def _(
         stds.append(_std)
         labels.append(label)
 
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_No-functionals"
+    _name = "Best-Model_Conditioning-On-Train-Data_No-functionals"
     _label = "u|D"
     infer(_name, _label)
     return infer, labels, means, stds
@@ -336,7 +338,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-100x200"
     _label = "u|D,PDE_100x200"
@@ -376,7 +378,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-30x80"
     _label = "u|D,PDE_30x80"
@@ -384,7 +386,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-80x30"
     _label = "u|D,PDE_80x30"
@@ -392,7 +394,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(S_max, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
     T_BC = jnp.linspace(0.0, 5.0, 200)
@@ -411,7 +413,7 @@ def _(S_max, cond_posterior, gpx, jax, jnp):
     return X_left, X_right
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(X_left, X_right, cond_posterior, jax, jnp):
     # Solution is differentiable at the boundary
 
@@ -437,7 +439,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     n_S_integration = 200
@@ -464,9 +466,9 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large"
+    _name = "Best-Model_Conditioning-On-Train-Data_With-BC-and-Integral-Large"
     _label = "u|D,BC,INT"
     infer(_name, _label)
     return
