@@ -40,7 +40,7 @@ def _():
 @app.cell
 def _():
     config = {
-        "run_name": "FNO-Fixed-LR-Schdule_n-modes-16",
+        "run_name": "FNO-Less-Data",
         "checkpoint_dir": "Checkpoints",
         # Model parameters
         "model_init_seed": 0,
@@ -52,11 +52,11 @@ def _():
         # Training / LR parameters
         "learning_rate": 1e-3,
         "batch_size": 256,
-        "transition_steps_per_epoch": 2,
-        "decay_rate": 0.4,
+        "transition_steps_per_epoch": 1,
+        "decay_rate": 0.3,
         "staircase": False,
-        "max_epochs": 20,
-        "patience": 1,
+        "max_epochs": 40,
+        "patience": 3,
     }
     return (config,)
 
@@ -74,8 +74,8 @@ def _(Path, jax, jnp, load_dataset):
 
     T_train = jnp.linspace(0, 5, 14, endpoint=False)
     # S_train = jnp.linspace(0, 5, 20, endpoint=False)
-    ic_train = P_train.reshape(5000, 80)
-    u_train = u_train.reshape(5000, 14, 20)
+    ic_train = P_train.reshape(5000, 80)[:512]
+    u_train = u_train.reshape(5000, 14, 20)[:512]
     ic_val = P_val.reshape(128, 80)
     u_val = u_val.reshape(128, 14, 20)
 
