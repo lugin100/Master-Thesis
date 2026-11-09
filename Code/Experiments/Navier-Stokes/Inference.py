@@ -7,6 +7,7 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import marimo as mo
+    import copy
     import jax
     import jax.numpy as jnp
     from pathlib import Path
@@ -19,7 +20,18 @@ def _():
     jax.config.update("jax_enable_x64", True)  # Double precision
 
     prefix = "Experiments/Navier-Stokes/Data"
-    return Path, gpx, inference, jnp, load_dataset, load_model, mo, prefix
+    return (
+        Path,
+        copy,
+        gpx,
+        inference,
+        jax,
+        jnp,
+        load_dataset,
+        load_model,
+        mo,
+        prefix,
+    )
 
 
 @app.cell
@@ -43,6 +55,7 @@ def _(Path, gpx, load_dataset, prefix):
 
     P_cond, X_cond, y_cond = load_dataset(cond_data_path)
     D = gpx.SeparableDataset(P_cond, X_cond, y_cond)
+    print(D)
     return (D,)
 
 
@@ -92,7 +105,7 @@ def _(D, opt_posterior):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Inference
+    ## Inference without functionals
     """)
     return
 
@@ -114,7 +127,7 @@ def _(
         path = Path(f"{prefix}/Inference-Results/{name}.npz")
         print(f"Running inference for model {name}")
         mean, std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=4000
+            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=-1
         )
         mean = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         std = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
@@ -122,6 +135,63 @@ def _(
 
     infer("baseline")
     return
+
+
+@app.cell
+def _(copy, jax, jnp):
+    def parametrized_linearized_pde(nu, lam):
+        """
+        Returns a functional L representing the linearized PDE value
+        at points X_pde and a vector y such that L[u] = y.
+        """
+        X_pde = ...  # shape (n_pde, 3)
+
+        e1 = jnp.array([0.0, 1.0, 0.0])
+        e2 = jnp.array([0.0, 0.0, 1.0])
+
+        def linearized_pde(u):
+            grad_u = jax.grad(u)
+
+            def linearized_pde_at(x):
+                u_x = u(x)
+                du_x, hvp = jax.linearize(grad_u, x)
+
+                du_dt_x = du_x[0]
+                dd_us_x = hvp(e1)[1] + hvp(e2)[2]
+
+                return du_dt_x - lam * u_x - nu * dd_us_x
+
+            return jax.lax.map(linearized_pde_at, X_pde, batch_size=500)
+
+        y_pde = jnp.zeros((X_pde.shape[0], 1))
+        return linearized_pde, y_pde
+
+    def condition_on_pde(model, p):
+        _model = copy.deepcopy(model)
+        nu, lam = p
+        L, y = parametrized_linearized_pde(nu, lam)
+        _model.condition_on_functional(L, y, vectorize=False, uncertainty=0.1)
+
+    return
+
+
+app._unparsable_cell(
+    r"""
+    def infer_with_functional(model)
+        path = Path(f"{prefix}/Inference-Results/{name}.npz")
+        print(f"Running inference for model {name}")
+        mean, std = inference(
+            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=-1
+        )
+        mean = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+        std = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+        jnp.savez(path, mean=mean, std=std)
+
+        for i, p in enumerate(tqdm(P_test)):
+
+    """,
+    name="_",
+)
 
 
 if __name__ == "__main__":
