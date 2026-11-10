@@ -12,7 +12,7 @@ def _():
     import exponax as ex
     from pathlib import Path
     import gpjax as gpx
-    from Plotting import (
+    from utils.Plotting import (
         plot_parameter_coverage_2D,
         plot_trajectory_animation_2D,
     )

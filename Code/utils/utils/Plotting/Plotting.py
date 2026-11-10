@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
+from matplotlib.ticker import FixedLocator, ScalarFormatter
 import numpy as np
 import jax.numpy as jnp
 import tueplots
@@ -282,3 +283,119 @@ def save(plot, path):
     plot.figure.savefig(path, format="pdf", bbox_inches="tight")
     # plt.clf()
     return plot
+
+
+def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
+    fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+    # ax.view_init(elev=65, azim=-60)
+    S0, S1 = S[0], S[1]
+    # Scale z axis such that truth and pred are always visible
+    vmin, vmax = truth.min(), truth.max()
+    if pred is not None:
+        vmin = min(pred.min(), vmin)
+        vmax = min(pred.max(), vmax)
+
+    truth_kwargs = {
+        "label": "True Solution",
+        "color": c0,
+        "vmin": vmin,
+        "vmax": vmax,
+        "alpha": 0.7,
+    }
+    ax.plot_surface(S0, S1, truth[0], **truth_kwargs)
+
+    if pred is not None:
+        pred_kwargs = {
+            "label": "Mean prediction",
+            "color": c1,
+            "vmin": vmin,
+            "vmax": vmax,
+            "alpha": 0.7,
+        }
+        ax.plot_surface(S0, S1, pred[0], **pred_kwargs)
+    if std is not None:
+        deviation_kwargs = {"label": "Posterior Uncertainty", "alpha": 0.4, "color": c1}
+        ax.fill_between(
+            S0,
+            S1,
+            pred[0, :] - 2 * std[0, :],
+            S0,
+            S1,
+            pred[0, :] + 2 * std[0, :],
+            **deviation_kwargs,
+        )
+    ax.grid(True)
+    ax.set_xlabel("S0")
+    ax.set_ylabel("S1")
+    ax.set_zlabel("u")
+    ax.set_zlim(vmin, vmax)
+
+    def update(frame):
+        # Have to redwraw each frame because plot_surface does not return
+        # an object where the plot data can be modified
+        ax.clear()
+        surface_truth = ax.plot_surface(S0, S1, truth[frame], **truth_kwargs)
+        ax.set_xlabel("S0")
+        ax.set_ylabel("S1")
+        ax.set_zlabel("u")
+        ax.set_zlim(vmin, vmax)
+        output = [surface_truth]
+
+        if pred is not None:
+            surface_mean = ax.plot_surface(S0, S1, pred[frame], **pred_kwargs)
+            output.append(surface_mean)
+        if std is not None:
+            fill = ax.fill_between(
+                S0,
+                S1,
+                pred[0, :] - 2 * std[0, :],
+                S0,
+                S1,
+                pred[0, :] + 2 * std[0, :],
+                **deviation_kwargs,
+            )
+            output.append(fill)
+        return output
+
+    frames = truth.shape[0]
+    animation = FuncAnimation(fig, update, frames=frames, interval=200, blit=False)
+    animation.save(
+        filename="Experiments/Animation-Buffer/animation.mp4", writer="ffmpeg"
+    )
+
+
+def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
+    for P, label in zip(parameter_sets, dataset_labels):
+        plt.scatter(P[:, 0], P[:, 1], marker=".", s=3.0, label=label)
+    plt.xscale("log")
+    plt.yscale("log")
+    plt.grid(True)
+    plt.xlabel(axis_labels[0])
+    plt.ylabel(axis_labels[1])
+    plt.legend(facecolor="gray")
+    return plt.gca()
+
+
+breakpoint = -500
+focus_multiplier = 3.0
+
+
+def forward(t):
+    return np.where(t < breakpoint, t, breakpoint + (t - breakpoint) * focus_multiplier)
+
+
+def backward(t):
+    return np.where(t < breakpoint, t, (t - breakpoint) / focus_multiplier + breakpoint)
+
+
+def plot_with_focus(ax, t, x, **kwargs):
+    ax.plot(t, x, **kwargs)
+    ax.legend(loc="upper left")
+    ax.set_xscale("function", functions=(forward, backward))
+    ax.grid(True, linewidth=1.0, axis="x")
+    major_tick_pos = [-4000, -3500, -3000, -2500, -2000, -1500, -1000, -500, 0]
+    minor_tick_pos = [-250, 100]
+    ax.xaxis.set_major_locator(FixedLocator(major_tick_pos))
+    ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
+    ax.xaxis.set_minor_formatter(ScalarFormatter())
+    ax.xaxis.set_label_text("Dimensionless time")

@@ -17,7 +17,7 @@ def _():
     import jax.numpy as jnp
     import exponax as ex
     import gpjax as gpx
-    from Plotting import (
+    from utils.Plotting import (
         plot_initial_conditions,
         plot_trajectory_animation,
         plot_RMSEs,

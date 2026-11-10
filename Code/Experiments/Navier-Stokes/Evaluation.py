@@ -11,7 +11,7 @@ def _():
     import jax.numpy as jnp
     import exponax as ex
     from pathlib import Path
-    from Plotting import (
+    from utils.Plotting import (
         plot_RMSEs,
         plot_calibration_curve,
         plot_trajectory_animation_2D,
@@ -79,10 +79,15 @@ def _(load_result):
     stds = []
     labels = []
 
-    _mean, _std = load_result("baseline")
+    _mean, _std = load_result("baseline-Matern")
     means.append(_mean)
     stds.append(_std)
     labels.append("Baseline")
+
+    _mean, _std = load_result("PDE_around-zero_2x3x3")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("Sparse PDE")
     return labels, means, stds
 
 

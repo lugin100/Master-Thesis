@@ -18,7 +18,7 @@ def _():
     from jax.scipy.interpolate import RegularGridInterpolator
     import exponax as ex
     import gpjax as gpx
-    from Plotting import (
+    from utils.Plotting import (
         plot_trajectory_animation,
         plot_trajectory_static,
         plot_RMSEs,

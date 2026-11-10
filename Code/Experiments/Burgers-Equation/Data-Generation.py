@@ -18,7 +18,7 @@ def _():
     import exponax as ex
     from pathlib import Path
     from utils.Training import load_dataset
-    from Plotting import (
+    from utils.Plotting import (
         plot_initial_conditions,
         plot_trajectory_animation,
         plot_trajectory_static,

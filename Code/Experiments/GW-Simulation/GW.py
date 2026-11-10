@@ -26,7 +26,7 @@ def _():
 
     from utils.Model import load_model
     from utils.Training import load_dataset
-    from Plotting import plot_with_focus
+    from utils.Plotting import plot_with_focus
     import re
 
     from utils.Evaluation import inference

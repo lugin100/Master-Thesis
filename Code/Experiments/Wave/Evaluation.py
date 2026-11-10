@@ -11,7 +11,7 @@ def _():
     import jax.numpy as jnp
     from pathlib import Path
     from utils.Training import load_dataset
-    from Plotting import (
+    from utils.Plotting import (
         plot_trajectory_animation,
         plot_RMSEs,
     )

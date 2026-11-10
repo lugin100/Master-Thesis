@@ -13,7 +13,7 @@ def _():
     import jax
     import jax.numpy as jnp
     import equinox as eqx
-    from Plotting import plot_RMSEs
+    from utils.Plotting import plot_RMSEs
     from utils.Evaluation import RMSE
 
     return Path, RMSE, eqx, jax, jnp, json, load_dataset, nrx, plot_RMSEs
