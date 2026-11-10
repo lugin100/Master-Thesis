@@ -147,8 +147,8 @@ def _(
 def _(copy, gpx, jax, jnp):
     def parametrized_linearized_pde(nu, lam):
         """
-        Returns a functional L representing the linearized PDE value
-        at points X_pde and a vector y such that L[u] = y.
+        Returns a functional L acting on vector-valued functions
+        u: (N, 3) -> (N), and a residual y such that L[u] = y.
         """
         n_T_pde = 20
         n_S_pde = 30
@@ -159,24 +159,30 @@ def _(copy, gpx, jax, jnp):
             ),
         )
 
-        e1 = jnp.array([0.0, 1.0, 0.0])
-        e2 = jnp.array([0.0, 0.0, 1.0])
+        # Batched coordinate directions
+        E_t = jnp.zeros_like(X_pde).at[:, 0].set(1.0)
+        E_1 = jnp.zeros_like(X_pde).at[:, 1].set(1.0)
+        E_2 = jnp.zeros_like(X_pde).at[:, 2].set(1.0)
 
         def linearized_pde(u):
-            grad_u = jax.grad(u)
+            u_X = u(X_pde)
 
-            def linearized_pde_at(x):
-                u_x = u(x)
-                du_x, hvp = jax.linearize(grad_u, x)
+            # First directional derivative in time
+            du_dt = jax.jvp(u, (X_pde,), (E_t,))[1]
 
-                du_dt_x = du_x[0]
-                dd_us_x = hvp(e1)[1] + hvp(e2)[2]
+            # Second directional derivatives in space
+            def second_directional_derivative(E):
+                return jax.jvp(lambda X: jax.jvp(u, (X,), (E,))[1], (X_pde,), (E,))[1]
 
-                return du_dt_x - lam * u_x - nu * dd_us_x
+            d2u_dx1 = second_directional_derivative(E_1)
+            d2u_dx2 = second_directional_derivative(E_2)
 
-            return jax.lax.map(linearized_pde_at, X_pde, batch_size=500)
+            laplace_u = d2u_dx1 + d2u_dx2
+
+            return (du_dt - lam * u_X - nu * laplace_u).reshape(-1, 1)
 
         y_pde = jnp.zeros((X_pde.shape[0], 1))
+
         return linearized_pde, y_pde
 
     def condition_on_pde(model, p):
