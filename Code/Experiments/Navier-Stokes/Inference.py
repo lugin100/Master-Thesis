@@ -10,6 +10,7 @@ def _():
     import copy
     import jax
     from tqdm import tqdm
+    import numpy as np
     import jax.numpy as jnp
     from pathlib import Path
     import gpjax as gpx
@@ -27,6 +28,7 @@ def _():
         gpx,
         inference,
         jax,
+        np,
         jnp,
         load_dataset,
         load_model,
@@ -131,7 +133,7 @@ def _(
             return
         print(f"Running inference for model {name}")
         mean, std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=10000
+            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=None
         )
         mean = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         std = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
@@ -182,9 +184,8 @@ def _(copy, gpx, jax, jnp):
         nu, lam = p
         L, y = parametrized_linearized_pde(nu, lam)
         _model.condition_on_functional(L, y, vectorize=False, uncertainty=0.1)
-        return _model
 
-    return (condition_on_pde,)
+    return
 
 
 @app.cell
@@ -193,7 +194,6 @@ def _(
     Path,
     X_test,
     cond_posterior,
-    condition_on_pde,
     jnp,
     mean,
     n_P_test,
@@ -212,36 +212,36 @@ def _(
             print(f"Skipping inference because result {name} already exists.")
             return
         print(f"Running inference for model {name}")
-
-        b_X = batch_size_X if batch_size_X is not None else len(X_test)
+        n_X_test = len(X_test)
+        b_X = batch_size_X if batch_size_X is not None else n_X_test
         range_X = range(0, n_X_test, b_X)
 
         means = np.empty((n_P_test, n_X_test), dtype=np.float64)
         stds = np.empty((n_P_test, n_X_test), dtype=np.float64)
 
-        with tqdm(total=len(range_P) * len(range_X)) as pbar:
+        with tqdm(total=len(P_test) * len(range_X)) as pbar:
             for i, p in enumerate(P_test):
-                conditioned_model = condition_on_pde(model, p)
-
                 for x_start in range_X:
                     x_end = min(x_start + b_X, n_X_test)
                     X_batch = X_test[x_start:x_end]
 
-                    pred_dist = conditioned_model(p)(
-                        X_batch, return_covariance_type="diagonal"
-                    )
+                    pred_dist = model(
+                        p,
+                        return_covariance_type="diagonal",
+                        use_cached_functionals=True,
+                    )(X_batch)
                     mean_batch = np.array(pred_dist.mean).reshape((-1, len(X_batch)))
                     var_batch = np.array(pred_dist.variance).reshape((-1, len(X_batch)))
 
-                    mean[i, x_start:x_end] = mean_batch
-                    std[i, x_start:x_end] = np.sqrt(var_batch)
+                    means[i, x_start:x_end] = mean_batch
+                    stds[i, x_start:x_end] = np.sqrt(var_batch)
                     pbar.update(1)
 
-        means = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
-        stds = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+        means = means.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+        stds = stds.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         jnp.savez(path, mean=means, std=stds)
 
-    infer_with_functional(cond_posterior, "test")
+    infer_with_functional(cond_posterior, "test", batch_size_X=10000)
     return
 
 
