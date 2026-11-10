@@ -7,6 +7,7 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import marimo as mo
+    import os
     import copy
     import jax
     from tqdm import tqdm
@@ -20,6 +21,7 @@ def _():
     from utils.Evaluation import inference
 
     jax.config.update("jax_enable_x64", True)  # Double precision
+    os.environ["TF_GPU_ALLOCATOR"] = "cuda_malloc_async"  # Reduce VRAM fragmentation
 
     prefix = "Experiments/Navier-Stokes/Data"
     return (
@@ -82,7 +84,7 @@ def _(mo):
 
 @app.cell
 def _(D, Path, gpx, load_model, prefix):
-    run_name = "New-Test"
+    run_name = "Matern-52_First-Run"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -133,13 +135,13 @@ def _(
             return
         print(f"Running inference for model {name}")
         mean, std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=None
+            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=10000
         )
         mean = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         std = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         jnp.savez(path, mean=mean, std=std)
 
-    infer("baseline")
+    infer("baseline-Matern")
     return
 
 
@@ -150,8 +152,8 @@ def _(copy, gpx, jax, jnp):
         Returns a functional L acting on vector-valued functions
         u: (N, 3) -> (N), and a residual y such that L[u] = y.
         """
-        n_T_pde = 2
-        n_S_pde = 3
+        n_T_pde = 20
+        n_S_pde = 30
         X_pde = gpx.cartesian_concatenation(
             jnp.linspace(0, 2, n_T_pde),
             gpx.cartesian_concatenation(
@@ -245,7 +247,9 @@ def _(
         stds = stds.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         jnp.savez(path, mean=means, std=stds)
 
-    infer_with_functional(cond_posterior, "test", batch_size_X=10000)
+    infer_with_functional(
+        cond_posterior, "PDE_around-zero_20x30x30", batch_size_X=10000
+    )
     return
 
 
