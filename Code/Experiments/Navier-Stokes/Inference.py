@@ -142,13 +142,20 @@ def _(
 
 
 @app.cell
-def _(copy, jax, jnp):
+def _(copy, gpx, jax, jnp):
     def parametrized_linearized_pde(nu, lam):
         """
         Returns a functional L representing the linearized PDE value
         at points X_pde and a vector y such that L[u] = y.
         """
-        X_pde = ...  # shape (n_pde, 3)
+        n_T_pde = 20
+        n_S_pde = 30
+        X_pde = gpx.cartesian_concatenation(
+            jnp.linspace(0, 2, n_T_pde),
+            gpx.cartesian_concatenation(
+                jnp.linspace(0, 1, n_S_pde), jnp.linspace(0, 1, n_S_pde)
+            ),
+        )
 
         e1 = jnp.array([0.0, 1.0, 0.0])
         e2 = jnp.array([0.0, 0.0, 1.0])
@@ -184,6 +191,7 @@ def _(
     P_test,
     Path,
     X_test,
+    cond_posterior,
     jnp,
     mean,
     n_P_test,
@@ -227,6 +235,7 @@ def _(
         stds = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         jnp.savez(path, mean=means, std=stds)
 
+    infer_with_functional(cond_posterior, "test")
     return
 
 
