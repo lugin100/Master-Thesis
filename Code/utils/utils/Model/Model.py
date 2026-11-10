@@ -5,12 +5,10 @@ from typing import List, Callable
 import gpjax as gpx
 from gpjax.mean_functions import Zero as zero_mean
 from gpjax.kernels import (
-    Matern12,
     Matern32,
     Matern52,
     DeepKernelFunction,
     RBF,
-    Linear,
 )
 
 from gpjax import separable_gps
@@ -59,9 +57,7 @@ def get_spatiotemporal_kernel(config):
     if problem == "Burgers-Equation":
         return Matern52(active_dims=[0, 1])
     if problem == "Navier-Stokes":
-        return RBF(active_dims=[0, 1, 2]) * Linear(active_dims=[0, 1, 2]) + Matern12(
-            active_dims=[1, 2]
-        )
+        return Matern52(active_dims=[0, 1, 2])
     if problem == "GW":
         return RBF(active_dims=[0])
     if problem == "Groundwater-Pollution":
