@@ -9,6 +9,7 @@ def _():
     import marimo as mo
     import copy
     import jax
+    from tqdm import tqdm
     import jax.numpy as jnp
     from pathlib import Path
     import gpjax as gpx
@@ -31,6 +32,7 @@ def _():
         load_model,
         mo,
         prefix,
+        tqdm,
     )
 
 
@@ -55,7 +57,6 @@ def _(Path, gpx, load_dataset, prefix):
 
     P_cond, X_cond, y_cond = load_dataset(cond_data_path)
     D = gpx.SeparableDataset(P_cond, X_cond, y_cond)
-    print(D)
     return (D,)
 
 
@@ -125,9 +126,12 @@ def _(
 ):
     def infer(name):
         path = Path(f"{prefix}/Inference-Results/{name}.npz")
+        if path.exists():
+            print(f"Skipping inference because result {name} already exists.")
+            return
         print(f"Running inference for model {name}")
         mean, std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=-1
+            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=None
         )
         mean = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
         std = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
@@ -175,23 +179,55 @@ def _(copy, jax, jnp):
     return
 
 
-app._unparsable_cell(
-    r"""
-    def infer_with_functional(model)
+@app.cell
+def _(
+    P_test,
+    Path,
+    X_test,
+    jnp,
+    mean,
+    n_P_test,
+    n_S_test,
+    n_T_test,
+    n_X_test,
+    np,
+    prefix,
+    range_P,
+    std,
+    tqdm,
+):
+    def infer_with_functional(model, name, batch_size_X=None):
         path = Path(f"{prefix}/Inference-Results/{name}.npz")
+        if path.exists():
+            print(f"Skipping inference because result {name} already exists.")
+            return
         print(f"Running inference for model {name}")
-        mean, std = inference(
-            cond_posterior, P_test, X_test, batch_size_P=1, batch_size_X=-1
-        )
-        mean = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
-        std = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
-        jnp.savez(path, mean=mean, std=std)
 
-        for i, p in enumerate(tqdm(P_test)):
+        b_X = batch_size_X if batch_size_X is not None else n_X_test
+        range_X = range(0, n_X_test, b_X)
 
-    """,
-    name="_",
-)
+        means = np.empty((n_P_test, n_X_test), dtype=np.float64)
+        stds = np.empty((n_P_test, n_X_test), dtype=np.float64)
+
+        with tqdm(total=len(range_P) * len(range_X)) as pbar:
+            for i, p in enumerate(P_test):
+                for x_start in range_X:
+                    x_end = min(x_start + b_X, n_X_test)
+                    X_batch = X_test[x_start:x_end]
+
+                    pred_dist = model(p)(X_batch, return_covariance_type="diagonal")
+                    mean_batch = np.array(pred_dist.mean).reshape((-1, len(X_batch)))
+                    var_batch = np.array(pred_dist.variance).reshape((-1, len(X_batch)))
+
+                    mean[i, x_start:x_end] = mean_batch
+                    std[i, x_start:x_end] = np.sqrt(var_batch)
+                    pbar.update(1)
+
+        means = mean.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+        stds = std.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+        jnp.savez(path, mean=means, std=stds)
+
+    return
 
 
 if __name__ == "__main__":
