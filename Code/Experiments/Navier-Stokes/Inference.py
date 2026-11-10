@@ -28,11 +28,11 @@ def _():
         gpx,
         inference,
         jax,
-        np,
         jnp,
         load_dataset,
         load_model,
         mo,
+        np,
         prefix,
         tqdm,
     )
@@ -150,8 +150,8 @@ def _(copy, gpx, jax, jnp):
         Returns a functional L acting on vector-valued functions
         u: (N, 3) -> (N), and a residual y such that L[u] = y.
         """
-        n_T_pde = 20
-        n_S_pde = 30
+        n_T_pde = 2
+        n_S_pde = 3
         X_pde = gpx.cartesian_concatenation(
             jnp.linspace(0, 2, n_T_pde),
             gpx.cartesian_concatenation(
@@ -160,26 +160,25 @@ def _(copy, gpx, jax, jnp):
         )
 
         # Batched coordinate directions
-        E_t = jnp.zeros_like(X_pde).at[:, 0].set(1.0)
-        E_1 = jnp.zeros_like(X_pde).at[:, 1].set(1.0)
-        E_2 = jnp.zeros_like(X_pde).at[:, 2].set(1.0)
+        e_t = jnp.array([1.0, 0.0, 0.0])
+        e_1 = jnp.array([0.0, 1.0, 0.0])
+        e_2 = jnp.array([0.0, 0.0, 1.0])
 
         def linearized_pde(u):
-            u_X = u(X_pde)
+            def pde_at(x):
+                u_x = u(x)
+                du_dt = jax.jvp(u, (x,), (e_t,))[1]
+                ddu_ds1s1 = jax.jvp(
+                    lambda x: jax.jvp(u, (x,), (e_1,))[1], (x,), (e_1,)
+                )[1]
+                ddu_ds2s2 = jax.jvp(
+                    lambda x: jax.jvp(u, (x,), (e_2,))[1], (x,), (e_2,)
+                )[1]
+                laplace_u = ddu_ds1s1 + ddu_ds2s2
 
-            # First directional derivative in time
-            du_dt = jax.jvp(u, (X_pde,), (E_t,))[1]
+                return du_dt - lam * u_x - nu * laplace_u
 
-            # Second directional derivatives in space
-            def second_directional_derivative(E):
-                return jax.jvp(lambda X: jax.jvp(u, (X,), (E,))[1], (X_pde,), (E,))[1]
-
-            d2u_dx1 = second_directional_derivative(E_1)
-            d2u_dx2 = second_directional_derivative(E_2)
-
-            laplace_u = d2u_dx1 + d2u_dx2
-
-            return (du_dt - lam * u_X - nu * laplace_u).reshape(-1, 1)
+            return jax.lax.map(pde_at, X_pde, batch_size=500)
 
         y_pde = jnp.zeros((X_pde.shape[0], 1))
 
@@ -190,8 +189,9 @@ def _(copy, gpx, jax, jnp):
         nu, lam = p
         L, y = parametrized_linearized_pde(nu, lam)
         _model.condition_on_functional(L, y, vectorize=False, uncertainty=0.1)
+        return _model
 
-    return
+    return (condition_on_pde,)
 
 
 @app.cell
@@ -200,16 +200,13 @@ def _(
     Path,
     X_test,
     cond_posterior,
+    condition_on_pde,
     jnp,
-    mean,
     n_P_test,
     n_S_test,
     n_T_test,
-    n_X_test,
     np,
     prefix,
-    range_P,
-    std,
     tqdm,
 ):
     def infer_with_functional(model, name, batch_size_X=None):
@@ -227,11 +224,12 @@ def _(
 
         with tqdm(total=len(P_test) * len(range_X)) as pbar:
             for i, p in enumerate(P_test):
+                conditioned_model = condition_on_pde(model, p)
                 for x_start in range_X:
                     x_end = min(x_start + b_X, n_X_test)
                     X_batch = X_test[x_start:x_end]
 
-                    pred_dist = model(
+                    pred_dist = conditioned_model(
                         p,
                         return_covariance_type="diagonal",
                         use_cached_functionals=True,
