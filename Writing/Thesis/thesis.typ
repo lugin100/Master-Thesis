@@ -14,7 +14,7 @@
 
 // Equation numbering
 #set math.equation(numbering: "(1)")
-s
+
 // Do not wrap inline-math
 #let no-break(eq) = box(layout(size => {
   let w = measure(eq, ..size).width
@@ -37,8 +37,8 @@ s
   _advisors: "Tim Weiland",
   _examinerone: "Prof. Dr. Philipp Hennig",
   _examinertwo: "Prof. Dr. Jakob Macke",
-  _startdate: datetime(day: 25, month: 05, year: 2026),
-  _submissiondate: datetime(day: 25, month: 11, year: 2026),
+  _startdate: datetime(day: 30, month: 05, year: 2026),
+  _submissiondate: datetime(day: 30, month: 11, year: 2026),
   _abstractenglish: [This is the English abstract. It should provide a concise summary of the thesis, including the problem statement, methods, results, and conclusions.],
   _abstractgerman: [Dies ist die deutsche Zusammenfassung. Sie sollte eine prägnante Zusammenfassung der Arbeit enthalten, einschließlich der Problemstellung, der Methoden, der Ergebnisse und der Schlussfolgerungen.],
   _acknowledgments: [
@@ -53,11 +53,12 @@ s
 
 
 #init-acronyms((
-  "DE": ("Differential Equation","Differential Equations"),
-  "PDE": ("Partial Differential Equation", "Partial Differential Equations"),
+  "DE": ("Differential Equation"),
+  "PDE": ("Partial Differential Equation"),
   "IC": ("Initial Condition"),
   "SBI": ("Simulation-Based Inference"),
   "GP": ("Gaussian Process", "Gaussian Processes"),
+  "FNO": ("Fourier Neural Operator"),
   "RMSE": ("Root Mean Square Error"),
   "CRPS": ("Continuously Ranked Probability Score"),
   "BC": ("Boundary Condition"),
@@ -165,9 +166,27 @@ The motivation behind this is that the mechanism turns out to work not just for 
 #cite(<linpde>, form: "prose") proof that the conditioning theorem holds exactly for any functional that is bounded and linear. The conditioning is then performed as in @eq:posterior-update, just with the replacements from @eq:functional-matrix-definitions. This enables conditioning on for example integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself). An important limitation of this method is that the functional must be linear. If it is not, the matrix $cal(L)k cal(L)$ becomes asymmetric, in which case the inference computation fails when computing the Cholesky decomposition. To condition on a nonlinear PDE, it must be linearized first.
 
 
-#inline-note[Missing background chapters?]
-//== Existing Operator Learning Frameworks
+== Fourier Neural Operators
 
+The forward problem mapping $p mapsto u_p$ presented in @sec:simulation maps to a space of functions, not a space of real numbers or vectors of real numbers.
+Its domain is also often a discretization of a function, for example the initial condition.
+Such a function $cal(G)$ that maps between function spaces is called an operator.
+Most machine learning methods learn vector-valued functions, but there exist methods to learn operators using neural networks @Operator-Learning-Overview.
+These neural operators generalize neural networks by replacing the individual neural network layers with parameterized operators.
+The most popular of these methods is the #acr("FNO") originally introduced by #cite(<FNO-Original>, form: "prose").
+It implements the following approximation operator @FNO-1, @FNO-2:
+$ cal(Q) compose sigma(cal(W)_L + cal(K)_L) compose ... compose sigma(cal(W)_1 + cal(K)_1) compose cal(P) $
+$cal(P)$ is a lifting operator that lifts the input function to a higher-dimensional space, and coversely, $cal(P)$ is a projection operator that projects down into the output dimension. In the intermediate space, $l$ layers of operators are applied to the intermediate function. These consist of a local operator $cal(W)_l$ and one that applies an operator in the spectral domain:
+$ cal(K)_l = cal(F)^(-1) compose R_l compose cal(F) $
+$cal(F)$ denotes the Fourier transform.
+The nonlinearities $sigma$ are standard neural network nonlinear functions that are applied point-wise to the input function. \
+In practice, it is impossible to represent arbitary functions and the actions of the component operators on them on a computer. Therefore, the input function is discretized, and the #acr("FNO") components act on the discretized functions. The lifting, projection and local operator layers are parameterized as feed-forward neural networks that act on every discrete input point of the input function. Likewise, the nonlinearities are also applied point-wise.
+The Fourier operators $cal(K)_l$ compute the discrete Fourier transform on the input discretization, apply a tensor multiplication $R_l$ and then compute the inverse discrete Fourier transform.
+Through this, the #acr("FNO") can learn non-local interactions that point-wise operations can not.
+Through the discretization, the input and output of the #acr("FNO") are again vectors, which makes the computations tractable, but the #acr("FNO") interprets the input as samples of the input function. The difference to a standard neural network is that it accepts arbitrary discretizations of the input function and can predict arbitrary discretizations of the output function. The learned mapping is resolution-invariant, meaning that the operator that is applied is invariant under the resolution of the used discretization.
+
+
+#inline-note[Missing background chapters?]
 //== Simulation-Based Inference
 
 //== Gravitational Wave Surrogate Modelling
