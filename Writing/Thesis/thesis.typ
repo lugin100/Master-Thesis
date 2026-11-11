@@ -57,6 +57,8 @@
   "PDE": ("Partial Differential Equation"),
   "IC": ("Initial Condition"),
   "SBI": ("Simulation-Based Inference"),
+  "GO": ("Gaussian Operator"),
+  "PIGO": ("Physics-informed Gaussian Operator"),
   "GP": ("Gaussian Process", "Gaussian Processes"),
   "FNO": ("Fourier Neural Operator"),
   "RMSE": ("Root Mean Square Error"),
@@ -90,7 +92,7 @@ The idea behind this is surprisingly simple: A Gaussian process can be turned in
 + The first idea is to parameterize the input space in some way. This can be for example a discretization of the initial condition, or a parameterization of the differential equation. This means that the operator that needs to be learned does not map from a function space to a function space, but instead from a real vectorspace to a function space.
 + The second idea is to build the Gaussian process on the joint space of the parameters and the domain of the solution function. It then represents a distribution at test parameters and evaluation points.
 
-The Gaussian process can be evaluated in a curried fashion: Given a parameter, it produces a Gaussian process on the solution domain. This is analogous to the probabilistic currying presented by #cite(<prob-currying>, form:"prose"). In this paper, the authors make a connection betwen neural operators and function-valued Gausian processes. The probabilistically curried Gaussian process is an operator that maps a parameter to a Gaussian process on the domain solution.
+The Gaussian process can be evaluated in a curried fashion: Given a parameter, it produces a Gaussian process on the solution domain. This is analogous to the probabilistic currying presented by #cite(<prob-currying>, form:"prose"). In this paper, the authors make a connection betwen neural operators and function-valued Gausian processes. The probabilistically curried Gaussian process is an operator that maps a parameter to a Gaussian process on the domain solution. This object is termed #acr("GO").
 
 //This produces an object that can be evaluated for a parameter to produce an object, which in turn can be evaluated at any point of the solution domain, to produce a posterior distribution over the solution corresponding to the input parameter and point.
 //This is analogous to the function-valued Gaussian processes presented by #cite(<prob-currying>, form:"prose"). The authors make a connection between these function-valued operators and neural operators.
@@ -99,8 +101,8 @@ The problem with this approach is the demand for lots of conditioning data to ad
 This work leverages one crucial assumption to make inference tractable:
 The mean function and kernel of the joint space are assumed to be the product of two mean functions and kernels over the respective smaller spaces of parameters and solution domain. When the conditioning data lies on a grid such that the same input points from the solution domain are included for each parameter in the conditioning set, this means that the Gram matrices needed for the inference computation have a Kronecker structure, which enables efficient inference.
 
-This work implements an inference algorithm that is quadratic in the number of points from each of the input spaces through precomputed Cholesky decompositions of the Kronecker factors, providing amortized inference over the parameter space. It additionally implements functional conditioning to condition on physical information.
-This algorithm is then tested on multiple example problems, ranging from relatively simple partial differential equations up to the gravitational wave simulation discussed in the motivation.
+This work implements an inference algorithm that is quadratic in the number of points from each of the input spaces through precomputed Cholesky decompositions of the Kronecker factors, providing amortized inference over the parameter space. It additionally implements functional conditioning to condition on physical information. The combination of efficient Gaussian operators with physics conditioning is termed #acr("PIGO").
+In @sec:experiments, the #acr("PIGO") methodology is applied to multiple example problems, ranging from relatively simple partial differential equations up to the gravitational wave simulation discussed in the motivation.
 
 #inline-note[Discuss results, noisy data conditioning]
 
@@ -456,10 +458,10 @@ Calling the posterior with a single $p_"test"$ yields a function that can be eva
 
 #pagebreak()
 = Experiments
+<sec:experiments>
 
-The choice of optimization algorithm is ``` Adamw``` @adamw.
-The neural network is a fully connected network with sigmoid activation throughout this work; implemented in equinox @equinox.
-
+This section presents the application of #acr("PIGO") to multiple example problems.
+In all of them, the choice of optimization algorithm is ``` Adamw``` @adamw and the neural network for deep kernel learning is a fully connected network with sigmoid activation; implemented in equinox @equinox.
 
 == Burgers Equation
 
@@ -630,7 +632,7 @@ Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has 
 ) <fig:OOD-Calibration>
 
 === FNO Comparison
-
+To evaluate the performance of the #acr("GO"),
 == Wave Equation
 
 === Problem Description
