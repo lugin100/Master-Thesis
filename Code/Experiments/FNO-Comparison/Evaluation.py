@@ -13,10 +13,10 @@ def _():
     import jax
     import jax.numpy as jnp
     import equinox as eqx
-    from utils.Plotting import plot_RMSEs
+    from utils.Plotting import plot_RMSEs, save
     from utils.Evaluation import RMSE
 
-    return Path, RMSE, eqx, jax, jnp, json, load_dataset, nrx, plot_RMSEs
+    return Path, RMSE, eqx, jax, jnp, json, load_dataset, nrx, plot_RMSEs, save
 
 
 @app.cell
@@ -155,8 +155,9 @@ def _(
 
 
 @app.cell
-def _(RMSE, S_test, T_test, labels, plot_RMSEs, predictions, u_test):
-    plot_RMSEs(u_test, predictions, RMSE, T_test, S_test, labels)
+def _(RMSE, S_test, T_test, labels, plot_RMSEs, predictions, save, u_test):
+    plot = plot_RMSEs(u_test, predictions, RMSE, T_test, S_test, labels)
+    save(plot, "Experiments/FNO-Comparison/Plots/Dense")
     return
 
 
