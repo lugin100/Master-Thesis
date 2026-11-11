@@ -1,17 +1,20 @@
-import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
-from matplotlib.ticker import FixedLocator, ScalarFormatter
-from matplotlib import font_manager as fm
 import numpy as np
 import jax.numpy as jnp
+
+import matplotlib.pyplot as plt
+import matplotlib.style
+from matplotlib.animation import FuncAnimation
+from matplotlib.ticker import FixedLocator, ScalarFormatter
+from matplotlib import font_manager
+
 import tueplots
 from tueplots import bundles
 
-import matplotlib.style
 import glob
+import subprocess
 
 for f in glob.glob("/usr/local/share/fonts/c/*.ttf"):
-    fm.fontManager.addfont(f)
+    font_manager.fontManager.addfont(f)
 
 matplotlib.style.use("default")
 plt.rcParams.update(bundles.beamer_moml())
@@ -168,7 +171,10 @@ def plot_trajectory_static(
     fig.suptitle(title, weight="bold")
     plt.tight_layout()
     plt.sca(axs[-1])
-    plt.legend()
+    handles, labels = plt.gca().get_legend_handles_labels()
+    labels, ids = np.unique(labels, return_index=True)
+    handles = [handles[i] for i in ids]
+    fig.legend(handles, labels, loc="upper left")
     return plt.gca()
 
 
@@ -218,7 +224,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     bplot = ax_a.boxplot(rmse_a, patch_artist=True, label=labels)
     ax_a.set_xticklabels(labels, rotation=45, ha="right")
     ax_a.set_ylim(0, None)
-    ax_a.set_title("RMSE over configurations", weight="bold")
+    ax_a.set_title("RMSE over trajectories", weight="bold")
     ax_a.set_ylabel("RMSE")
     # Boxplot fill color
     for patch, color in zip(bplot["boxes"], colors):
@@ -235,7 +241,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_s.set_ylim(0, None)
     ax_s.set_title("RMSE over space", weight="bold")
     ax_s.set_xlabel("$s$")
-    ax_s.legend()
+    # ax_s.legend() Same legend as in ax_t
     fig.tight_layout()
     return fig.gca()
 
@@ -303,9 +309,30 @@ def plot_std_evolution(stds, labels, S):
 
 
 def save(plot, path):
+    add_commit_hash(plot.figure)
     plot.figure.savefig(path + ".pdf", format="pdf", bbox_inches="tight")
     # plt.clf()
     return plot
+
+
+def add_commit_hash(fig, repo_path=".", short=True, **text_kwargs):
+    cmd = ["git", "-C", str(repo_path), "rev-parse"]
+    if short:
+        cmd.append("--short")
+    cmd.append("HEAD")
+
+    hash = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True).strip()
+    hash = "\#" + hash
+    fig.text(
+        0.85,
+        0.99,
+        hash,
+        # ha="right",
+        # va="top",
+        # transform=fig.transFigure,
+        fontsize=9,
+        **text_kwargs,
+    )
 
 
 def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
