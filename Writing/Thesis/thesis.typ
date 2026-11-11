@@ -646,17 +646,17 @@ The model is trained twice, once on a dataset that has the size of the training 
 For this comparison, the number of training trajectories of the #acr("FNO") matches the number of conditioning trajectories of the #acr("GO"), but it ignores the training set of the #acr("GO").
 
 #figure(
-  image("Figures/Burgers/FNO/Sparse", width: 100%),
+  image("Figures/Burgers/FNO/Sparse.pdf", width: 100%),
   caption: [Comparison of RMSE between #acr("FNO") (trained on $512$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (conditioned on $512$ trajectories)],
 ) <fig:fno-comparison-sparse>
 
-A second comparison shown in @fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform very similarly. The GO has a large error at the right domain boundary. This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. The #acr("FNO") exploits the periodic boundary conditions through its spectral convolution layers, while the #acr("GO") cannot do so. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
+A second comparison shown in @fig:fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform very similarly. The GO has a large error at the right domain boundary. This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. The #acr("FNO") exploits the periodic boundary conditions through its spectral convolution layers, while the #acr("GO") cannot do so. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
 The physics conditioning enforces the periodic boundary condition directly and thus reduces the error at $s=5$. Across space, it can however not improve the accuracy of the #acr("GO"). This is likely because the $l_"BC" + l_"INT"=300$ physical conditions are unable to significantly improve the model conditioned on $n_P_"cond" times n_T_"train" times n_S_"train" = 1.400.000$ data conditions.
 
 All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at both of the tested scales.
 
 #figure(
-  image("Figures/Burgers/FNO/Dense", width: 100%),
+  image("Figures/Burgers/FNO/Dense.pdf", width: 100%),
   caption: [Comparison of RMSE between #acr("FNO") (trained on $5000$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (trained & conditioned on $5000$ trajectories)],
 ) <fig:fno-comparison-dense>
 
