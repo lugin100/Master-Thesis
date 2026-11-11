@@ -221,7 +221,6 @@ def _(S, plot_initial_conditions, save, trajectories_test):
         S, trajectories_test[:20, 0, :], "Initial Condition Test Set Samples"
     )
     save(plot, "Experiments/Burgers-Equation/Plots/IC-Samples")
-    plot
     return
 
 

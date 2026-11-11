@@ -12,6 +12,7 @@ from tueplots import bundles
 
 import glob
 import subprocess
+import copy
 
 for f in glob.glob("/usr/local/share/fonts/c/*.ttf"):
     font_manager.fontManager.addfont(f)
@@ -38,6 +39,7 @@ plt.rcParams.update(
 )
 
 colors = tueplots.constants.color.palettes.tue_plot
+colors = copy.deepcopy(colors)
 colors[:2] = colors[:2][::-1]
 c0 = colors[0]
 c1 = colors[1]
@@ -124,7 +126,7 @@ def plot_trajectory_static(
     ylim0 = None
 
     for i, (ax, frame) in enumerate(zip(axs, frame_indices)):
-        ax.plot(S, truth[frame, :], label="True solution", color=c1)
+        ax.plot(S, truth[frame, :], label="True solution", color=c0)
 
         if S_train is not None and y_train_reshaped is not None:
             if frame % sparse_factor == 0:
@@ -133,11 +135,11 @@ def plot_trajectory_static(
                     S_train,
                     y_train_reshaped[train_index, :],
                     label="Training data",
-                    color=c1,
+                    color=c0,
                 )
 
         if pred is not None:
-            ax.plot(S, pred[frame, :], label="Posterior mean", color=c0)
+            ax.plot(S, pred[frame, :], label="Posterior mean", color=c1)
 
         if std is not None:
             deviation = 2 * std[frame, :]  # matches the FuncAnimation update
@@ -147,7 +149,7 @@ def plot_trajectory_static(
                 pred[frame, :] + deviation,
                 label="Posterior standard deviation",
                 alpha=0.4,
-                color=c0,
+                color=c1,
             )
 
         ax.grid()
@@ -190,7 +192,8 @@ def plot_initial_conditions(S, ics, title, alt_color=False, label=None):
     handles, labels = plt.gca().get_legend_handles_labels()
     labels, ids = np.unique(labels, return_index=True)
     handles = [handles[i] for i in ids]
-    plt.legend(handles, labels, loc="best")
+    if len(handles) != 0:
+        plt.legend(handles, labels, loc="best")
     return plt.gca()
 
 
@@ -355,7 +358,7 @@ def plot_std_evolution(stds, labels, S):
 
 
 def save(plot, path):
-    add_commit_hash(plot.figure)
+    # add_commit_hash(plot.figure)
     plot.figure.savefig(path + ".pdf", format="pdf", bbox_inches="tight")
     # plt.clf()
     return plot
