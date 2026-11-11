@@ -12,29 +12,40 @@ import glob
 
 for f in glob.glob("/usr/local/share/fonts/c/*.ttf"):
     fm.fontManager.addfont(f)
-plt.rcParams["text.usetex"] = False
 
 matplotlib.style.use("default")
 plt.rcParams.update(bundles.beamer_moml())
-plt.rcParams.update({"figure.dpi": 150})
 plt.rcParams.update(
     {
+        "figure.dpi": 150,
+        "text.usetex": True,
         "font.family": "serif",
         "font.serif": ["CMU Serif"],
         "mathtext.fontset": "cm",
+        "text.latex.preamble": r"\usepackage{lmodern}",
+        "font.size": 11,
+        "figure.titlesize": 12,
+        "axes.titlesize": 12,
+        "axes.labelsize": 11,
+        "xtick.labelsize": 9,
+        "ytick.labelsize": 9,
+        "legend.fontsize": 11,
+        "savefig.bbox": None,
     }
 )
-# plt.rcParams["text.latex.preamble"] = r"\usepackage{lmodern}"
+
 colors = tueplots.constants.color.palettes.tue_plot
 colors[:2] = colors[:2][::-1]
 c0 = colors[0]
 c1 = colors[1]
 
+figsize = (22 / 2.54, 10 / 2.54)
+
 
 def plot_trajectory_animation(
     T, S, truth, S_train=None, y_train=None, pred=None, std=None, title=None
 ):
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=figsize)
     (line1,) = ax.plot(S, truth[0, :], label="True Solution", color=c0)
     if S_train is not None and y_train is not None:
         y_train = y_train.reshape((-1, len(S_train)))
@@ -98,7 +109,7 @@ def plot_trajectory_static(
     frames = truth.shape[0]
     frame_indices = np.linspace(0, frames - 1, 6).round().astype(int)
 
-    fig, axs = plt.subplots(2, 3, figsize=(8, 5), sharex="col", sharey="row")
+    fig, axs = plt.subplots(2, 3, figsize=figsize, sharex="col", sharey="row")
     axs = axs.ravel()
 
     y_train_reshaped = None
@@ -163,6 +174,7 @@ def plot_trajectory_static(
 
 def plot_initial_conditions(S, ics, title, alt_color=False, label=None):
     c = c1 if alt_color else c0
+    plt.figure(figsize=figsize)
     plt.plot(S, ics.mT, color=c, label=label)
     plt.xlabel("$s$")
     plt.ylabel("$u(t=0,s)$")
@@ -181,7 +193,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
         predictions = [predictions]
     if not isinstance(labels, list):
         labels = [labels]
-    fig = plt.figure(figsize=(8, 5))
+    fig = plt.figure(figsize=figsize)
     gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.5)
 
     ax_a = fig.add_subplot(gs[:, 0])  # Left: full figure height
@@ -291,7 +303,7 @@ def plot_std_evolution(stds, labels, S):
 
 
 def save(plot, path):
-    plot.figure.savefig(path, format="pdf", bbox_inches="tight")
+    plot.figure.savefig(path + ".pdf", format="pdf", bbox_inches="tight")
     # plt.clf()
     return plot
 
