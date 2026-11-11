@@ -1,19 +1,30 @@
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 from matplotlib.ticker import FixedLocator, ScalarFormatter
+from matplotlib import font_manager as fm
 import numpy as np
 import jax.numpy as jnp
 import tueplots
 from tueplots import bundles
 
 import matplotlib.style
+import glob
 
-plt.rcParams["text.usetex"] = True
+for f in glob.glob("/usr/local/share/fonts/c/*.ttf"):
+    fm.fontManager.addfont(f)
+plt.rcParams["text.usetex"] = False
 
 matplotlib.style.use("default")
 plt.rcParams.update(bundles.beamer_moml())
 plt.rcParams.update({"figure.dpi": 150})
-plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": "DejaVu Sans"})
+plt.rcParams.update(
+    {
+        "font.family": "serif",
+        "font.serif": ["CMU Serif"],
+        "mathtext.fontset": "cm",
+    }
+)
+# plt.rcParams["text.latex.preamble"] = r"\usepackage{lmodern}"
 colors = tueplots.constants.color.palettes.tue_plot
 colors[:2] = colors[:2][::-1]
 c0 = colors[0]
