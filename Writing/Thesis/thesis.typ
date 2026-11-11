@@ -632,7 +632,35 @@ Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has 
 ) <fig:OOD-Calibration>
 
 === FNO Comparison
-To evaluate the performance of the #acr("GO"),
+
+To evaluate the performance of #acr("PIGO"), its predictions on Burgers Equation are compared to those from a trained #acr("FNO").
+To make the comparison fair, the #acr("FNO") receives exactly the same data as the #acr("PIGO").
+The training and conditioning data set discretization is much sparser than the prediction grid, and also different from the discretization of the initial condition. This complicates learning the #acr("FNO"), because its architecture predicts the same number of points as it receives. For the spatial discretization, this is resolved by letting the #acr("FNO") work on the dense prediction grid, and masking the loss function to the predicted values that correspond to the points in the dataset. For the time dependence, it is standard  to learn the time stepping operator $u(t,s) mapsto u(t+ delta t, s)$ and applying it autoregressively to obtain the full trajectory. However, learning the time stepper between the training time steps $delta t$ would make it impossible to infer predictions on the test grid with finer resolution. An alternative is to learn the operator directly on bivariate functions $u(t=0,s) mapsto u(t,s)$. This is possible in the #acr("FNO") architecture by generalizing the spectral convolution operator to act on bivariate functions via the two-dimensional Fourier transformation. This approach has the problem that it assumes periodic boundaries not just in the spatial domain, but also in the time domain. For Burgers equation, this is violated. Generally, the amplitudes of the solution of Burgers equation decrease over time, which means that the function values at the beginning of time are very diffeent from the end of time. A priori, it is unclear whether padding of the time domain is able to adequatly remedy this. Therefore, another approach is choses here:
+Time is seen as a second input feature to the model, with time values passed on a second input channel. The #acr("FNO") is trained to predict the operator $(u(t=0,s), t) mapsto u(t,s)$. The model then uses the unproblematic one-dimensional Fourier transforms on the spatial domain. The additional explicit time input is lifted and combined with the other channels in the model to predict the trajectory at that point in time.
+
+The implementation uses ``` norax``` by #cite(<norax>, form: "prose"). It uses eight layers, each with $64$ hidden channels and $16$ retained Fourier modes. In total, the model has just under $1.1$ million real trainable weights.#footnote[The weights of the spectral convolution are complex, so they are counted twice for this figure.]
+The model is trained twice, once on a dataset that has the size of the training data of #acr("PIGO") ($n_P_"train" = 5000$) and once on the size of the conditioning data set ($n_P_"cond" = 512$). Due to the different epoch lengths of these training runs, the exponentially decaying learning rate schedules used different parameterizations, but the same base learning rate of $0.001$. The model using less data achieved the best validation loss after five epochs, while the model using more data took twelve epochs to reach the best validation loss before early stopping.
+
+
+@fig:fno-comparison-sparse compares the #acrpl("RMSE") of the #acr("FNO") trained on the smaller dataset, the #acr("GO") ($u|D$ in the previous plots) and #acr("PIGO") ($u|D,"BC","INT"$ in the previous plots). The #acr("GO") without physics-conditioning has a worse mean #acr("RMSE") than the #acr("FNO"), and especially the maximum #acr("RMSE") across the test trajectories is worse. #acr("PIGO") improves on #acr("GO"), delivering very similar accuracy to the #acr("FNO").
+For this comparison, the number of training trajectories of the #acr("FNO") matches the number of conditioning trajectories of the #acr("GO"), but it ignores the training set of the #acr("GO").
+
+#figure(
+  image("Figures/Burgers/FNO/Sparse", width: 100%),
+  caption: [Comparison of RMSE between #acr("FNO") (trained on $512$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (conditioned on $512$ trajectories)],
+) <fig:fno-comparison-sparse>
+
+A second comparison shown in @fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform very similarly. The GO has a large error at the right domain boundary. This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. The #acr("FNO") exploits the periodic boundary conditions through its spectral convolution layers, while the #acr("GO") cannot do so. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
+The physics conditioning enforces the periodic boundary condition directly and thus reduces the error at $s=5$. Across space, it can however not improve the accuracy of the #acr("GO"). This is likely because the $l_"BC" + l_"INT"=300$ physical conditions are unable to significantly improve the model conditioned on $n_P_"cond" times n_T_"train" times n_S_"train" = 1.400.000$ data conditions.
+
+All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at both of the tested scales.
+
+#figure(
+  image("Figures/Burgers/FNO/Dense", width: 100%),
+  caption: [Comparison of RMSE between #acr("FNO") (trained on $5000$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (trained & conditioned on $5000$ trajectories)],
+) <fig:fno-comparison-dense>
+
+
 == Wave Equation
 
 === Problem Description
