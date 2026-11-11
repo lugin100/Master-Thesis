@@ -36,6 +36,7 @@ GW:
 	Mode symmetry does not hold due to precession
 
 Discussion:
+	Physics-conditioning closes the performance gap towards the FNO.
 	Make list of strengths and weaknesses
 
 Strengths:
