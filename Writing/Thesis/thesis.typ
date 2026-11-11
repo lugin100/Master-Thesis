@@ -25,6 +25,10 @@
 // Custom operators
 #let diag = math.op("diag")
 
+#let hash-link(hash) = {
+  let repo = "https://github.com/lugin100/Master-Thesis/tree/"
+  link(repo + hash, " Hash #" + hash)
+}
 
 // Metadata
 #show: thesis_template.with(
@@ -475,13 +479,13 @@ It is fundamental to applications in fluid mechanics, nonlinear acoustics and tr
 The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 #acrpl("IC") drawn from this distribution.
 #figure(
   image("Figures/Burgers/Data/IC-Samples.pdf", width: 100%),
-  caption: [20 Samples drawn from the distribution of initial conditions.],
+  caption: [20 Samples drawn from the distribution of initial conditions. #hash-link("bf0dd5bc")],
 ) <fig:burgers-ICs>
 
 
 #figure(
   image("Figures/Burgers/Data/Exemplary-Trajectory.pdf", width: 100%),
-  caption: [An exemplary ground truth trajectory following Burgers equation.],
+  caption: [An exemplary ground truth trajectory following Burgers equation. #hash-link("bf0dd5bc")],
 ) <fig:burgers-ground-truth>
 
 @fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```, a numerical PDE solver by #cite(<exponax>, form: "prose"). The dynamics are stronger in the first half of the obsered timeframe and slower in the second half. In particular, at the beginning, the solution forms a shockwave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shockwave and its location in space varies across samples.
