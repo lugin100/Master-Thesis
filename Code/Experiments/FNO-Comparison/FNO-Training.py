@@ -174,7 +174,7 @@ def _(config, wandb):
 
 
 @app.cell
-def _(config, jax, nrx):
+def _(config, eqx, jax, nrx):
     model = nrx.FNO(
         key=jax.random.key(config["model_init_seed"]),
         channels_in=config["channels_in"],
@@ -184,7 +184,13 @@ def _(config, jax, nrx):
         depth=config["depth"],
     )
 
-    # print(model)
+    print(model)
+    n_params = sum(
+        x.size
+        for x in jax.tree_util.tree_leaves(eqx.filter(model, eqx.is_inexact_array))
+    )
+
+    print(f"Trainable parameters: {n_params:,}")
     return (model,)
 
 
@@ -235,7 +241,6 @@ def _(
     loss_fn,
     math,
     model,
-    n_epochs,
     nrx,
     optax,
     run,
