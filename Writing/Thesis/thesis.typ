@@ -498,28 +498,28 @@ The PDE is of order $2$, so a Matérn kernel modelling it's solution must have $
 The trained model is subsequently conditioned on data with $n_P_"cond"=512$ samples. This trained and conditioned model produces the trajectory shown in @fig:burgers-prediction on the same sample from @fig:burgers-ground-truth, which the model has not seen during training, validation or conditioning.
 The posterior mean is visually close to the ground truth. The largest deviations occur close to $t=0$ and around the shockwave, which makes sense, because these are the points in time and space where the trajectory is most dynamic. The posterior standard deviation is quite large given the mean's accuracy, meaning that the prediction is underconfident.
 #figure(
-  image("Figures/Burgers/Exemplary-Predicted-Trajectory", width: 100%),
+  image("Figures/Burgers/No-Functional/Exemplary-Trajectory.pdf", width: 100%),
   caption: [An exemplary ground truth trajectory (gray) and the posterior mean and standard deviation (red).],
 ) <fig:burgers-prediction>
 To quantify these observations, the model is evaluated on an independent test set of $n_P_"test"=100$ samples.
 @fig:RMSE shows the #acr("RMSE") between the predictions mean and the ground truth on the test data set. The left plot shows the performance across the $100$ samples. It's distribution is skewed towards small values, with two outliers that have a larger RMSE. The overall RMSE is $0.046$. The RMSE as a function of time is larger in the beginning and smaller at the end. This is somewhat counterintuitive since the model is given the solution at $t=0$, but it makes sense considering that the solutions are much more dynamic in the beginning. The RMSE across space shows smaller errors at the domain boundaries, which is probably due to the periodic #acr("BC").
 #figure(
-  image("Figures/Burgers/RMSE-No-Func", width: 100%),
+  image("Figures/Burgers/No-Functional/RMSE.pdf", width: 100%),
   caption: [RMSE between predictions and ground truth across samples (left), time (upper right) and space (lower right).],
 ) <fig:RMSE>
 
 @fig:calibration shows the calibration curve of the model, which plots the empirical deviation of the prediction from the predicted confidence.
 The curve confirms the underconfidence of the model already suspected fom @fig:burgers-prediction.
 #figure(
-  image("Figures/Burgers/Calibration-No-Func", width: 100%),
+  image("Figures/Burgers/No-Functional/Calibration.pdf", width: 100%),
   caption: [Calibration of predictions.],
 ) <fig:calibration>
 
-Finally, @fig:difficulty plots the actual RMSE for each sample on the y-axis against the RMSE of the IC to its closest IC from the training data. The latter serves as a measure for the difficulty of the sample. The scatterplot shows a positive correlation, meaning that the model performs better on simpler samples, with only few outliers. Also, most samples lie below the diagonal, which means that the model has learned to interpolate the parameter space.
+@fig:difficulty plots the actual RMSE for each sample on the y-axis against the RMSE of the IC to its closest IC from the training data. The latter serves as a measure for the difficulty of the sample. The scatterplot shows a positive correlation, meaning that the model performs better on simpler samples, with only few outliers. Also, most samples lie below the diagonal, which means that the model has learned to interpolate the parameter space.
 All of these measures combined are good indicators that the trained model has learned the P#acr("DE") operator well; and certainly better than its confidence suggests.
 
 #figure(
-  image("Figures/Burgers/Difficulty", width: 100%),
+  image("Figures/Burgers/No-Functional/Difficulty.pdf", width: 100%),
   caption: [Sample difficulty versus model's performance on them.],
 ) <fig:difficulty>
 

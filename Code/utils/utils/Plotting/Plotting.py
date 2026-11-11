@@ -176,7 +176,7 @@ def plot_trajectory_static(
     handles, labels = plt.gca().get_legend_handles_labels()
     labels, ids = np.unique(labels, return_index=True)
     handles = [handles[i] for i in ids]
-    fig.legend(handles, labels, loc="upper left")
+    fig.legend(handles, labels, loc=(0, 0.821))
     return plt.gca()
 
 
@@ -223,7 +223,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_a.set_title("RMSE over trajectories", weight="bold")
     ax_a.set_ylabel("RMSE")
     # Boxplot fill color
-    for patch, color in zip(bplot["boxes"], colors):
+    for patch, color in zip(bplot["boxes"], [c1]):
         patch.set_facecolor(color)
     for median in bplot["medians"]:
         median.set_color("black")
@@ -314,10 +314,10 @@ def plot_calibration_curve(conf_levels, coverages, labels):
     for coverage, label in zip(coverages, labels):
         plt.plot(conf_levels, coverage, label=label)
     plt.title("Calibration curve", weight="bold")
-    plt.plot([0, 1], [0, 1], "k--", label="Perfect Calibration")
-    plt.xlabel("Predicted Confidence Level")
-    plt.ylabel("Empirical Coverage")
-    plt.legend()
+    plt.plot([0, 1], [0, 1], "k--", label="Perfect calibration")
+    plt.xlabel("Predicted confidence level")
+    plt.ylabel("Empirical coverage")
+    plt.legend(loc="lower right")
     plt.grid(True, alpha=0.3)
     return plt.gca()
 

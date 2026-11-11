@@ -84,8 +84,7 @@ def _(Path, gpx, load_dataset, prefix):
     P_test, X_test, trajectories_test = load_dataset(test_data_path)
     P_cond, X_cond, trajectories_cond = load_dataset(cond_data_path)
 
-    # D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
-    D = gpx.SeparableDataset(P_train, X_train, trajectories_train[:, None])
+    D = gpx.SeparableDataset(P_cond, X_cond, trajectories_cond[:, None])
 
     trajectories_train = trajectories_train.reshape(5000, 14, 20)
     trajectories_test = trajectories_test.reshape(100, 70, 80)
@@ -174,13 +173,13 @@ def _(
         stds.append(_std)
         labels.append(label)
 
-    _name = "Best-Model_Conditioning-On-Train-Data_No-functionals"
-    _label = "u|D"
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_No-functionals"
+    _label = r"$u \mid D$"
     infer(_name, _label)
     return infer, labels, means, stds
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     RMSE,
     S,
