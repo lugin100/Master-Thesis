@@ -233,7 +233,7 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_t.set_title("RMSE over time", weight="bold")
     ax_t.set_ylim(0, None)
     ax_t.set_xlabel("$t$")
-    ax_t.legend(loc="upper right")
+    # ax_t.legend(loc="upper right")
     for rmse, label, color in zip(rmse_s, labels, colors):
         ax_s.plot(S_test, rmse, label=label, c=color)
     ax_s.set_ylim(0, None)

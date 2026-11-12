@@ -573,12 +573,12 @@ It also does not lose calibration compared to the baseline $u|D$ which is not tr
 The Continuously Ranked Probability Score (CRPS, @CRPS) measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
 
 #figure(
-  image("Figures/Burgers/RMSE-PDE-Linearization-Comparison", width: 100%),
+  image("Figures/Burgers/PDE/RMSE-Linearization.pdf", width: 100%),
   caption: [Comparison of RMSE between models with PDE conditionings using different linearizations.],
 ) <fig:RMSE-linearization>
 
 #figure(
-  image("Figures/Burgers/RMSE-PDE-Scale-Comparison", width: 100%),
+  image("Figures/Burgers/PDE/RMSE-Scale", width: 100%),
   caption: [Comparison of RMSE between models with PDE conditionings using different collocation grids.],
 ) <fig:RMSE-scales>
 
