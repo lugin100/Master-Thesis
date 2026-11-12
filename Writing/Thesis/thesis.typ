@@ -574,11 +574,11 @@ The Continuously Ranked Probability Score (CRPS, @CRPS) measures a model's accur
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-Linearization.pdf", width: 100%),
-  caption: [Comparison of RMSE between models with PDE conditionings using different linearizations.],
+  caption: [Comparison of RMSE between models with PDE conditionings using different linearizations. #hash-link("bc49cb27")],
 ) <fig:RMSE-linearization>
 
 #figure(
-  image("Figures/Burgers/PDE/RMSE-Scale", width: 100%),
+  image("Figures/Burgers/PDE/RMSE-Scale.pdf", width: 100%),
   caption: [Comparison of RMSE between models with PDE conditionings using different collocation grids.],
 ) <fig:RMSE-scales>
 

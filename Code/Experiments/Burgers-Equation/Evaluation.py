@@ -306,7 +306,7 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
     _label = r"$u|D,PDE$ \\{lin. around zero}"
@@ -314,7 +314,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-previous-mean"
     _label = r"$u|D,PDE$ \\{lin. around prev. mean}"
@@ -322,7 +322,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = (
         "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-ground-truth-mean"
@@ -332,10 +332,10 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-100x200"
-    _label = "u|D,PDE_100x200"
+    _label = r"$u|D,PDE_{100x200}$"
     infer(_name, _label)
     return
 
@@ -372,18 +372,18 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-30x80"
-    _label = "u|D,PDE_30x80"
+    _label = r"$u|D,PDE_{30x80}$"
     infer(_name, _label)
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-80x30"
-    _label = "u|D,PDE_80x30"
+    _label = r"$u|D,PDE_{80x30}$"
     infer(_name, _label)
     return
 
@@ -505,7 +505,7 @@ def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
 
     save(
         plot,
-        "Experiments/Burgers-Equation/Plots/PDE/RMSE-Linearization",
+        "Experiments/Burgers-Equation/Plots/PDE/RMSE-Scale",
     )
     plot
     return
@@ -548,7 +548,7 @@ def _(
     # Calibration
     conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
     _plot = plot_calibration_curve(conf_levels, coverages, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/Calibration-Linearization")
+    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/Calibration-Scale")
     return
 
 
