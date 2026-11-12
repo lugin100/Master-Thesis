@@ -22,23 +22,23 @@ def _():
 @app.cell
 def _():
     config = {
-        "run_name": "FNO-Fixed-LR-Schdule_n-modes-16",
+        "run_name": "FNO_Less-Data",
         "checkpoint_dir": "Checkpoints",
         # Model parameters
         "model_init_seed": 0,
         "channels_in": 3,
         "channels_out": 1,
-        "n_modes": (8,),
+        "n_modes": (16,),
         "width": 64,
         "depth": 8,
         # Training / LR parameters
         "learning_rate": 1e-3,
         "batch_size": 256,
-        "transition_steps_per_epoch": 2,
-        "decay_rate": 0.5,
+        "transition_steps_per_epoch": 1,
+        "decay_rate": 0.9,
         "staircase": False,
         "max_epochs": 20,
-        "patience": 1,
+        "patience": 2,
     }
     return (config,)
 
@@ -137,7 +137,7 @@ def _(
 
     # Load own model inference
     _path = Path(
-        f"{prefix}/Inference-Results/Best-Model_Conditioning-On-Train-Data_No-functionals.npz"
+        f"{prefix}/Inference-Results/Best-Model_Sparse-Conditioning_Original-Data_No-functionals.npz"
     )
     _results = jnp.load(_path)
     _mean, _std = (_results["mean"], _results["std"])
@@ -145,7 +145,7 @@ def _(
     labels.append("GO")
 
     _path = Path(
-        f"{prefix}/Inference-Results/Best-Model_Conditioning-On-Train-Data_With-BC-and-Integral-Large.npz"
+        f"{prefix}/Inference-Results/Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large.npz"
     )
     _results = jnp.load(_path)
     _mean, _std = (_results["mean"], _results["std"])
@@ -157,7 +157,7 @@ def _(
 @app.cell
 def _(RMSE, S_test, T_test, labels, plot_RMSEs, predictions, save, u_test):
     plot = plot_RMSEs(u_test, predictions, RMSE, T_test, S_test, labels)
-    save(plot, "Experiments/FNO-Comparison/Plots/Dense")
+    save(plot, "Experiments/FNO-Comparison/Plots/Sparse")
     return
 
 

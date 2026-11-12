@@ -666,7 +666,7 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
 
 #figure(
   image("Figures/Burgers/FNO/Dense.pdf", width: 100%),
-  caption: [Comparison of RMSE between #acr("FNO") (trained on $5000$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (trained & conditioned on $5000$ trajectories)],
+  caption: [Comparison of RMSE between #acr("FNO") (trained on $5000$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (trained & conditioned on $5000$ trajectories). #hash-link("fc6bcc2b")],
 ) <fig:fno-comparison-dense>
 
 
