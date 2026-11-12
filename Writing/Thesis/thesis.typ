@@ -25,6 +25,9 @@
 // Custom operators
 #let diag = math.op("diag")
 
+#show link: it => text(fill: black, it)
+
+
 #let hash-link(hash) = {
   let repo = "https://github.com/lugin100/Master-Thesis/tree/"
   link(repo + hash, " Hash #" + hash)
@@ -182,7 +185,7 @@ These neural operators generalize neural networks by replacing the individual ne
 The most popular of these methods is the #acr("FNO") originally introduced by #cite(<FNO-Original>, form: "prose").
 It implements the following approximation operator @FNO-1, @FNO-2:
 $ cal(Q) compose sigma(cal(W)_L + cal(K)_L) compose ... compose sigma(cal(W)_1 + cal(K)_1) compose cal(P) $
-$cal(P)$ is a lifting operator that lifts the input function to a higher-dimensional space, and coversely, $cal(P)$ is a projection operator that projects down into the output dimension. In the intermediate space, $l$ layers of operators are applied to the intermediate function. These consist of a local operator $cal(W)_l$ and one that applies an operator in the spectral domain:
+$cal(P)$ is a lifting operator that lifts the input function to a higher-dimensional space, and conversely, $cal(P)$ is a projection operator that projects down into the output dimension. In the intermediate space, $l$ layers of operators are applied to the intermediate function. These consist of a local operator $cal(W)_l$ and a spectral convolution operator $cal(K)_l$. The latter performs a convolution by performing a multiplication in the spectral domain:
 $ cal(K)_l = cal(F)^(-1) compose R_l compose cal(F) $
 $cal(F)$ denotes the Fourier transform.
 The nonlinearities $sigma$ are standard neural network nonlinear functions that are applied point-wise to the input function. \
@@ -539,12 +542,12 @@ This functional is implemented via numerical integration at $200$ points in spac
 
 #figure(
   image("Figures/Burgers/Sequential/RMSE.pdf", width: 100%),
-  caption: [RMSE between predictions and ground truth for different functional conditionings.],
+  caption: [RMSE between predictions and ground truth for different functional conditionings. #hash-link("5e086406")],
 ) <fig:RMSE-Sequential>
 
 #figure(
   image("Figures/Burgers/Sequential/Calibration.pdf", width: 100%),
-  caption: [Calibration of predictions.],
+  caption: [Calibration of predictions. #hash-link("5e086406")],
 ) <fig:calibration-Sequential>
 
 #figure(
@@ -560,14 +563,14 @@ table(
   $u|D,"INT"$, $0.029$, $0.017$, $0.020$, $0.068$, $0.032$,
   $u|D,"BC","INT"$, $0.030$, $0.015$, $0.018$, $0.034$, $0.011$,
   ),
-  caption: [Summary statistics of the evaluated models. The last three columns measure the RMSE between the value of the respective functional and zero.]
+  caption: [Summary statistics of the evaluated models. The last three columns measure the RMSE between the value of the respective functional and zero. #hash-link("5e086406")]
 ) <tab:sequential-statistics>
 
 It is evident that the incorporation of physical information, especially that from the integral constraint, improves the accuracy of the predictions.
 The RMSE of $u|D,"BC","INT"$ is $35%$ lower than that of $u|D$.
 The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr("BC") error that $u|D,"INT"$ aone does not preserve. \
 It also does not lose calibration compared to the baseline $u|D$ which is not true for the models conditioned on just one of the information, although this effect is small and the model is still very underconfident.
-The #acr("CRPS") measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
+The Continuously Ranked Probability Score (CRPS, @CRPS) measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
 
 #figure(
   image("Figures/Burgers/RMSE-PDE-Linearization-Comparison", width: 100%),
@@ -693,4 +696,5 @@ Calibration for different P#acr("DE") scales
 
 
 #pagebreak()
+
 #bibliography("./references.bib")
