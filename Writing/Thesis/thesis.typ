@@ -656,7 +656,7 @@ For this comparison, the number of training trajectories of the #acr("FNO") matc
 
 #figure(
   image("Figures/Burgers/FNO/Sparse.pdf", width: 100%),
-  caption: [Comparison of RMSE between #acr("FNO") (trained on $512$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (conditioned on $512$ trajectories)],
+  caption: [Comparison of RMSE between #acr("FNO") (trained on $512$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (conditioned on $512$ trajectories). #hash-link("f2370d88")],
 ) <fig:fno-comparison-sparse>
 
 A second comparison shown in @fig:fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform very similarly. The GO has a large error at the right domain boundary. This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. The #acr("FNO") exploits the periodic boundary conditions through its spectral convolution layers, while the #acr("GO") cannot do so. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
