@@ -223,17 +223,19 @@ def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     ax_a.set_title("RMSE over trajectories", weight="bold")
     ax_a.set_ylabel("RMSE")
     # Boxplot fill color
-    for patch, color in zip(bplot["boxes"], [c1]):
+    for patch, color in zip(bplot["boxes"], colors):
         patch.set_facecolor(color)
     for median in bplot["medians"]:
         median.set_color("black")
 
-    ax_t.plot(T_test, rmse_t, label=labels)
+    for rmse, label, color in zip(rmse_t.T, labels, colors):
+        ax_t.plot(T_test, rmse, label=label, c=color)
     ax_t.set_title("RMSE over time", weight="bold")
     ax_t.set_ylim(0, None)
     ax_t.set_xlabel("$t$")
-    ax_t.legend()
-    ax_s.plot(S_test, rmse_s.T, label=labels)
+    ax_t.legend(loc="upper right")
+    for rmse, label, color in zip(rmse_s, labels, colors):
+        ax_s.plot(S_test, rmse, label=label, c=color)
     ax_s.set_ylim(0, None)
     ax_s.set_title("RMSE over space", weight="bold")
     ax_s.set_xlabel("$s$")
@@ -310,9 +312,9 @@ def plot_difficulty_vs_error(difficulty, rmses, labels):
 
 
 def plot_calibration_curve(conf_levels, coverages, labels):
-    plt.figure(figsize=(8, 5))
-    for coverage, label in zip(coverages, labels):
-        plt.plot(conf_levels, coverage, label=label)
+    plt.figure(figsize=figsize)
+    for coverage, label, color in zip(coverages, labels, colors):
+        plt.plot(conf_levels, coverage, label=label, c=color)
     plt.title("Calibration curve", weight="bold")
     plt.plot([0, 1], [0, 1], "k--", label="Perfect calibration")
     plt.xlabel("Predicted confidence level")

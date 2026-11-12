@@ -174,12 +174,12 @@ def _(
         labels.append(label)
 
     _name = "Best-Model_Sparse-Conditioning_Original-Data_No-functionals"
-    _label = r"$u \mid D$"
+    _label = r"$u|D$"
     infer(_name, _label)
     return infer, labels, means, stds
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     RMSE,
     S,
@@ -430,10 +430,10 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-Large"
-    _label = "u|D,BC"
+    _label = "$u|D,BC$"
     infer(_name, _label)
     return
 
@@ -457,18 +457,18 @@ def _(cond_posterior, gpx, jax, jnp):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-Integral-Large"
-    _label = "u|D,INT"
+    _label = "$u|D,INT$"
     infer(_name, _label)
     return
 
 
 @app.cell
 def _(infer):
-    _name = "Best-Model_Conditioning-On-Train-Data_With-BC-and-Integral-Large"
-    _label = "u|D,BC,INT"
+    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large"
+    _label = "$u|D,BC,INT$"
     infer(_name, _label)
     return
 
@@ -510,7 +510,7 @@ def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
 
     save(
         plot,
-        "Experiments/Burgers-Equation/Plots/RMSE-PDE-Scale-Comparison",
+        "Experiments/Burgers-Equation/Plots/Sequential/RMSE",
     )
     plot
     return
@@ -553,7 +553,7 @@ def _(
     # Calibration
     conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
     _plot = plot_calibration_curve(conf_levels, coverages, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/Calibration-PDE-Scale-Compraison")
+    save(_plot, "Experiments/Burgers-Equation/Plots/Sequential/Calibration")
     return
 
 
