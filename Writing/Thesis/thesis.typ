@@ -470,6 +470,8 @@ Calling the posterior with a single $p_"test"$ yields a function that can be eva
 This section presents the application of #acr("PIGO") to multiple example problems.
 In all of them, the choice of optimization algorithm is ``` Adamw``` @adamw and the neural network for deep kernel learning is a fully connected network with sigmoid activation; implemented in equinox @equinox.
 
+The experiments have been performed in a sequential fashion, and not all figures can be reproduced from the final repository state to keep it small. To assure reproducibility, all figures contain a link to the repository state (commit) that generated the plot.
+
 == Burgers Equation
 
 === Problem Description
@@ -605,7 +607,7 @@ All of these three test sets have $n_P_"test"=100$ samples.
 
 #figure(
   image("Figures/Burgers/OOD/IC-Comparison-IC.pdf", width: 100%),
-  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from a different, diffused noise distribution for testing (red).],
+  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from a different, diffused noise distribution for testing (red). #hash-link("fca27054")],
 ) <fig:OOD-IC-Comparison>
 
 #figure(
@@ -619,7 +621,7 @@ Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has 
 
 #figure(
   image("Figures/Burgers/OOD/RMSE-IC.pdf", width: 100%),
-  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on OOD ICs.],
+  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on OOD ICs. #hash-link("fca27054")],
 ) <fig:OOD-IC-RMSE>
 
 
