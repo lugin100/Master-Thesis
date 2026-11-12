@@ -630,11 +630,11 @@ Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has 
 
 #figure(
   image("Figures/Burgers/OOD/RMSE-T.pdf", width: 100%),
-  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval.],
+  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval. #hash-link("56abb023")],
 ) <fig:OOD-T-RMSE>
 
 #figure(
-  image("Figures/Burgers/OOD/Calibration-Comparison.pdf", width: 100%),
+  image("Figures/Burgers/OOD/Calibration.pdf", width: 100%),
   caption: [Calibration comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval. #hash-link("3b9da0ce")],
 ) <fig:OOD-Calibration>
 
