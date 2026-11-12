@@ -180,21 +180,21 @@ def plot_trajectory_static(
     return plt.gca()
 
 
-def plot_initial_conditions(S, ics, title, alt_color=False, label=None):
+def plot_initial_conditions(S, ics, title, alt_color=False, label=None, ax=None):
     c = c1 if alt_color else c0
-    plt.figure(figsize=figsize)
-    plt.plot(S, ics.mT, color=c, label=label)
-    plt.xlabel("$s$")
-    plt.ylabel("$u(t=0,s)$")
-    plt.grid()
+    ax = ax if ax is not None else plt.subplots(figsize=figsize)[1]
+    ax.plot(S, ics.mT, color=c, label=label)
+    ax.set_xlabel("$s$")
+    ax.set_ylabel("$u(t=0,s)$")
+    ax.grid()
     if title is not None:
-        plt.title(title, weight="bold")
+        ax.set_title(title, weight="bold")
     handles, labels = plt.gca().get_legend_handles_labels()
     labels, ids = np.unique(labels, return_index=True)
     handles = [handles[i] for i in ids]
     if len(handles) != 0:
-        plt.legend(handles, labels, loc="best")
-    return plt.gca()
+        ax.legend(handles, labels, loc="best")
+    return ax
 
 
 def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):

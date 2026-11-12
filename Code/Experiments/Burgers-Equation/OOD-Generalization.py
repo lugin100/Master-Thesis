@@ -200,7 +200,7 @@ def _(
     save,
     trajectories_test,
 ):
-    plot_initial_conditions(
+    _plot = plot_initial_conditions(
         S, trajectories_test[:10, 0, :], title=None, label="Original ICs"
     )
     _plot = plot_initial_conditions(
@@ -209,6 +209,7 @@ def _(
         title="Original vs OOD Test samples",
         alt_color=True,
         label="ICs on wider domain",
+        ax=_plot,
     )
     save(_plot, "Experiments/Burgers-Equation/Plots/OOD-S/IC-Comparison")
     return
@@ -248,7 +249,7 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("u|D, OOD Space")
+    labels.append("GO")
     return labels, means, stds
 
 
@@ -349,7 +350,7 @@ def _(
 
     means.append(_mean)
     stds.append(_std)
-    labels.append("u|D,BC,INT, OOD Space")
+    labels.append("PIGO")
     return
 
 
@@ -416,9 +417,9 @@ def _(
 
 
 @app.cell
-def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs):
+def _(RMSE, S_new, T_new, labels, means, ood_trajectories, plot_RMSEs, save):
     _plot = plot_RMSEs(ood_trajectories, means, RMSE, T_new, S_new, labels)
-    # save(_plot, "Experiments/Burgers-Equation/Plots/OOD-T/RMSE_Functional-Comparison")
+    save(_plot, "Experiments/Burgers-Equation/Plots/OOD-S/RMSE")
     return
 
 
@@ -451,18 +452,18 @@ def _(jnp, plot_calibration_curve, prefix, save):
     _coverages.append(jnp.load(f"{prefix}/Coverage/S.npz.npy"))
     _coverages.append(jnp.load(f"{prefix}/Coverage/T.npz.npy"))
     _labels = [
-        "u|D;            OOD IC",
-        "u|D,BC,INT; OOD IC",
-        "u|D;            OOD S",
-        "u|D,BC,INT; OOD S",
-        "u|D;            OOD T",
-        "u|D,BC,INT; OOD T",
+        "OOD IC, GO",
+        "OOD IC, PIGO",
+        "OOD S, GO",
+        "OOD S, PIGO",
+        "OOD T, GO",
+        "OOD T, PIGO",
     ]
     _coverages = jnp.concatenate(_coverages)
     _plot = plot_calibration_curve(_conf_levels, _coverages, _labels)
     save(
         _plot,
-        "Experiments/Burgers-Equation/Plots/OOD-Calibration-Comparison",
+        "Experiments/Burgers-Equation/Plots/OOD-Calibration",
     )
     return
 
