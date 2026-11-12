@@ -610,7 +610,7 @@ All of these three test sets have $n_P_"test"=100$ samples.
 
 #figure(
   image("Figures/Burgers/OOD/IC-Comparison-S.pdf", width: 100%),
-  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from the same distribution on a wider domain (red).],
+  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from the same distribution on a wider domain (red). #hash-link("3b9da0ce")],
 ) <fig:OOD-S-Comparison>
 
 @fig:OOD-IC-RMSE, @fig:OOD-S-RMSE and @fig:OOD-T-RMSE compare the #acrpl("RMSE") on these sets, with and without functional conditioning respectively. The functionals are identical to above, and they also hold for all of the #acr("OOD") data. The comparison shows almost no differences for the #acr("OOD") #acrpl("IC"). However, calibration (see @fig:OOD-Calibration) improves measurably. \
@@ -625,7 +625,7 @@ Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has 
 
 #figure(
   image("Figures/Burgers/OOD/RMSE-S.pdf", width: 100%),
-  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on a wider domain.],
+  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on a wider domain. #hash-link("3b9da0ce")],
 ) <fig:OOD-S-RMSE>
 
 #figure(
@@ -635,7 +635,7 @@ Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has 
 
 #figure(
   image("Figures/Burgers/OOD/Calibration-Comparison.pdf", width: 100%),
-  caption: [Calibration comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval.],
+  caption: [Calibration comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval. #hash-link("3b9da0ce")],
 ) <fig:OOD-Calibration>
 
 === FNO Comparison
