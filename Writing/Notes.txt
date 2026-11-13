@@ -42,6 +42,9 @@ Discussion:
 Strengths:
 	- Amortization
 	- Flexibility (Resolution-independent: Evaluate at any points)
+	- Good when data is expensive:
+		- Physical conditioning always delivers information, and has more impact with less conditioning data
+		- Inference time scales with amount of training data
 	- Incorporating physical knowedge
 	- Probabilistic output
 	- Differentiable model
