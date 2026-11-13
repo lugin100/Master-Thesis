@@ -150,12 +150,11 @@ def _(copy, gpx, jax, jnp):
     def parametrized_linearized_pde(nu, lam, m):
         """
         Args:
-            nu, lam: Diffusion and drag coefficients.
-            m: Discretized background solution of shape (n_T_pde, n_S_pde, n_S_pde)
-
+            nu, lam: Diffusion and drag coefficients, floats.
+            m: Discretized background solution, shape (n_T_pde, n_S_pde, n_S_pde)
         Returns:
             linearized_pde: Affine linearized PDE operator acting on
-                            the full solution u.
+                            the solution u.
             y_pde: Residual such that linearized_pde(u) = y_pde.
         """
         n_T_pde = 20
@@ -170,72 +169,94 @@ def _(copy, gpx, jax, jnp):
         )
 
         e_t = jnp.array([1.0, 0.0, 0.0])
+        e_1 = jnp.array([0.0, 1.0, 0.0])
+        e_2 = jnp.array([0.0, 0.0, 1.0])
 
-        # Fourier wave numbers (spatial domain [0,1]^2)
+        # ---------------------------------------------------------
+        # Precompute all quantities depending only on m
+        # ---------------------------------------------------------
+
         k = 2.0 * jnp.pi * jnp.fft.fftfreq(n_S_pde, d=1.0 / n_S_pde)
 
         k1, k2 = jnp.meshgrid(k, k, indexing="ij")
         k_squared = k1**2 + k2**2
 
-        # Inverse Laplacian in Fourier space.
-        # The zero mode is set to zero.
         inv_k_squared = jnp.where(
             k_squared > 0, -1.0 / jnp.where(k_squared > 0, k_squared, 1.0), 0.0
         )
 
-        def spectral_derivatives(f):
-            """
-            Computes spatial derivatives, Laplacian and
-            velocity induced by f.
+        m_hat = jnp.fft.fft2(m, axes=(-2, -1))
 
-            f has shape (n_T, n_S, n_S).
-            """
-            f_hat = jnp.fft.fft2(f, axes=(-2, -1))
+        # First derivatives of m
+        dm_ds1 = jnp.fft.ifft2(1j * k1 * m_hat, axes=(-2, -1)).real
 
-            df_ds1 = jnp.fft.ifft2(1j * k1 * f_hat, axes=(-2, -1)).real
+        dm_ds2 = jnp.fft.ifft2(1j * k2 * m_hat, axes=(-2, -1)).real
 
-            df_ds2 = jnp.fft.ifft2(1j * k2 * f_hat, axes=(-2, -1)).real
+        # Velocity induced by m:
+        # v(m) = [d_s1 Delta^-1 m, -d_s2 Delta^-1 m]
+        inv_m_hat = inv_k_squared * m_hat
 
-            laplace_f = jnp.fft.ifft2(-k_squared * f_hat, axes=(-2, -1)).real
+        velocity_m1 = jnp.fft.ifft2(1j * k1 * inv_m_hat, axes=(-2, -1)).real
 
-            # Velocity = [d_s1 Delta^{-1} f, -d_s2 Delta^{-1} f]
-            inv_f_hat = inv_k_squared * f_hat
+        velocity_m2 = jnp.fft.ifft2(-1j * k2 * inv_m_hat, axes=(-2, -1)).real
 
-            velocity_1 = jnp.fft.ifft2(1j * k1 * inv_f_hat, axes=(-2, -1)).real
-
-            velocity_2 = jnp.fft.ifft2(-1j * k2 * inv_f_hat, axes=(-2, -1)).real
-
-            return (df_ds1, df_ds2, laplace_f, velocity_1, velocity_2)
-
-        # Precompute spatial derivatives and velocity of m
-        (dm_ds1, dm_ds2, _, velocity_m1, velocity_m2) = spectral_derivatives(m)
-
-        # Right-hand side:
-        # y = velocity(m) . grad(m)
+        # right-hand side
         y = velocity_m1 * dm_ds1 + velocity_m2 * dm_ds2
         y_pde = y.reshape(-1, 1)
 
+        # ---------------------------------------------------------
+        # Operator evaluation: u-dependent quantities in batches
+        # ---------------------------------------------------------
+
         def linearized_pde(u):
-            # Evaluate full solution u on the grid
-            u_values = jax.vmap(u)(X_pde).reshape(n_T_pde, n_S_pde, n_S_pde)
+            def pde_at(x):
+                # Evaluate u and its derivatives at one point
+                u_x = u(x)
 
-            # Time derivative
-            du_dt = jax.vmap(lambda x: jax.jvp(u, (x,), (e_t,))[1])(X_pde).reshape(
-                n_T_pde, n_S_pde, n_S_pde
+                du_dt = jax.jvp(u, (x,), (e_t,))[1]
+                du_ds1 = jax.jvp(u, (x,), (e_1,))[1]
+                du_ds2 = jax.jvp(u, (x,), (e_2,))[1]
+
+                # Second spatial derivatives
+                ddu_ds1s1 = jax.jvp(
+                    lambda x: jax.jvp(u, (x,), (e_1,))[1], (x,), (e_1,)
+                )[1]
+
+                ddu_ds2s2 = jax.jvp(
+                    lambda x: jax.jvp(u, (x,), (e_2,))[1], (x,), (e_2,)
+                )[1]
+
+                laplace_u = ddu_ds1s1 + ddu_ds2s2
+
+                return (u_x, du_dt, du_ds1, du_ds2, laplace_u)
+
+            # Compute quantities of u in batches
+            u_values, du_dt, du_ds1, du_ds2, laplace_u = jax.lax.map(
+                pde_at, X_pde, batch_size=500
             )
 
-            # Spatial derivatives and velocity induced by u
-            (du_ds1, du_ds2, laplace_u, velocity_u1, velocity_u2) = (
-                spectral_derivatives(u_values)
-            )
+            # Reshape for FFT-based computation of velocity(u)
+            u_grid = u_values.reshape(n_T_pde, n_S_pde, n_S_pde)
+
+            # Compute velocity induced by u
+            u_hat = jnp.fft.fft2(u_grid, axes=(-2, -1))
+
+            inv_u_hat = inv_k_squared * u_hat
+
+            velocity_u1 = jnp.fft.ifft2(1j * k1 * inv_u_hat, axes=(-2, -1)).real
+
+            velocity_u2 = jnp.fft.ifft2(-1j * k2 * inv_u_hat, axes=(-2, -1)).real
+
+            velocity_u1 = velocity_u1.reshape(-1)
+            velocity_u2 = velocity_u2.reshape(-1)
 
             # Linearized convection:
-            # velocity(m) . grad(u) + velocity(u) . grad(m)
+            # velocity(m) * grad(u) + velocity(u) * grad(m)
             convection = (
-                velocity_m1 * du_ds1
-                + velocity_m2 * du_ds2
-                + velocity_u1 * dm_ds1
-                + velocity_u2 * dm_ds2
+                velocity_m1.reshape(-1) * du_ds1
+                + velocity_m2.reshape(-1) * du_ds2
+                + velocity_u1 * dm_ds1.reshape(-1)
+                + velocity_u2 * dm_ds2.reshape(-1)
             )
 
             result = du_dt + convection - lam * u_values - nu * laplace_u
@@ -272,7 +293,7 @@ def _(Path, jnp, prefix, y_test):
     return (ms,)
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     P_test,
     Path,
@@ -326,7 +347,7 @@ def _(
         jnp.savez(path, mean=means, std=stds)
 
     infer_with_functional(
-        cond_posterior, "PDE_around-zero_20x30x30", batch_size_X=10000
+        cond_posterior, "PDE_around-ground-truth_20x25x25", batch_size_X=10000
     )
     return
 
