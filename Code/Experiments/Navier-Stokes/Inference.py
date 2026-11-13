@@ -71,7 +71,7 @@ def _(Path, load_dataset, n_S_test, n_T_test, prefix):
 
     P_test, X_test, y_test = load_dataset(test_data_path)
     y_test = y_test.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
-    return P_test, X_test, n_P_test
+    return P_test, X_test, n_P_test, y_test
 
 
 @app.cell(hide_code=True)
@@ -147,53 +147,129 @@ def _(
 
 @app.cell
 def _(copy, gpx, jax, jnp):
-    def parametrized_linearized_pde(nu, lam):
+    def parametrized_linearized_pde(nu, lam, m):
         """
-        Returns a functional L acting on vector-valued functions
-        u: (N, 3) -> (N), and a residual y such that L[u] = y.
+        Args:
+            nu, lam: Diffusion and drag coefficients.
+            m: Discretized background solution of shape (n_T_pde, n_S_pde, n_S_pde)
+
+        Returns:
+            linearized_pde: Affine linearized PDE operator acting on
+                            the full solution u.
+            y_pde: Residual such that linearized_pde(u) = y_pde.
         """
         n_T_pde = 20
-        n_S_pde = 30
+        n_S_pde = 25
+
         X_pde = gpx.cartesian_concatenation(
-            jnp.linspace(0, 2, n_T_pde),
+            jnp.linspace(0, 2, n_T_pde, endpoint=False),
             gpx.cartesian_concatenation(
-                jnp.linspace(0, 1, n_S_pde), jnp.linspace(0, 1, n_S_pde)
+                jnp.linspace(0, 1, n_S_pde, endpoint=False),
+                jnp.linspace(0, 1, n_S_pde, endpoint=False),
             ),
         )
 
-        # Batched coordinate directions
         e_t = jnp.array([1.0, 0.0, 0.0])
-        e_1 = jnp.array([0.0, 1.0, 0.0])
-        e_2 = jnp.array([0.0, 0.0, 1.0])
+
+        # Fourier wave numbers (spatial domain [0,1]^2)
+        k = 2.0 * jnp.pi * jnp.fft.fftfreq(n_S_pde, d=1.0 / n_S_pde)
+
+        k1, k2 = jnp.meshgrid(k, k, indexing="ij")
+        k_squared = k1**2 + k2**2
+
+        # Inverse Laplacian in Fourier space.
+        # The zero mode is set to zero.
+        inv_k_squared = jnp.where(
+            k_squared > 0, -1.0 / jnp.where(k_squared > 0, k_squared, 1.0), 0.0
+        )
+
+        def spectral_derivatives(f):
+            """
+            Computes spatial derivatives, Laplacian and
+            velocity induced by f.
+
+            f has shape (n_T, n_S, n_S).
+            """
+            f_hat = jnp.fft.fft2(f, axes=(-2, -1))
+
+            df_ds1 = jnp.fft.ifft2(1j * k1 * f_hat, axes=(-2, -1)).real
+
+            df_ds2 = jnp.fft.ifft2(1j * k2 * f_hat, axes=(-2, -1)).real
+
+            laplace_f = jnp.fft.ifft2(-k_squared * f_hat, axes=(-2, -1)).real
+
+            # Velocity = [d_s1 Delta^{-1} f, -d_s2 Delta^{-1} f]
+            inv_f_hat = inv_k_squared * f_hat
+
+            velocity_1 = jnp.fft.ifft2(1j * k1 * inv_f_hat, axes=(-2, -1)).real
+
+            velocity_2 = jnp.fft.ifft2(-1j * k2 * inv_f_hat, axes=(-2, -1)).real
+
+            return (df_ds1, df_ds2, laplace_f, velocity_1, velocity_2)
+
+        # Precompute spatial derivatives and velocity of m
+        (dm_ds1, dm_ds2, _, velocity_m1, velocity_m2) = spectral_derivatives(m)
+
+        # Right-hand side:
+        # y = velocity(m) . grad(m)
+        y = velocity_m1 * dm_ds1 + velocity_m2 * dm_ds2
+        y_pde = y.reshape(-1, 1)
 
         def linearized_pde(u):
-            def pde_at(x):
-                u_x = u(x)
-                du_dt = jax.jvp(u, (x,), (e_t,))[1]
-                ddu_ds1s1 = jax.jvp(
-                    lambda x: jax.jvp(u, (x,), (e_1,))[1], (x,), (e_1,)
-                )[1]
-                ddu_ds2s2 = jax.jvp(
-                    lambda x: jax.jvp(u, (x,), (e_2,))[1], (x,), (e_2,)
-                )[1]
-                laplace_u = ddu_ds1s1 + ddu_ds2s2
+            # Evaluate full solution u on the grid
+            u_values = jax.vmap(u)(X_pde).reshape(n_T_pde, n_S_pde, n_S_pde)
 
-                return du_dt - lam * u_x - nu * laplace_u
+            # Time derivative
+            du_dt = jax.vmap(lambda x: jax.jvp(u, (x,), (e_t,))[1])(X_pde).reshape(
+                n_T_pde, n_S_pde, n_S_pde
+            )
 
-            return jax.lax.map(pde_at, X_pde, batch_size=500)
+            # Spatial derivatives and velocity induced by u
+            (du_ds1, du_ds2, laplace_u, velocity_u1, velocity_u2) = (
+                spectral_derivatives(u_values)
+            )
 
-        y_pde = jnp.zeros((X_pde.shape[0], 1))
+            # Linearized convection:
+            # velocity(m) . grad(u) + velocity(u) . grad(m)
+            convection = (
+                velocity_m1 * du_ds1
+                + velocity_m2 * du_ds2
+                + velocity_u1 * dm_ds1
+                + velocity_u2 * dm_ds2
+            )
+
+            result = du_dt + convection - lam * u_values - nu * laplace_u
+
+            return result.reshape(-1)
 
         return linearized_pde, y_pde
 
-    def condition_on_pde(model, p):
+    def condition_on_pde(model, p, m):
         _model = copy.deepcopy(model)
         nu, lam = p
-        L, y = parametrized_linearized_pde(nu, lam)
+        L, y = parametrized_linearized_pde(nu, lam, m)
         _model.condition_on_functional(L, y, vectorize=False, uncertainty=0.1)
         return _model
 
     return (condition_on_pde,)
+
+
+@app.cell
+def _(Path, jnp, prefix, y_test):
+    # Load baseline to linearize around
+
+    def load_GO_prediction():
+        path = Path(f"{prefix}/Inference-Results/baseline-Matern.npz")
+        pred = jnp.load(path)["mean"]
+        m = pred[:, ::2, ::2, ::2]
+        return m
+
+    def load_ground_truth():
+        m = y_test[:, ::2, ::2, ::2]
+        return m
+
+    ms = load_ground_truth()
+    return (ms,)
 
 
 @app.cell
@@ -204,6 +280,7 @@ def _(
     cond_posterior,
     condition_on_pde,
     jnp,
+    ms,
     n_P_test,
     n_S_test,
     n_T_test,
@@ -226,7 +303,8 @@ def _(
 
         with tqdm(total=len(P_test) * len(range_X)) as pbar:
             for i, p in enumerate(P_test):
-                conditioned_model = condition_on_pde(model, p)
+                linearization = ms[i]
+                conditioned_model = condition_on_pde(model, p, linearization)
                 for x_start in range_X:
                     x_end = min(x_start + b_X, n_X_test)
                     X_batch = X_test[x_start:x_end]
