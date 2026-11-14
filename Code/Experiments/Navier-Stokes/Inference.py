@@ -71,6 +71,8 @@ def _(Path, load_dataset, n_S_test, n_T_test, prefix):
 
     P_test, X_test, y_test = load_dataset(test_data_path)
     y_test = y_test.reshape(n_P_test, n_T_test, n_S_test, n_S_test)
+    P_test = P_test[75:]
+    y_test = y_test[75:]
     return P_test, X_test, n_P_test, y_test
 
 
@@ -289,11 +291,15 @@ def _(Path, jnp, prefix, y_test):
         m = y_test[:, ::2, ::2, ::2]
         return m
 
-    ms = load_ground_truth()
+    def load_zeros():
+        m = load_ground_truth()
+        return jnp.zeros_like(m)
+
+    ms = load_GO_prediction()
     return (ms,)
 
 
-@app.cell(disabled=True)
+@app.cell()
 def _(
     P_test,
     Path,
@@ -347,7 +353,7 @@ def _(
         jnp.savez(path, mean=means, std=stds)
 
     infer_with_functional(
-        cond_posterior, "PDE_around-ground-truth_20x25x25", batch_size_X=10000
+        cond_posterior, "PDE_around-previous-prediction_20x25x25_4", batch_size_X=10000
     )
     return
 
