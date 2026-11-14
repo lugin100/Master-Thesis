@@ -74,6 +74,27 @@ def _(Path, jnp, prefix):
 
 
 @app.cell
+def _(Path, jnp, load_result, prefix):
+    _mean1, _std1 = load_result("PDE_around-previous-prediction_20x25x25_1")
+    _mean2, _std2 = load_result("PDE_around-previous-prediction_20x25x25_2")
+    _mean3, _std3 = load_result("PDE_around-previous-prediction_20x25x25_3")
+    _mean4, _std4 = load_result("PDE_around-previous-prediction_20x25x25_4")
+
+    _mean1[25:50] = _mean2[:25]
+    _mean1[50:75] = _mean3[:25]
+    _mean1[75:] = _mean4[:25]
+    _std1[25:50] = _std2[:25]
+    _std1[50:75] = _std3[:25]
+    _std1[75:] = _std4[:25]
+
+    _path = Path(
+        f"{prefix}/Inference-Results/PDE_around-previous-prediction_20x25x25.npz"
+    )
+    jnp.savez(_path, mean=_mean1, std=_std1)
+    return
+
+
+@app.cell
 def _(load_result):
     means = []
     stds = []
@@ -82,12 +103,22 @@ def _(load_result):
     _mean, _std = load_result("baseline-Matern")
     means.append(_mean)
     stds.append(_std)
-    labels.append("Baseline")
+    labels.append("$u|D$")
 
-    _mean, _std = load_result("PDE_around-zero_2x3x3")
+    _mean, _std = load_result("PDE_around-zero_20x25x25")
     means.append(_mean)
     stds.append(_std)
-    labels.append("Sparse PDE")
+    labels.append("$u|D,PDE$ lin. around zero")
+
+    # _mean, _std = load_result("PDE_around-ground-truth_20x25x25")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append("$u|D,PDE$ lin. around true val")
+
+    _mean, _std = load_result("PDE_around-previous-prediction_20x25x25")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append("$u|D,PDE$ lin. around prev. pred.")
     return labels, means, stds
 
 
@@ -99,7 +130,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(S_test, means, plot_trajectory_animation_2D, y_test):
     _index_P_test = 5
     plot_trajectory_animation_2D(
