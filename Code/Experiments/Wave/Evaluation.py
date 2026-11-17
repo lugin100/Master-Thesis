@@ -75,7 +75,7 @@ def _(load_inference_result):
     _mean, _std = load_inference_result("Baseline")
     means.append(_mean)
     stds.append(_std)
-    labels.append("Baseline")
+    labels.append("GO")
 
     # _mean, _std = load_inference_result("With-PDE-40x60")
     # means.append(_mean)
@@ -120,13 +120,14 @@ def _(load_inference_result):
     _mean, _std = load_inference_result("With-PDE-100x200_uncertainty=0")
     means.append(_mean)
     stds.append(_std)
-    labels.append("With PDE 100x200, 0 uncertainty")
+    labels.append("PIGO")
     return labels, means, stds
 
 
 @app.cell
-def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
-    plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
+    _plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+    save(_plot, "Experiments/Wave/Plots/RMSE-PIGO")
     return
 
 
@@ -174,12 +175,14 @@ def _(
     labels,
     means,
     plot_calibration_curve,
+    save,
     stds,
     trajectories_test,
 ):
     # Calibration
     conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
-    plot_calibration_curve(conf_levels, coverages, labels)
+    _plot = plot_calibration_curve(conf_levels, coverages, labels)
+    save(_plot, "Experiments/Wave/Plots/Calibration-PIGO")
     return
 
 
