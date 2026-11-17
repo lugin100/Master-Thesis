@@ -674,13 +674,50 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
 
 === Problem Description
 
+This example concerns the one-dimensional wave equation:
+$  $
+Like in the Burger's equation example, the problem is to learn the dynamics from the initial condition. However, here, the problem is more complex:
+The initial condition is formed via multiplication of a random-variance Gaussian curve with a random Gaussian field. Additionally, another random Gaussian field determines the initial velocity $(partial u)/(partial t)$. Samples of the initial displacement are shown in @fig:Wave-IC-Samples. The resulting trajectory shown in @fig:Wave-Exemplary-Trajectory is highly oscillatory and its peaks move from the middle of the domain to the outsides. The solution varies strongly across time in two distinct ways.
+These dynamics could be interpreted as an initial disturbance in water levels for example through a seaquake, and resulting waves propagating from its origin. However it must be said that the setup makes no claim to be a realistic simulation of this exact scenario.
+
+#figure(
+  image("Figures/Wave/IC-Samples.pdf", width: 100%),
+  caption: [ #hash-link("2adef811")],
+) <fig:Wave-IC-Samples>
+
+#figure(
+  image("Figures/Wave/Exemplary-Trajectory.pdf", width: 100%),
+  caption: [ #hash-link("b08f8658")],
+) <fig:Wave-Exemplary-Trajectory>
+
 === Model
+
+The initial condition is parameterized by discretizing its displacement and velocity at $32$ points from the interval $[1.5, 2.5]$ each, and concatenated. Points outside this interval are not included, because they are always zero, which the model must learn from the data.
+The training data is discretized on the whole domain $t in [0,1], s in [0,4]$ at $n_t_"train"=16$ and $n_s_"train"=20$ points. The number of trajectories in the datasets are $n_P_"train"=1024$, $n_P_"cond"=512$ and $n_P_"val"=128$ points.
 
 === Results
 
-Exemplary Trajectory animation
-RMSEs for different P#acr("DE") scales
-Calibration for different P#acr("DE") scales
+#figure(
+  image("Figures/Wave/GO-Example.pdf", width: 100%),
+  caption: [ #hash-link("ef263964")],
+) <fig:GO-Exemplary-Trajectory>
+
+
+#figure(
+  image("Figures/Wave/PIGO-Example.pdf", width: 100%),
+  caption: [ #hash-link("ef263964")],
+) <fig:PIGO-Exemplary-Trajectory>
+
+
+#figure(
+  image("Figures/Wave/RMSE-PIGO.pdf", width: 100%),
+  caption: [ #hash-link("2875340d")],
+) <fig:Wave:RMSE-PIGO>
+
+#figure(
+  image("Figures/Wave/Calibration-PIGO.pdf", width: 100%),
+  caption: [ #hash-link("2875340d")],
+) <fig:Wave:Calibration-PIGO>
 
 
 == Gravitational Wave Surrogate Modelling
