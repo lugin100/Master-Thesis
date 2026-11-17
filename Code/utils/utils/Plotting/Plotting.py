@@ -176,7 +176,7 @@ def plot_trajectory_static(
     handles, labels = plt.gca().get_legend_handles_labels()
     labels, ids = np.unique(labels, return_index=True)
     handles = [handles[i] for i in ids]
-    fig.legend(handles, labels, loc=(0, 0.821))
+    # fig.legend(handles, labels, loc=(0, 0.821))
     return plt.gca()
 
 
