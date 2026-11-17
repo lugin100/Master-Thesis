@@ -123,7 +123,7 @@ def plot_trajectory_static(
         y_train_reshaped = y_train.reshape((-1, len(S_train)))
         sparse_factor = truth.shape[0] / y_train_reshaped.shape[0]
 
-    ylim0 = None
+    # ylim0 = None
 
     for i, (ax, frame) in enumerate(zip(axs, frame_indices)):
         ax.plot(S, truth[frame, :], label="True solution", color=c0)
@@ -163,12 +163,12 @@ def plot_trajectory_static(
         if col == 0:
             ax.set_ylabel("$u(t,s)$")
 
-        if i == 0:
-            ylim0 = ax.get_ylim()
+        # if i == 0:
+        # ylim0 = ax.get_ylim()
 
     # Use the same y-limits (from the first frame) for all subplots
     for ax in axs:
-        ax.set_ylim(ylim0)
+        ax.set_ylim((-0.52, 0.32))
 
     fig.suptitle(title, weight="bold")
     plt.tight_layout()

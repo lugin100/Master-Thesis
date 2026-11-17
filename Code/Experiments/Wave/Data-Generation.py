@@ -14,7 +14,7 @@ def _():
 
     from pathlib import Path
     from utils.Training import load_dataset
-    from utils.Plotting import plot_initial_conditions, save
+    from utils.Plotting import plot_initial_conditions, save, plot_trajectory_static
     import gpjax as gpx
 
     return (
@@ -26,6 +26,7 @@ def _():
         load_dataset,
         mo,
         plot_initial_conditions,
+        plot_trajectory_static,
         save,
     )
 
@@ -250,6 +251,15 @@ def _(S, plot_initial_conditions, save, trajectories_test):
         S, trajectories_test[:10, 0], "Initial condition test set samples"
     )
     save(_plot, "Experiments/Wave/Plots/ICs")
+    return
+
+
+@app.cell
+def _(S, T, plot_trajectory_static, save, trajectories_test):
+    _plot = plot_trajectory_static(
+        T, S, trajectories_test[1], title="Exemplary Trajectory"
+    )
+    save(_plot, "Experiments/Wave/Plots/Example-Solution")
     return
 
 
