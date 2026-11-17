@@ -476,7 +476,7 @@ The experiments have been performed in a sequential fashion, and not all figures
 
 === Problem Description
 
-This example concerns Burgers Equation, a nonlinear #acr("PDE"), in one spatial dimension:
+This example concerns Burgers Equation, a nonlinear #acr("PDE"), in one spatial dimension @exponax:
 
 $ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $
 
@@ -497,6 +497,7 @@ The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency
 For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. This yields $n_X_"train" = 280$. The #acr("IC") is discretized on $n_P_"train" = 80$ points.
 
 === Model
+<sec:Burgers-Model>
 
 The PDE is of order $2$, so a Matérn kernel modelling it's solution must have $nu >= 5\/2$ in order to be able to condition on the PDE, as discussed in @sec:prior-definition. The natural choice is $nu = 5\/2$, because it makes no further assumptions on the solution's regularity. Hence, this kernel is chosen for $k_X$. For $k_P$, a deep kernel is utilized: The $80$ #acr("IC") points are mapped through a fully connected deep neural network with hidden layers $[64, 32]$ down to a dimension of $8$, which is fed into a Matérn-$3\/2$ base kernel. In total, the model has $7444$ trainable parameters. Training used a dataset of $5000$ samples with a batch size of $64$. The hidden dimensionality and learning rate schedule underwent some manual optimization on a validation test set of size $128$. The final learning rate schedule uses $40$ warmup steps ($approx 1\/2$ epoch) to ramp up to a maximum of $0.2$, before decaying to half of the maximum at step $400$ using cosine decay. Before reaching this, the optimization stopped after $230$ steps due to early stopping on the validation set.
 
@@ -527,10 +528,6 @@ All of these measures combined are good indicators that the trained model has le
   image("Figures/Burgers/No-Functional/Difficulty.pdf", width: 100%),
   caption: [Sample difficulty versus model's performance on them. #hash-link("0b3ed35a")],
 ) <fig:difficulty>
-
-
-
-
 
 
 === Functional Conditioning Results
@@ -572,7 +569,7 @@ It is evident that the incorporation of physical information, especially that fr
 The RMSE of $u|D,"BC","INT"$ is $35%$ lower than that of $u|D$.
 The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr("BC") error that $u|D,"INT"$ aone does not preserve. \
 It also does not lose calibration compared to the baseline $u|D$ which is not true for the models conditioned on just one of the information, although this effect is small and the model is still very underconfident.
-The Continuously Ranked Probability Score (CRPS, @CRPS) measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
+The Continuously Ranked Probability Score (CRPS, @CRPS) #acused("CRPS") measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-Linearization.pdf", width: 100%),
@@ -666,7 +663,7 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
 
 #figure(
   image("Figures/Burgers/FNO/Dense.pdf", width: 100%),
-  caption: [Comparison of RMSE between #acr("FNO") (trained on $5000$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (trained & conditioned on $5000$ trajectories). #hash-link("fc6bcc2b")],
+  caption: [Comparison of RMSE between #acr("FNO") (trained on $5000$ trajectories) and #acr("GO") and #acr("PIGO") (trained & conditioned on $5000$ trajectories). #hash-link("fc6bcc2b")],
 ) <fig:fno-comparison-dense>
 
 
@@ -674,10 +671,10 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
 
 === Problem Description
 
-This example concerns the one-dimensional wave equation:
-$  $
-Like in the Burger's equation example, the problem is to learn the dynamics from the initial condition. However, here, the problem is more complex:
-The initial condition is formed via multiplication of a random-variance Gaussian curve with a random Gaussian field. Additionally, another random Gaussian field determines the initial velocity $(partial u)/(partial t)$. Samples of the initial displacement are shown in @fig:Wave-IC-Samples. The resulting trajectory shown in @fig:Wave-Exemplary-Trajectory is highly oscillatory and its peaks move from the middle of the domain to the outsides. The solution varies strongly across time in two distinct ways.
+This example concerns the one-dimensional wave equation @exponax:
+$ (partial^2 u)/(partial t^2) = c^2 (partial^2 u)/(partial x^2), quad c=1 $
+Like in the Burger's equation example, the problem is to learn the dynamics from the initial condition. However, here, the problem is more difficult:
+The initial condition is formed via multiplication of a random-variance Gaussian curve with a random Gaussian field. Additionally, another random Gaussian field determines the initial velocity $(partial u)/(partial t)$. Samples of the initial displacement are shown in @fig:Wave-IC-Samples. The resulting trajectory shown in @fig:Wave-Exemplary-Trajectory is oscillatory and its peaks move from the middle of the domain to the outsides. Hence, the solution varies strongly across time.
 These dynamics could be interpreted as an initial disturbance in water levels for example through a seaquake, and resulting waves propagating from its origin. However it must be said that the setup makes no claim to be a realistic simulation of this exact scenario.
 
 #figure(
@@ -692,27 +689,35 @@ These dynamics could be interpreted as an initial disturbance in water levels fo
 
 === Model
 
-The initial condition is parameterized by discretizing its displacement and velocity at $32$ points from the interval $[1.5, 2.5]$ each, and concatenated. Points outside this interval are not included, because they are always zero, which the model must learn from the data.
+The initial condition is parameterized by discretizing its displacement and velocity at $32$ points from the interval $[1.5, 2.5]$ each, and concatenated. Points outside this interval are not included because they are always zero, which the model must learn from the data.
 The training data is discretized on the whole domain $t in [0,1], s in [0,4]$ at $n_t_"train"=16$ and $n_s_"train"=20$ points. The number of trajectories in the datasets are $n_P_"train"=1024$, $n_P_"cond"=512$ and $n_P_"val"=128$ points.
+
+The model's parameter kernel maps the $64$ input parameters to an eight-dimensional Matérn-$3\/2$ base kernel, through a single hidden layer with dimension $32$. The kernel on $XX$ is a Matérn-$5\/2$ kernel for the same reason as in Burger's equation (see @sec:Burgers-Model).
+The parameters are once again fit using Adamw, with a batch size of $32$ and a cosine decay learning rate schedule peaking at $0.2$ after warmup.
+#inline-note[Mention early stopping, steps, epochs?]
 
 === Results
 
 #figure(
   image("Figures/Wave/GO-Example.pdf", width: 100%),
-  caption: [ #hash-link("ef263964")],
-) <fig:GO-Exemplary-Trajectory>
+  caption: [The Gaussian operator's prediction (red) on an exemplary test trajectory (gray). #hash-link("ef263964")],
+) <fig:Wave:GO-Exemplary-Trajectory>
 
-
+@fig:Wave:GO-Exemplary-Trajectory shows an example prediction of the trained and conditioned Gaussian operator. The prediction follows the general shape of the solution, indicating that the overall dynamics of the solution operator are captured. However, the model does not fit the exact form of the waves, with its predictions staying too close to the zero prior. Also, the model is strongly underconfident. Its posterior standard deviation is too large given its accuracy especially in the areas where the ground truth is zero.
+The reason is likely that a single stationary kernel is unable to capture the different lengthscales where the solution is close to zero and smooth, and where it changes rapidly at the wavefronts. \
+To improve on this, conditioning on the #acr("PDE") is introduced. Unlike Burger's equation, the wave equation is linear, making this possible without linerization. The #acr("PDE") is enforced at $100$ collocation points in time and $200$ points in space. The uncertainty is $tau=0$, because the #acr("PDE") condition is exact. @fig:Wave:PIGO-Exemplary-Trajectory shows the resultant physics-informed Gaussian operator's prediction on the same example. In comparison to @fig:Wave:GO-Exemplary-Trajectory, the predictive mean is closer to the true solution at the wave peaks. The posterior standard deviation is reduced greatly, reducing the model's underconfidence.
 #figure(
   image("Figures/Wave/PIGO-Example.pdf", width: 100%),
-  caption: [ #hash-link("ef263964")],
-) <fig:PIGO-Exemplary-Trajectory>
-
+  caption: [The physics-informed Gaussian operator's prediction on the same example as @fig:Wave:GO-Exemplary-Trajectory) #hash-link("ef263964")],
+) <fig:Wave:PIGO-Exemplary-Trajectory>
+The evaluation on $100$ test trajectories confirms these observations. @fig:Wave:RMSE-PIGO compares the #acr("RMSE") with and without #acr("PDE") conditioning.
 
 #figure(
   image("Figures/Wave/RMSE-PIGO.pdf", width: 100%),
-  caption: [ #hash-link("2875340d")],
+  caption: [Comparison RMSE  #hash-link("2875340d")],
 ) <fig:Wave:RMSE-PIGO>
+The conditioning improves the predictions's accuracy across samples and time. Across space, the conditioning smoothes the RMSE curve that oscillates due to the model's single lengthscale across space.
+The model calibration (see @fig:Wave:Calibration-PIGO) also improves considerably. While the #acr("GO") is very underconfident, the #acr("PIGO") shows rather good calibration. Improved accuracy and calibration together yield an improvement in total #acr("CRPS") from $0.017$ to $0.009$ through physics-conditioning.
 
 #figure(
   image("Figures/Wave/Calibration-PIGO.pdf", width: 100%),
@@ -732,6 +737,14 @@ The training data is discretized on the whole domain $t in [0,1], s in [0,4]$ at
 
 #pagebreak()
 = Discussion
+
+== Summary of the Results
+
+== Strengths
+
+== Weaknesses
+
+== Outlook
 
 
 #pagebreak()
