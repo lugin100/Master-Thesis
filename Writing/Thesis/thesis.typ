@@ -5,7 +5,7 @@
 #set-margin-note-defaults(side: left)
 
 #import "@preview/acrostiche:0.7.0": *
-
+#import "@preview/diverential:0.3.0": *
 
 // Custom rules & layout
 
@@ -72,6 +72,9 @@
   "CRPS": ("Continuously Ranked Probability Score"),
   "BC": ("Boundary Condition"),
   "OOD": ("Out of Distribution"),
+  "NR": ("Numerical Relativity", "Numerical Relativities"),
+  "GW": ("Gravitational Wave"),
+  "ROM": ("Reduced Order Modelling")
 ))
 #print-index(title: "List of Acronyms", row-gutter: 6pt)
 
@@ -478,7 +481,7 @@ The experiments have been performed in a sequential fashion, and not all figures
 
 This example concerns Burgers Equation, a nonlinear #acr("PDE"), in one spatial dimension @exponax:
 
-$ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $
+$ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $<eq:Burgers>
 
 It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on dimensionless units $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic #acrpl("BC"). The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
 The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 #acrpl("IC") drawn from this distribution.
@@ -570,6 +573,18 @@ The RMSE of $u|D,"BC","INT"$ is $35%$ lower than that of $u|D$.
 The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr("BC") error that $u|D,"INT"$ aone does not preserve. \
 It also does not lose calibration compared to the baseline $u|D$ which is not true for the models conditioned on just one of the information, although this effect is small and the model is still very underconfident.
 The Continuously Ranked Probability Score (CRPS, @CRPS) #acused("CRPS") measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
+
+The model cannot be conditioned directly on the #acr("PDE"), because it is nonlinear. It is possible to nevertheless do so approximately by linearizing it first. The linearization is performed around a reference solution $m$ with perturbation $v = u - m$.
+Plugging $u = m + v$ into Burger's equation yields
+$ underbrace(dvp(m,t) + m dvp(m,s) - nu dvp(m,s, deg: 2), =0) + dvp(v,t) + m dvp(v,s) + v dvp(m,s) + underbrace(v dvp(v,s), approx 0) = nu dvp(v,s, deg: 2). $
+The first three terms are exactly the #acr("PDE") for $m$, which is assumed to hold. The nonlinear term $v dvp(v,s)$ is assumed to vanish for small perturbations $v$. Resubstituting $v=u-m$ yields the linearized Burger's equation
+$ dvp(u, t) + m dvp(u, s) + dvp(m,s) u = nu dvp(u,s,deg: 2) + m dvp(m,s). $
+
+To use this for conditioning, the function $m$ must be chosen. The "simplest choice is $m=0$. This fulfills the #acr("PDE") since it is homogenous. In this case, the linearized #acr("PDE") becomes $dvp(u, t)  = nu dvp(u,s,deg: 2)$, which is Burger's equation without the nonlinear term. Hence, this is an approximation that ignores important dynamics present in the solutions. Another possibility is to use a previous prediction from the Gaussian operator without #acr("PDE") conditioning as choice for $m$. When doing so, the functional conditioning depends on the previous prediction, which is different for each test sample. This means that the functional conditioning cannot be cached for a set of test samples, making it more computationally expensive. For this reason, this approach is deferred to #inline-note[Add reference].
+Instead, in this section, the linearization is performed around the mean of the previous predictions over the test set, for all samples of the test set.
+The previous solution is only known on the discrete points of the test grid, so the required derivatives of $m$ are calculated using finite derivatives. Additionally, the test grid and #acr("PDE") conditioning grid differ, requiring interpolation.
+Through these methods, the conditioning on nonlinear #acrpl("PDE") becomes possible, but there are errors introduced by linearization, numerical differentiation and interpolation. Adding an uncertainty $tau>0$ might help with the
+
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-Linearization.pdf", width: 100%),
@@ -714,26 +729,48 @@ The evaluation on $100$ test trajectories confirms these observations. @fig:Wave
 
 #figure(
   image("Figures/Wave/RMSE-PIGO.pdf", width: 100%),
-  caption: [Comparison RMSE  #hash-link("2875340d")],
+  caption: [Comparison of RMSE between #acr("GO") and #acr("PIGO") that is conitioned on the #acr("PDE").  #hash-link("2875340d")],
 ) <fig:Wave:RMSE-PIGO>
 The conditioning improves the predictions's accuracy across samples and time. Across space, the conditioning smoothes the RMSE curve that oscillates due to the model's single lengthscale across space.
 The model calibration (see @fig:Wave:Calibration-PIGO) also improves considerably. While the #acr("GO") is very underconfident, the #acr("PIGO") shows rather good calibration. Improved accuracy and calibration together yield an improvement in total #acr("CRPS") from $0.017$ to $0.009$ through physics-conditioning.
 
 #figure(
   image("Figures/Wave/Calibration-PIGO.pdf", width: 100%),
-  caption: [ #hash-link("2875340d")],
+  caption: [Comparison of calibration between #acr("GO") and #acr("PIGO") that is conditioned on the #acr("PDE"). #hash-link("2875340d")],
 ) <fig:Wave:Calibration-PIGO>
 
 
 == Gravitational Wave Surrogate Modelling
 
+This section concerns surrogate modelling of #acrpl("GW"), a practically very relevant problem in astrophysics @GW-Surrogates-General. #acrpl("GW") are very weak signals emitted by accelerating masses. When two massive black holes spiral around each other and merge, they emit a characteristic gravitational waveform that can be detected on earth through for example the Laser Interferometer Gravitational-Wave Observatory (LIGO) @LIGO.
+These signals are important for several reasons such as the validation of general relativity theory, advances in the quantum field theory of gravity and understanding of galaxy evolution @NR-Cost.
+To make these advancements, the detected signals must be mapped to parameters of the black hole merger such as the individual masses and spins as well as the initial separation and eccentricity of the system.
+To solve this inverse problem, approximate machine learning methods such as DINGO have been developed @Dingo, using neural posterior estimation, a kind of #acr("SBI") @NPE.
+This and similar methods promise quick inference on the growing amount of signals produced by existing and future detectors, but they rely on large amounts of examples of the forward problem, mapping from the source parameters to the gravitational waveform, in order to learn the solution to the inverse problem. The solution of the forward problem is possible through #acr("NR") simulations that solve the Einstein equations for a given system. However, these simulations require on the order of $10^6 - 10^7$ CPU hours per simulated merger, making them prohibitively expensive for creating machine-learning scale datasets. The field has therefore turned to developing fast approximate methods for gravitational waveform modelling.
+
 === Existing Methodology
+
+Most commonly, the parameters of interest are split into intrinsic and extrinsic parameters. The former represent parameters of the binary black hole merger such as the masses $m_1$, $m_2$ and spins $s_1$, $s_2$, while the latter represent parameters that affect the form of the signal as received on earth, such as the distance $d$ and direction $(theta, phi.alt)$ of the detector relative to the merger's reference frame. This distinction is useful because the signal as received on earth can be computed in a simple way from the signal as it is emitted, given the extrinsic parameters. This decoupling of extrinsic and intrinsic parameters is canonically performed through the spherical harmonics decomposition of the signal in the reference frame of the merger:
+$ h_S (t, theta, phi, p) = sum_(l=2)^infinity sum_(m=-l)^l h_S^(l m) (t,p)med attach(Y_(l m), tl: -2)(theta,phi.alt) $
+
+$h_S (t, theta, phi.alt, p)$ is the complex time-series of the #acr("GW") signal as a function of the angles $theta, phi.alt$ and the intrinsic parameters $p$, which is decomposed into time-series $h_S^(l m) (t,p)$ that are independent from any extrinsic parameters and the spin-weighted spherical harmonics $attach(Y_(l m), tl: -2)(theta,phi.alt)$ that depend only on the angles giving earth's position in the merger's reference frame.
+Additionally, the distance $d$ rescales the amplitude of the signal.
+Surrogate models only predict $h_S^(l m) (t,p)$ given the intrinsic parameters $p$ for $l,m$ up to some cutoff $l_"max"$. Higher order modes are ignored because their contribution to $h_S (t, theta, phi.alt, p)$ is small in comparison to the first few modes.
+Each mode is a complex time series that must be modelled as a function of $p$.
+For handling their complex nature, the modes are split into amplitude and phase series. Some models also operate on the spectral domain, handling frequency series instead of time series.
+The majority of #acr("GW") surrogate models use #acr("ROM") to model the individual mode amlitude and phase series @GWSurrogate. Here, a finite basis of the matrix of training waveform series is constructed for each mode and amplitude/phase, through for example the singular value decomposition. This enables the lossy reconstruction of the mode series from its values at finite time points:
+$
+A(h_S^(l m) (t, p)) approx  sum_(t_"basis" in T_"basis") cal(B)_(A, t_"basis") (t) med A(h_S^(l m) (t_"basis" ,p))\
+phi(h_S^(l m) (t, p)) approx  sum_(t_"basis" in T_"basis") cal(B)_(phi, t_"basis") (t) med phi(h_S^(l m) (t_"basis" ,p))\
+ $
+Through this, the problem is further reduced to modelling the amplitude and phase as a function of $p$ only at specific times $t_"basis"$, not the whole domain of $t$. Existing methods finally use machine learning to model these mode values at specific time values. For each $l in [2,...,l_"max"]$, $m in [-l,...,l]$, amplitude/phase and $t_"basis" in T_"basis"$, they build an independent model for $A(h_S^(l m) (t_"basis" ,p))$ / $phi(h_S^(l m) (t_"basis" ,p))$ as a function of $p$. In most cases, the model is based on interpolation or least-squares regression, but some newer models also use #acrpl("GP") @GW-Surrogates-General @GW-Surrogates-General_2 @GW-Surrogate-With-GP.
+The recent and competitive ``` NRSur7dq4v2``` model uses $l_"max"=5$ and a varying number of retained basis elements for each $(l,m)$, chosen via cross-validation. The actual number is given for only the $l=2, m=2$ mode with $|T_"basis"|=27$. Assuming that the surrogate uses this number for all modes and respecting that it models the inspiral and merger phase independently, the model would use $sum_(l=2)^5 sum_(m=-l)^l |\{"Inspiral", "Merger"\}| |\{"Amplitude", "Phase"\}| |T_"basis"| = 3456$ independent regressions on the intrinsic parameters. While this number is probably inaccurate because the actual number of retained basis elements is different for each mode, it highlights the fact that these surrogates combine many simple models in order to construct the full surrogate solution.
+
+
 
 === Flexible Reduced Order Modelling
 
 == Navier Stokes
-
-=== SBI Parameter Inference
 
 #pagebreak()
 = Discussion
