@@ -74,7 +74,8 @@
   "OOD": ("Out of Distribution"),
   "NR": ("Numerical Relativity", "Numerical Relativities"),
   "GW": ("Gravitational Wave"),
-  "ROM": ("Reduced Order Modelling")
+  "ROM": ("Reduced Order Modelling"),
+  "RBF": ("Radial Basis Function"),
 ))
 #print-index(title: "List of Acronyms", row-gutter: 6pt)
 
@@ -151,7 +152,7 @@ $ m|_cal(D) (dot) &= m(dot)&& +k(dot,Z)(k(Z,Z) + Sigma)^(-1) (y - m(Z)) \
 k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<eq:posterior-update>
 These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$. \
 The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of conditioning points.
-In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels include the radial basis function (RBF) and Matérn-Family of kernels
+In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels #acr("RBF") and Matérn-Family of kernels
 $ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
   k_("Matérn",nu=1/2) (x,x') &= sigma^2 exp(-(||x-x'||)/rho) \
   k_("Matérn",nu=3/2) (x,x') &= sigma^2 (1+(sqrt(3)||x-x'||)/rho) exp(-( sqrt(3)||x-x'||)/rho) \
@@ -757,18 +758,34 @@ $h_S (t, theta, phi.alt, p)$ is the complex time-series of the #acr("GW") signal
 Additionally, the distance $d$ rescales the amplitude of the signal.
 Surrogate models only predict $h_S^(l m) (t,p)$ given the intrinsic parameters $p$ for $l,m$ up to some cutoff $l_"max"$. Higher order modes are ignored because their contribution to $h_S (t, theta, phi.alt, p)$ is small in comparison to the first few modes.
 Each mode is a complex time series that must be modelled as a function of $p$.
-For handling their complex nature, the modes are split into amplitude and phase series. Some models also operate on the spectral domain, handling frequency series instead of time series.
-The majority of #acr("GW") surrogate models use #acr("ROM") to model the individual mode amlitude and phase series @GWSurrogate. Here, a finite basis of the matrix of training waveform series is constructed for each mode and amplitude/phase, through for example the singular value decomposition. This enables the lossy reconstruction of the mode series from its values at finite time points:
+For handling their complex nature, the modes are split into amplitude series $A(h_S^(l m) (t,p))$ and phase series $phi(h_S^(l m) (t,p))$. Some models also operate on the spectral domain, handling frequency series instead of time series.
+The majority of #acr("GW") surrogate models use #acr("ROM") to model the individual mode amplitude and phase series @GWSurrogate. Here, a finite basis of the matrix of training waveform series is constructed for each mode and amplitude/phase, through for example the singular value decomposition. This enables the lossy reconstruction of the mode series from its values at finite time points:
 $
 A(h_S^(l m) (t, p)) approx  sum_(t_"basis" in T_"basis") cal(B)_(A, t_"basis") (t) med A(h_S^(l m) (t_"basis" ,p))\
 phi(h_S^(l m) (t, p)) approx  sum_(t_"basis" in T_"basis") cal(B)_(phi, t_"basis") (t) med phi(h_S^(l m) (t_"basis" ,p))\
  $
 Through this, the problem is further reduced to modelling the amplitude and phase as a function of $p$ only at specific times $t_"basis"$, not the whole domain of $t$. Existing methods finally use machine learning to model these mode values at specific time values. For each $l in [2,...,l_"max"]$, $m in [-l,...,l]$, amplitude/phase and $t_"basis" in T_"basis"$, they build an independent model for $A(h_S^(l m) (t_"basis" ,p))$ / $phi(h_S^(l m) (t_"basis" ,p))$ as a function of $p$. In most cases, the model is based on interpolation or least-squares regression, but some newer models also use #acrpl("GP") @GW-Surrogates-General @GW-Surrogates-General_2 @GW-Surrogate-With-GP.
-The recent and competitive ``` NRSur7dq4v2``` model uses $l_"max"=5$ and a varying number of retained basis elements for each $(l,m)$, chosen via cross-validation. The actual number is given for only the $l=2, m=2$ mode with $|T_"basis"|=27$. Assuming that the surrogate uses this number for all modes and respecting that it models the inspiral and merger phase independently, the model would use $sum_(l=2)^5 sum_(m=-l)^l |\{"Inspiral", "Merger"\}| |\{"Amplitude", "Phase"\}| |T_"basis"| = 3456$ independent regressions on the intrinsic parameters. While this number is probably inaccurate because the actual number of retained basis elements is different for each mode, it highlights the fact that these surrogates combine many simple models in order to construct the full surrogate solution.
+The recent and competitive ``` NRSur7dq4v2``` model uses $l_"max"=5$ and a varying number of retained basis elements for each $(l,m)$, chosen via cross-validation @surrogate. The actual number is given for only the $l=2, m=2$ mode with $|T_"basis"|=27$. Assuming that the surrogate uses this number for all modes and respecting that it models the inspiral and merger phase independently, the model would use $sum_(l=2)^5 sum_(m=-l)^l |\{"Inspiral", "Merger"\}| |\{"Amplitude", "Phase"\}| |T_"basis"| = 3456$ independent regressions on the intrinsic parameters. While this number is probably inaccurate because the actual number of retained basis elements is different for each mode, it highlights the fact that these surrogates combine many simple models in order to construct the full surrogate solution.
 
+=== Novel Modelling Approach
 
+The novel approach is to learn $A(h_S^(l m) (t,p))$ and $phi(h_S^(l m) (t,p))$ directly for each mode using the Gaussian operator. The input variables are split into the dependence on the parameters $p$ and time $t$. This enables inference for arbitrary $t$ with a single model, unlike the #acr("ROM") approach, where a tradeoff between reduced accuracy with fewer basis elements and more necessary models with more basis elements exists. The Gaussian operator can predict the amplitude/phase on a dense time grid without incurring errors from a reduced basis set, and it is still tractable even for a conditioning set that is sampled densely across parameters and time, due to its efficient implementation.
+Alternatively, it would be possible to still follow the reduced order modelling approach. The #acr("GO") on parameters and time would enable inference at arbitrary $t_"basis"$, fixing the basis size $|T_"basis"|$ at runtime in order to reach a desired accuracy. However, this approach is not pursued in this thesis.
 
-=== Flexible Reduced Order Modelling
+Instead, one model for amplitude and phase of each mode with $l_"max"=2$ is trained and evaluated on a dense time grid for predictions. For competitive surrogate models, higher $l$ modes would have to be included, but the scope of this example is to test the general applicability of the novel method, not to build a state of the art model. For this, a comparison between predicted waveforms from modes with $l_"max"=2$ with ground truth waveforms from simulated data of the same modes is sufficient.
+
+Similarly, while a competitive model would use #acr("NR") data for training and conditioning, data from the quick surrogate ``` NRSur7dq4v2``` is used instead, because it is quicker to obtain.
+The modelled parameters $p$ include the mass ratio between the two black holes $q in [1, 4]$ and the individual spin components from both black holes $s_1, s_2 in [-0.4, 0.4]^3$, constituting seven intrinsic parameters in total. The parameter ranges are very similar to the ranges that ``` NRSur7dq4v2``` is trained on. For each model, the train set includes $1024$ samples at a time resolution of $128$ points, the conditioing set uses $2000$ samples at a time resolution of $256$ points and the validation set uses $256$ samples at a time resolution of $100$ points.
+
+The modelling of the time dependency especially of the amplitude proved quite tricky. Typical curves have varying long-timescale behavior that depends on the parameters, a sharp peak near the end, and a flat plateau shortly thereafter. They also exhibit oscillations and additional fine-timescale behavior (see @fig:GW:21-Amplitude-Example).
+Extensive experimentation with normalization, variable transformations, choice of kernels and training were performed in order to achieve a good model.
+An exponential transformation of the dimensionless time input proved especially useful: Time is mapped nonlinearly to the interval $[0,1]$ such that a linear spacing in the transformed time units corresponds to a logarithmic spacing in the original time units.
+Through this transformation, the oscillations in the input signal have approximately constant period. This enables a stable fit with an #acr("RBF")-kernel on the time domain, whereas without this transformation, even combinations of stationary and nonstationary kernels exhibited unstable optimization through vanishing or exploding kernel hyperparameters.
+The kernel on parameter space is, just like in the other examples, a Matérn-$3\/2$ base kernel with a feed-forward feature transformation that maps the seven input parameters through hidden layers of dimensions $[16, 8, 8]$ to the base kernel dimension of eight. This final configuration is chosen through optimization on the validation set and fixed across all models.
+
+=== Results
+
+@fig:GW:21-Amplitude-Example
 
 #figure(
   image("Figures/GW/21-Amplitude-Example.pdf", width: 100%),
@@ -789,12 +806,14 @@ The recent and competitive ``` NRSur7dq4v2``` model uses $l_"max"=5$ and a varyi
   image("Figures/GW/Mismatch-Boxplot.pdf", width: 50%),
   caption: [Exemplary waveform reconstructed from the predicted modes (red), compared with the ground truth (gray). #hash-link("4beb6f70")],
 ) <fig:GW:Mismatch-Boxplot>
+
+
 == Navier Stokes
 
 #pagebreak()
 = Discussion
 
-== Summary of the Results
+== Summary of Results
 
 == Strengths
 
