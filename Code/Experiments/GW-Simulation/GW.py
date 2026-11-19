@@ -14,7 +14,6 @@ def _():
 @app.cell
 def _():
     import numpy as np
-    from matplotlib import pyplot as plt
 
     import lal
     import gwsurrogate
@@ -52,7 +51,6 @@ def _():
         plot_mismatch_boxplot,
         plot_single_prediction,
         plot_with_focus,
-        plt,
         prefix,
         re,
         save,
@@ -258,11 +256,11 @@ def _(
         t_pred=t_eval,
         pred_mean=mean,
         pred_std=std,
-        title="Exemplary prediction for phase of mode (2,1)",
+        title=r"Exemplary prediction for phase of mode $l=2, m=1$",
     )
     _plot
     save(_plot, "Experiments/GW-Simulation/Plots/21-Phase-Example")
-    return n_t_eval, p_eval, t_eval
+    return n_t_eval, t_eval
 
 
 @app.cell(hide_code=True)
@@ -296,33 +294,27 @@ def _(
         jnp.savez(test_data_path, P=P, X=t, y=hs)
 
     P_test, T_test, mode_true = load_dataset(test_data_path)
-    return P_test, T_test, mode_true, n_test, test_mode
+    return P_test, T_test, n_test
 
 
 @app.cell
 def _(
     P_test,
     Path,
-    T_test,
     cond_data_path,
     cond_seed,
     generate_or_load_dataset,
     gpx,
     inference,
     load_model,
-    mode_true,
     n_cond,
     n_t_cond,
     n_t_eval,
     n_test,
     np,
-    p_eval,
-    plot_with_focus,
-    plt,
     prefix,
     re,
     t_eval,
-    test_mode,
 ):
     _run_name = "Best"
 
@@ -376,6 +368,7 @@ def _(
     t_rec, mode_rec = back_transform(amplitude_means, phase_means, 100, -4300)
 
     print(mode_rec.shape)
+    """
     mode_index = included_modes.index(test_mode)
     prediction = mode_rec[mode_index]
     _fig, (_ax1, _ax2) = plt.subplots(2)
@@ -410,6 +403,7 @@ def _(
         linewidth=1.0,
     )
     _fig.gca()
+    """
     return included_modes, mode_rec, t_rec
 
 
@@ -491,7 +485,6 @@ def _(
     mode_rec_int,
     np,
     plot_with_focus,
-    plt,
     pols_true,
     save,
 ):
@@ -511,30 +504,29 @@ def _(
         [(2, -2), (2, 1), (2, 0), (2, -1), (2, 2)], inclination, azimuth
     )
     _p_eval = 0
-    fig, ax = plt.subplots()
-    plot_with_focus(
-        ax,
+
+    _plot = plot_with_focus(
         T_test,
         pols_rec.real[_p_eval],
         label="Prediction",
         linestyle="-",
         linewidth=1.0,
     )
-    plot_with_focus(
-        ax,
+    _plot = plot_with_focus(
         T_test,
         pols_true.real[_p_eval],
         label="Ground truth",
         linestyle="-",
         linewidth=1.0,
+        ax=_plot,
     )
-    ax.set_title("Exemplary reconstructed waveform")
-    save(ax, "Experiments/GW-Simulation/Plots/Reconstructed-Waveform-Example")
+    _plot.set_title("Exemplary reconstructed waveform")
+    save(_plot, "Experiments/GW-Simulation/Plots/Reconstructed-Waveform-Example")
     return (pols_rec,)
 
 
-@app.cell(disabled=True)
-def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true):
+@app.cell
+def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true, save):
     def time_series_to_frequency_series(t, x):
         fft_result = np.fft.fft(x, axis=-1)
         freqs = np.fft.fftfreq(len(t), d=t[1] - t[0])
@@ -605,7 +597,8 @@ def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true):
         print(f"Mean mismatch: {mismatch.mean():.3f}")
         print(f"Median mismatch: {np.median(mismatch):.3f}")
 
-    plot_mismatch_boxplot(mismatches, labels)
+    _plot = plot_mismatch_boxplot(mismatches, labels)
+    save(_plot, "Experiments/GW-Simulation/Plots/Mismatch-Boxplot")
     return
 
 

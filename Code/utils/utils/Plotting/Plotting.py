@@ -478,6 +478,7 @@ def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
 
 
 def plot_single_prediction(t_true, y_true, t_pred, pred_mean, pred_std, title=None):
+    plt.figure(figsize=figsize)
     plt.plot(t_pred, pred_mean, label="Posterior mean", c=c1)
     plt.fill_between(
         t_pred,
@@ -506,7 +507,9 @@ def backward(t):
     return np.where(t < breakpoint, t, (t - breakpoint) / focus_multiplier + breakpoint)
 
 
-def plot_with_focus(ax, t, x, **kwargs):
+def plot_with_focus(t, x, ax=None, **kwargs):
+    if ax is None:
+        _, ax = plt.subplots(figsize=figsize)
     ax.plot(t, x, **kwargs)
     ax.legend(loc="upper left")
     ax.set_xscale("function", functions=(forward, backward))
@@ -518,6 +521,7 @@ def plot_with_focus(ax, t, x, **kwargs):
     ax.xaxis.set_minor_formatter(ScalarFormatter())
     ax.xaxis.set_label_text("Dimensionless time")
     ax.yaxis.set_label_text("Normalized wave signal")
+    return ax
 
 
 def plot_mismatch_boxplot(mismatches, labels):
