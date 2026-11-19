@@ -198,7 +198,7 @@ def _(generate_or_load_dataset, gpx, mode, prefix, variable):
 def _(generate_or_load_dataset, mode, prefix, variable):
     val_data_path = prefix / "Validation-Data"
     n_val = 256
-    n_t_val = 400
+    n_t_val = 100
     val_seed = 87387365
     P_val, T_val, y_val = generate_or_load_dataset(
         val_data_path, val_seed, n_val, n_t_val, mode, variable
