@@ -50,11 +50,12 @@ Strengths:
 	- Differentiable model
 
 Weaknesses:
-	- Data/functional uncertainty assumed to be zero
+	- Data uncertainty assumed to be zero
 	- Training data must lie on same grid for all config values
 	    (But this is the same assumption as in operator learning)
 	- DKL voids guarantee of calibration: OOD prediction is (more or less) random,
 		which can lead to low covariance estimate -> Overconfidence
+		(Seen that some examples are overconfident, some are underconfident. But sometimes fixed through physics information)
 	- Does not exploit semantics of parameters (e.g. discretized IC)
 
 Possible extensions:
