@@ -30,6 +30,7 @@ def _():
         plot_with_focus,
         plot_single_prediction,
         plot_mismatch_boxplot,
+        save,
     )
     import re
 
@@ -54,6 +55,7 @@ def _():
         plt,
         prefix,
         re,
+        save,
     )
 
 
@@ -198,7 +200,7 @@ def _(generate_or_load_dataset, gpx, mode, prefix, variable):
 def _(generate_or_load_dataset, mode, prefix, variable):
     val_data_path = prefix / "Validation-Data"
     n_val = 256
-    n_t_val = 100
+    n_t_val = 400
     val_seed = 87387365
     P_val, T_val, y_val = generate_or_load_dataset(
         val_data_path, val_seed, n_val, n_t_val, mode, variable
@@ -228,6 +230,7 @@ def _(
     np,
     plot_single_prediction,
     prefix,
+    save,
     y_val,
 ):
     run_name = "Best_21_Amplitude"
@@ -249,7 +252,7 @@ def _(
     mean = _predictive_dist.mean
     std = jnp.sqrt(_predictive_dist.variance)
 
-    plot_single_prediction(
+    _plot = plot_single_prediction(
         t_true=T_val,
         y_true=y_val.reshape(n_val, n_t_val)[p_eval],
         t_pred=t_eval,
@@ -257,6 +260,8 @@ def _(
         pred_std=std,
         title="Exemplary prediction for amplitude of mode (2,1)",
     )
+    _plot
+    save(_plot, "Experiments/GW-Simulation/Plots/21-Amplitude-Example")
     return n_t_eval, p_eval, t_eval
 
 
@@ -268,7 +273,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     generate_GW_modes,
     generate_GW_parameters,
@@ -294,7 +299,7 @@ def _(
     return P_test, T_test, mode_true, n_test, test_mode
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     P_test,
     Path,
@@ -528,7 +533,7 @@ def _(
     return (pols_rec,)
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true):
     def time_series_to_frequency_series(t, x):
         fft_result = np.fft.fft(x, axis=-1)

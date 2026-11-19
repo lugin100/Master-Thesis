@@ -487,7 +487,7 @@ def plot_single_prediction(t_true, y_true, t_pred, pred_mean, pred_std, title=No
         label="Posterior standard deviation",
     )
     plt.plot(t_true, y_true, label="True value", c=c0)
-    plt.xlabel("Transformed Time")
+    plt.xlabel("Transformed time")
     plt.ylabel("Normalized amplitude")
     plt.legend(loc="upper left")
     plt.title(title)
