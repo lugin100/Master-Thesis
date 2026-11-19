@@ -785,7 +785,8 @@ The kernel on parameter space is, just like in the other examples, a Matérn-$3\
 
 === Results
 
-@fig:GW:21-Amplitude-Example
+@fig:GW:21-Amplitude-Example shows an exemplary prediction for the amplitude of mode $l=2,m=1$ in the transformed and normalized variables. The prediction follows the general long-timescale shape, peak and following decrease to zero of the curve. However, the oscillations and fine-timescale behaviour are not matched well. The posterior standard deviation is small given the model's accuracy, meaning that the model is overconfident.
+@fig:GW:21-Phase-Example shows the phase prediction for the same mode and example. Here, the fit is much better. This is because the functional form of the phases is much simpler than that of the amplitudes.
 
 #figure(
   image("Figures/GW/21-Amplitude-Example.pdf", width: 100%),
