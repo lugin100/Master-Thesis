@@ -488,8 +488,8 @@ def plot_single_prediction(t_true, y_true, t_pred, pred_mean, pred_std, title=No
     )
     plt.plot(t_true, y_true, label="True value", c=c0)
     plt.xlabel("Transformed time")
-    plt.ylabel("Normalized amplitude")
-    plt.legend(loc="upper left")
+    plt.ylabel("Phase")
+    plt.legend(loc="upper right")
     plt.title(title)
     return plt.gca()
 
