@@ -519,7 +519,7 @@ To quantify these observations, the model is evaluated on an independent test se
 ) <fig:RMSE>
 
 @fig:calibration shows the calibration curve of the model, which plots the empirical deviation of the prediction from the predicted confidence.
-The curve confirms the underconfidence of the model already suspected fom @fig:burgers-prediction.
+The curve confirms the underconfidence of the model already suspected from @fig:burgers-prediction.
 #figure(
   image("Figures/Burgers/No-Functional/Calibration.pdf", width: 100%),
   caption: [Calibration of predictions. #hash-link("0b3ed35a")],
@@ -571,8 +571,8 @@ table(
 
 It is evident that the incorporation of physical information, especially that from the integral constraint, improves the accuracy of the predictions.
 The RMSE of $u|D,"BC","INT"$ is $35%$ lower than that of $u|D$.
-The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr("BC") error that $u|D,"INT"$ aone does not preserve. \
-It also does not lose calibration compared to the baseline $u|D$ which is not true for the models conditioned on just one of the information, although this effect is small and the model is still very underconfident.
+The boundary condition alone does not make as much of a difference for the accuracy. This is probably because the information only regards two locations of the solution and not the whole domain. Interestingly, the region where the boundary condition improves the RMSE is not close to $t=0$ and $t=5$, but in the middle of the domain. The reason could be that the model has learned the boundary condition already from the data, and that the remaining RMSE is too small to see an effect from further conditioning. This is reasonable because the RMSE of $u|D$ is much smaller at the boundaries than in the middle of the domain. Also, the model $u|D,"INT"$ has a large error at $s=5$, which the boundary condition does remedy. $u|D,"BC","INT"$ is therefore the most physically consistent of the models: It reduces the integral error by almost an order of magnitude from the baseline, while preserving the #acr("BC") error that $u|D,"INT"$ alone does not preserve. \
+It also does not lose calibration compared to the baseline $u|D$ which is not true for the models conditioned on just one of the functionals, although this effect is small and the model is still very underconfident.
 The Continuously Ranked Probability Score (CRPS, @CRPS) #acused("CRPS") measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
 
 The model cannot be conditioned directly on the #acr("PDE"), because it is nonlinear. It is possible to nevertheless do so approximately by linearizing it first. The linearization is performed around a reference solution $m$ with perturbation $v = u - m$.
@@ -589,12 +589,14 @@ Through these methods, the conditioning on nonlinear #acrpl("PDE") becomes possi
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-Linearization.pdf", width: 100%),
-  caption: [Comparison of RMSE between models with PDE conditionings using different linearizations. #hash-link("bc49cb27")],
+  caption: [Comparison of RMSE between models with PDE conditionings using different linearizations. \
+  #hash-link("bc49cb27")],
 ) <fig:RMSE-linearization>
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-Scale.pdf", width: 100%),
-  caption: [Comparison of RMSE between models with PDE conditionings using different collocation grids. #hash-link("78febb75")],
+  caption: [Comparison of RMSE between models with PDE conditionings using different collocation grids. \
+  #hash-link("78febb75")],
 ) <fig:RMSE-scales>
 
 #inline-note[Interpret these two plots]
@@ -605,7 +607,7 @@ Through these methods, the conditioning on nonlinear #acrpl("PDE") becomes possi
 - For now: Linearize around mean of previous predictions.
 - Effect of PDE conditioning depends also on number of collocation points (analogy: numerical PDE solvers)
 - Decision: Try linearization schemes first
-- Result: All bad, but arund zero performs best.
+- Result: All bad, but around zero performs best.
 - Compare scales with linearization around zero. -> Scale does not seem to help either
 
 
@@ -628,9 +630,9 @@ All of these three test sets have $n_P_"test"=100$ samples.
   caption: [IC samples from the distribution used for training and conditioning (gray) and samples from the same distribution on a wider domain (red). #hash-link("3b9da0ce")],
 ) <fig:OOD-S-Comparison>
 
-@fig:OOD-IC-RMSE, @fig:OOD-S-RMSE and @fig:OOD-T-RMSE compare the #acrpl("RMSE") on these sets, with and without functional conditioning respectively. The functionals are identical to above, and they also hold for all of the #acr("OOD") data. The comparison shows almost no differences for the #acr("OOD") #acrpl("IC"). However, calibration (see @fig:OOD-Calibration) improves measurably. \
+@fig:OOD-IC-RMSE, @fig:OOD-S-RMSE and @fig:OOD-T-RMSE compare the #acrpl("RMSE") on these sets, with and without functional conditioning, respectively. The functionals are identical to above, and they also hold for all of the #acr("OOD") data. The comparison shows almost no differences for the #acr("OOD") #acrpl("IC"). However, calibration (see @fig:OOD-Calibration) improves measurably. \
 On the wider domain, the #acrpl("RMSE") are much larger. This is probably because the model has learned the #acr("BC") between $s=0$ and $s=5$, which is no longer true. The functional conditioning improves on this, as it lowers the #acrpl("RMSE") at the new boundaries. However, it also lowers the posterior uncertainty such that the model becomes overconfident (@fig:OOD-Calibration). \
-Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has never seen before. Here, the functionals do not improve the accuracy of the model. The functionals relate the solution values at different $s$ with each other. For $t>5$, none of the values have been observed, so the functionals relate only unknown quantities with each other.
+Lastly, the model is asked to predict on the interval $t in [5,6]$, which it has never seen before. Here, the functionals do not improve the accuracy of the model. The functionals relate the solution values at different $s$ with each other. For $t>5$, none of the values have been observed, so these specific functionals relate only unknown quantities with each other.
 
 #figure(
   image("Figures/Burgers/OOD/RMSE-IC.pdf", width: 100%),
@@ -657,8 +659,8 @@ Lstly, the model is asked to predict on the interval $t in [5,6]$, which it has 
 
 To evaluate the performance of #acr("PIGO"), its predictions on Burgers Equation are compared to those from a trained #acr("FNO").
 To make the comparison fair, the #acr("FNO") receives exactly the same data as the #acr("PIGO").
-The training and conditioning data set discretization is much sparser than the prediction grid, and also different from the discretization of the initial condition. This complicates learning the #acr("FNO"), because its architecture predicts the same number of points as it receives. For the spatial discretization, this is resolved by letting the #acr("FNO") work on the dense prediction grid, and masking the loss function to the predicted values that correspond to the points in the dataset. For the time dependence, it is standard  to learn the time stepping operator $u(t,s) mapsto u(t+ delta t, s)$ and applying it autoregressively to obtain the full trajectory. However, learning the time stepper between the training time steps $delta t$ would make it impossible to infer predictions on the test grid with finer resolution. An alternative is to learn the operator directly on bivariate functions $u(t=0,s) mapsto u(t,s)$. This is possible in the #acr("FNO") architecture by generalizing the spectral convolution operator to act on bivariate functions via the two-dimensional Fourier transformation. This approach has the problem that it assumes periodic boundaries not just in the spatial domain, but also in the time domain. For Burgers equation, this is violated. Generally, the amplitudes of the solution of Burgers equation decrease over time, which means that the function values at the beginning of time are very diffeent from the end of time. A priori, it is unclear whether padding of the time domain is able to adequatly remedy this. Therefore, another approach is choses here:
-Time is seen as a second input feature to the model, with time values passed on a second input channel. The #acr("FNO") is trained to predict the operator $(u(t=0,s), t) mapsto u(t,s)$. The model then uses the unproblematic one-dimensional Fourier transforms on the spatial domain. The additional explicit time input is lifted and combined with the other channels in the model to predict the trajectory at that point in time.
+The training and conditioning data set discretization is much sparser than the prediction grid, and also different from the discretization of the initial condition. This complicates learning the #acr("FNO"), because its architecture predicts the same number of points as it receives. For the spatial discretization, this is resolved by letting the #acr("FNO") work on the dense prediction grid, and masking the loss function to the predicted values that correspond to the points in the dataset. For the time dependence, it is standard  to learn the time stepping operator $u(t,s) mapsto u(t+ delta t, s)$ and applying it autoregressively to obtain the full trajectory. However, learning the time stepper between the training time steps $delta t$ would make it impossible to infer predictions on the test grid with finer resolution. An alternative is to learn the operator directly on bivariate functions $u(t=0,s) mapsto u(t,s)$. This is possible in the #acr("FNO") architecture by generalizing the spectral convolution operator to act on bivariate functions via the two-dimensional Fourier transformation. This approach has the problem that it assumes periodic boundaries not just in the spatial domain, but also in the time domain. For Burgers equation, this is violated. Generally, the amplitudes of the solution of Burgers equation decrease over time, which means that the function values at the beginning of time are very diffeent from the end of time. A priori, it is unclear whether padding of the time domain is able to adequatly remedy this. Therefore, another approach is chosen here:
+Time is seen as a second input feature to the model, with time values passed on a second input channel. The #acr("FNO") is trained to predict the operator $(u(t=0,s), t) mapsto u(t,s)$. The model then uses the one-dimensional Fourier transforms on the spatial domain, for which the assumption of periodicity is true. The additional explicit time input is lifted and combined with the other channels in the model to predict the trajectory at that point in time.
 
 The implementation uses ``` norax``` by #cite(<norax>, form: "prose"). It uses eight layers, each with $64$ hidden channels and $16$ retained Fourier modes. In total, the model has just under $1.1$ million real trainable weights.#footnote[The weights of the spectral convolution are complex, so they are counted twice for this figure.]
 The model is trained twice, once on a dataset that has the size of the training data of #acr("PIGO") ($n_P_"train" = 5000$) and once on the size of the conditioning data set ($n_P_"cond" = 512$). Due to the different epoch lengths of these training runs, the exponentially decaying learning rate schedules used different parameterizations, but the same base learning rate of $0.001$. The model using less data achieved the best validation loss after five epochs, while the model using more data took twelve epochs to reach the best validation loss before early stopping.
@@ -672,8 +674,11 @@ For this comparison, the number of training trajectories of the #acr("FNO") matc
   caption: [Comparison of RMSE between #acr("FNO") (trained on $512$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (conditioned on $512$ trajectories). #hash-link("f2370d88")],
 ) <fig:fno-comparison-sparse>
 
-A second comparison shown in @fig:fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform very similarly. The GO has a large error at the right domain boundary. This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. The #acr("FNO") exploits the periodic boundary conditions through its spectral convolution layers, while the #acr("GO") cannot do so. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
-The physics conditioning enforces the periodic boundary condition directly and thus reduces the error at $s=5$. Across space, it can however not improve the accuracy of the #acr("GO"). This is likely because the $l_"BC" + l_"INT"=300$ physical conditions are unable to significantly improve the model conditioned on $n_P_"cond" times n_T_"train" times n_S_"train" = 1.400.000$ data conditions.
+A second comparison shown in @fig:fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform similarly. The GO has a large error at the right domain boundary. This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
+The #acr("FNO") does not suffer from the same problem because it exploits its assumption of periodicity in space.
+ //The #acr("FNO") exploits the periodic boundary conditions through its spectral convolution layers, while the #acr("GO") cannot do so.
+The physics conditioning in the #acr("PIGO") enforces the periodic boundary condition directly and thus reduces the error at $s=5$. \
+Globally, it can however not improve the accuracy of the #acr("GO"). This is likely because the $l_"BC" + l_"INT"=300$ physical conditions are unable to significantly improve the model conditioned on $n_P_"cond" times n_T_"train" times n_S_"train" = 1.400.000$ data conditions.
 
 All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at both of the tested scales.
 
@@ -684,8 +689,6 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
 
 
 == Wave Equation
-
-=== Problem Description
 
 This example concerns the one-dimensional wave equation @exponax:
 $ (partial^2 u)/(partial t^2) = c^2 (partial^2 u)/(partial x^2), quad c=1 $
@@ -705,7 +708,7 @@ These dynamics could be interpreted as an initial disturbance in water levels fo
 
 === Model
 
-The initial condition is parameterized by discretizing its displacement and velocity at $32$ points from the interval $[1.5, 2.5]$ each, and concatenated. Points outside this interval are not included because they are always zero, which the model must learn from the data.
+The initial condition is parameterized by discretizing its displacement and velocity at $32$ points from the interval $[1.5, 2.5]$ each, and concatenating the resulting vectors. Points outside this interval are not included because they are always zero, which the model must learn from the data.
 The training data is discretized on the whole domain $t in [0,1], s in [0,4]$ at $n_t_"train"=16$ and $n_s_"train"=20$ points. The number of trajectories in the datasets are $n_P_"train"=1024$, $n_P_"cond"=512$ and $n_P_"val"=128$ points.
 
 The model's parameter kernel maps the $64$ input parameters to an eight-dimensional Matérn-$3\/2$ base kernel, through a single hidden layer with dimension $32$. The kernel on $XX$ is a Matérn-$5\/2$ kernel for the same reason as in Burger's equation (see @sec:Burgers-Model).
