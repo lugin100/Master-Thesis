@@ -273,7 +273,7 @@ def _(mo):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     generate_GW_modes,
     generate_GW_parameters,
@@ -299,7 +299,7 @@ def _(
     return P_test, T_test, mode_true, n_test, test_mode
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     P_test,
     Path,
@@ -493,10 +493,10 @@ def _(
     plot_with_focus,
     plt,
     pols_true,
+    save,
 ):
     def reconstruct_polarizations_from_modes(mode_list, inclination, azimuth):
         pols_rec = np.zeros_like(pols_true, dtype=complex)
-        print(pols_rec.shape)
         for lm in mode_list:
             ell, m = lm
             lm_index = included_modes.index(lm)
@@ -510,7 +510,7 @@ def _(
     pols_rec = reconstruct_polarizations_from_modes(
         [(2, -2), (2, 1), (2, 0), (2, -1), (2, 2)], inclination, azimuth
     )
-    _p_eval = 5
+    _p_eval = 0
     fig, ax = plt.subplots()
     plot_with_focus(
         ax,
@@ -529,7 +529,7 @@ def _(
         linewidth=1.0,
     )
     ax.set_title("Exemplary reconstructed waveform")
-    ax
+    save(ax, "Experiments/GW-Simulation/Plots/Reconstructed-Waveform-Example")
     return (pols_rec,)
 
 
