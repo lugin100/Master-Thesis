@@ -477,6 +477,23 @@ def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
     return plt.gca()
 
 
+def plot_single_prediction(t_true, y_true, t_pred, pred_mean, pred_std, title=None):
+    plt.plot(t_pred, pred_mean, label="Posterior mean", c=c1)
+    plt.fill_between(
+        t_pred,
+        pred_mean - pred_std,
+        pred_mean + pred_std,
+        alpha=0.4,
+        label="Posterior standard deviation",
+    )
+    plt.plot(t_true, y_true, label="True value", c=c0)
+    plt.xlabel("Transformed Time")
+    plt.ylabel("Normalized amplitude")
+    plt.legend(loc="upper left")
+    plt.title(title)
+    return plt.gca()
+
+
 breakpoint = -500
 focus_multiplier = 3.0
 
@@ -500,3 +517,4 @@ def plot_with_focus(ax, t, x, **kwargs):
     ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
     ax.xaxis.set_minor_formatter(ScalarFormatter())
     ax.xaxis.set_label_text("Dimensionless time")
+    ax.yaxis.set_label_text("Normalized wave signal")

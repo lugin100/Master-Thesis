@@ -10,6 +10,7 @@ from .Plotting import (
     plot_std_evolution,
     plot_trajectory_animation_2D,
     plot_parameter_coverage_2D,
+    plot_single_prediction,
     plot_with_focus,
 )
 
@@ -26,5 +27,6 @@ __all__ = [
     "plot_std_evolution",
     "plot_trajectory_animation_2D",
     "plot_parameter_coverage_2D",
+    "plot_single_prediction",
     "plot_with_focus",
 ]

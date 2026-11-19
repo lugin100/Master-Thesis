@@ -26,7 +26,7 @@ def _():
 
     from utils.Model import load_model
     from utils.Training import load_dataset
-    from utils.Plotting import plot_with_focus
+    from utils.Plotting import plot_with_focus, plot_single_prediction
     import re
 
     from utils.Evaluation import inference
@@ -44,6 +44,7 @@ def _():
         load_dataset,
         load_model,
         np,
+        plot_single_prediction,
         plot_with_focus,
         plt,
         prefix,
@@ -54,7 +55,7 @@ def _():
 @app.cell
 def _(gwsurrogate):
     # gwsurrogate.catalog.pull('NRSur7dq4') # Download the model - Only required once
-    sur = gwsurrogate.LoadSurrogate("NRSur7dq4")
+    sur = gwsurrogate.LoadSurrogate("NRSur7dq4v2")
     return (sur,)
 
 
@@ -157,7 +158,7 @@ def _(
 @app.cell
 def _():
     # Define which dataset to generate
-    mode = (2, -1)
+    mode = (2, 1)
     variable = "Amplitude"
     return mode, variable
 
@@ -220,21 +221,20 @@ def _(
     n_t_val,
     n_val,
     np,
-    plt,
+    plot_single_prediction,
     prefix,
     y_val,
 ):
-    run_name = "Best_2-1_Amplitude"
+    run_name = "Best_21_Amplitude"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
-    print(D_cond.__repr__())
     likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_cond.n, obs_stddev=0.001)
     opt_posterior = opt_prior * likelihood
     cond_posterior = opt_posterior.condition_on_data(D_cond, jitter=1e-9)
 
-    p_eval = 1
-    n_t_eval = 1000
+    p_eval = 3
+    n_t_eval = 4000
     t_eval = np.linspace(0, 1, n_t_eval)
     _latent_dist = cond_posterior.predict(
         P_val[p_eval][None], t_eval[:, None], return_covariance_type="diagonal"
@@ -243,17 +243,15 @@ def _(
 
     mean = _predictive_dist.mean
     std = jnp.sqrt(_predictive_dist.variance)
-    plt.fill_between(
-        t_eval,
-        mean - 2 * std,
-        mean + 2 * std,
-        alpha=0.6,
-        label="Two sigma",
-        color="cyan",
+
+    plot_single_prediction(
+        t_true=T_val,
+        y_true=y_val.reshape(n_val, n_t_val)[p_eval],
+        t_pred=t_eval,
+        pred_mean=mean,
+        pred_std=std,
+        title="Exemplary prediction for amplitude of mode (2,1)",
     )
-    plt.plot(T_val, y_val.reshape(n_val, n_t_val)[p_eval], linestyle="--", color="red")
-    plt.plot(t_eval, mean, alpha=0.5, color="cyan")
-    plt.gca()
     return n_t_eval, p_eval, t_eval
 
 
@@ -274,7 +272,7 @@ def _(
     load_dataset,
     prefix,
 ):
-    test_mode = (2, -1)
+    test_mode = (2, 1)
 
     # Generate test set (without input transformation!)
     n_test = 20
@@ -413,6 +411,9 @@ def _(T_test, jax, jnp, mode_rec, t_rec):
         in_axes=1,
         out_axes=1,
     )(mode_rec)
+
+    print(mode_rec.shape)
+    print(mode_rec_int.shape)
     # y_true = jax.vmap(lambda mode: jnp.interp(t_rec, T_test, mode))(mode_true)
     # print(y_pred.shape)
     # print(y_true.shape)
@@ -472,6 +473,7 @@ def _(P_test, dt, f_low, np, q_bounds, spin_bounds, sur):
 
 @app.cell
 def _(
+    T_test,
     azimuth,
     inclination,
     included_modes,
@@ -480,6 +482,7 @@ def _(
     mode_rec_int,
     n_test,
     np,
+    plot_with_focus,
     plt,
     pols_true,
     prefix,
@@ -489,7 +492,7 @@ def _(
         print(pols_rec.shape)
         for lm in mode_list:
             ell, m = lm
-            if m != -1:
+            if m != -3:
                 lm_index = included_modes.index(lm)
                 _mode = mode_rec_int[lm_index]
             else:
@@ -505,9 +508,26 @@ def _(
     pols_rec = reconstruct_polarizations_from_modes(
         [(2, -2), (2, 1), (2, 0), (2, -1), (2, 2)], inclination, azimuth
     )
-    _p_eval = 2
-    plt.plot(pols_rec.real[_p_eval])
-    plt.plot(pols_true.real[_p_eval])
+    _p_eval = 5
+    fig, ax = plt.subplots()
+    plot_with_focus(
+        ax,
+        T_test,
+        pols_rec.real[_p_eval],
+        label="Prediction",
+        linestyle="-",
+        linewidth=1.0,
+    )
+    plot_with_focus(
+        ax,
+        T_test,
+        pols_true.real[_p_eval],
+        label="Ground truth",
+        linestyle="-",
+        linewidth=1.0,
+    )
+    ax.set_title("Exemplary reconstructed waveform")
+    ax
     return (pols_rec,)
 
 
@@ -571,15 +591,13 @@ def _(T_test, np, pols_rec, pols_true):
         # return np.array(mismatches).median()
 
     mismatches = mismatches_time_domain(
-        pols_true, pols_rec, T_test, f_min=0, maximize=False
+        pols_true, pols_rec, T_test, f_min=0, maximize=True
     )
     print("Median mismatch: ", np.median(mismatches))
     print("Mean mismatch: ", np.mean(mismatches))
-    return
-
-
-@app.cell
-def _():
+    # plt.boxplot(mismatches)
+    # plt.yscale("log")
+    # plt.gca()
     return
 
 
