@@ -164,7 +164,7 @@ def _(
 def _():
     # Define which dataset to generate
     mode = (2, 1)
-    variable = "Phase"
+    variable = "Amplitude"
     return mode, variable
 
 
@@ -231,7 +231,7 @@ def _(
     save,
     y_val,
 ):
-    run_name = "Best_21_Phase"
+    run_name = "Best_21_Amplitude"
     checkpoint_path = Path(f"{prefix}/Checkpoints/{run_name}.eqx")
 
     opt_prior = load_model(checkpoint_path)
@@ -256,10 +256,10 @@ def _(
         t_pred=t_eval,
         pred_mean=mean,
         pred_std=std,
-        title=r"Exemplary prediction for phase of mode $l=2, m=1$",
+        title=r"Exemplary prediction for amplitude of mode $l=2, m=1$",
     )
     _plot
-    save(_plot, "Experiments/GW-Simulation/Plots/21-Phase-Example")
+    save(_plot, "Experiments/GW-Simulation/Plots/21-Amplitude-Example")
     return n_t_eval, t_eval
 
 
@@ -271,7 +271,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     generate_GW_modes,
     generate_GW_parameters,
