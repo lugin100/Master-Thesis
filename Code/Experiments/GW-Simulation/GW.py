@@ -26,7 +26,11 @@ def _():
 
     from utils.Model import load_model
     from utils.Training import load_dataset
-    from utils.Plotting import plot_with_focus, plot_single_prediction
+    from utils.Plotting import (
+        plot_with_focus,
+        plot_single_prediction,
+        plot_mismatch_boxplot,
+    )
     import re
 
     from utils.Evaluation import inference
@@ -44,6 +48,7 @@ def _():
         load_dataset,
         load_model,
         np,
+        plot_mismatch_boxplot,
         plot_single_prediction,
         plot_with_focus,
         plt,
@@ -275,7 +280,7 @@ def _(
     test_mode = (2, 1)
 
     # Generate test set (without input transformation!)
-    n_test = 20
+    n_test = 128
     test_seed = 8658392
     test_data_path = prefix / f"Test-Data/{n_test}/{test_mode}.npz"
     if not test_data_path.exists():
@@ -478,27 +483,19 @@ def _(
     inclination,
     included_modes,
     lal,
-    load_dataset,
     mode_rec_int,
-    n_test,
     np,
     plot_with_focus,
     plt,
     pols_true,
-    prefix,
 ):
     def reconstruct_polarizations_from_modes(mode_list, inclination, azimuth):
         pols_rec = np.zeros_like(pols_true, dtype=complex)
         print(pols_rec.shape)
         for lm in mode_list:
             ell, m = lm
-            if m != -3:
-                lm_index = included_modes.index(lm)
-                _mode = mode_rec_int[lm_index]
-            else:
-                _path = prefix / f"Test-Data/{n_test}/({ell}, {m}).npz"
-                _, _, _mode = load_dataset(_path)
-
+            lm_index = included_modes.index(lm)
+            _mode = mode_rec_int[lm_index]
             Y_lm = lal.SpinWeightedSphericalHarmonic(
                 inclination, np.pi / 2.0 - azimuth, -2, ell, m
             )
@@ -532,7 +529,7 @@ def _(
 
 
 @app.cell
-def _(T_test, np, pols_rec, pols_true):
+def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true):
     def time_series_to_frequency_series(t, x):
         fft_result = np.fft.fft(x, axis=-1)
         freqs = np.fft.fftfreq(len(t), d=t[1] - t[0])
@@ -587,17 +584,23 @@ def _(T_test, np, pols_rec, pols_true):
             for a, b in zip(h_ref, h_model)
         ]
 
-        return mismatches
-        # return np.array(mismatches).median()
+        return np.array(mismatches)
 
-    mismatches = mismatches_time_domain(
-        pols_true, pols_rec, T_test, f_min=0, maximize=True
+    mismatches_plus = mismatches_time_domain(
+        pols_true.real, pols_rec.real, T_test, f_min=0, maximize=True
     )
-    print("Median mismatch: ", np.median(mismatches))
-    print("Mean mismatch: ", np.mean(mismatches))
-    # plt.boxplot(mismatches)
-    # plt.yscale("log")
-    # plt.gca()
+    mismatches_cross = mismatches_time_domain(
+        -pols_true.imag, -pols_rec.imag, T_test, f_min=0, maximize=True
+    )
+    mismatches = [mismatches_plus, mismatches_cross]
+    labels = [r"$h_+$", r"$h_\times$"]
+
+    for label, mismatch in zip(labels, mismatches):
+        print(label + ":")
+        print(f"Mean mismatch: {mismatch.mean():.3f}")
+        print(f"Median mismatch: {np.median(mismatch):.3f}")
+
+    plot_mismatch_boxplot(mismatches, labels)
     return
 
 

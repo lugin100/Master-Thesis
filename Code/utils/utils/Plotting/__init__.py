@@ -12,6 +12,7 @@ from .Plotting import (
     plot_parameter_coverage_2D,
     plot_single_prediction,
     plot_with_focus,
+    plot_mismatch_boxplot,
 )
 
 
@@ -29,4 +30,5 @@ __all__ = [
     "plot_parameter_coverage_2D",
     "plot_single_prediction",
     "plot_with_focus",
+    "plot_mismatch_boxplot",
 ]

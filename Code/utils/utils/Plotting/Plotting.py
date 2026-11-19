@@ -518,3 +518,13 @@ def plot_with_focus(ax, t, x, **kwargs):
     ax.xaxis.set_minor_formatter(ScalarFormatter())
     ax.xaxis.set_label_text("Dimensionless time")
     ax.yaxis.set_label_text("Normalized wave signal")
+
+
+def plot_mismatch_boxplot(mismatches, labels):
+    _figsize = (figsize[0] / 2.0, figsize[1])
+    plt.figure(figsize=_figsize)
+    plt.boxplot(mismatches, patch_artist=True, label=labels)
+    plt.gca().set_xticklabels(labels)
+    plt.title("Mismatch distribution")
+    plt.ylabel("Mismatch (dimensionless)")
+    return plt.gca()
