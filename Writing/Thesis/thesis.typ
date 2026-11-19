@@ -770,6 +770,25 @@ The recent and competitive ``` NRSur7dq4v2``` model uses $l_"max"=5$ and a varyi
 
 === Flexible Reduced Order Modelling
 
+#figure(
+  image("Figures/GW/21-Amplitude-Example.pdf", width: 100%),
+  caption: [Exemplary prediction of the model for the amplitude of mode $l=2, m=1$. #hash-link("a06a2119")],
+) <fig:GW:21-Amplitude-Example>
+
+#figure(
+  image("Figures/GW/21-Phase-Example.pdf", width: 100%),
+  caption: [Exemplary prediction of the model for the phase of mode $l=2, m=1$. #hash-link("4beb6f70")],
+) <fig:GW:21-Phase-Example>
+
+#figure(
+  image("Figures/GW/Reconstructed-Waveform-Example.pdf", width: 100%),
+  caption: [Exemplary waveform reconstructed from the predicted modes (red), compared with the ground truth (gray). #hash-link("4beb6f70")],
+) <fig:GW:Reconstructed-Waveform-Example>
+
+#figure(
+  image("Figures/GW/Mismatch-Boxplot.pdf", width: 50%),
+  caption: [Exemplary waveform reconstructed from the predicted modes (red), compared with the ground truth (gray). #hash-link("4beb6f70")],
+) <fig:GW:Mismatch-Boxplot>
 == Navier Stokes
 
 #pagebreak()
