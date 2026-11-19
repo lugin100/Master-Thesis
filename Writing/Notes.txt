@@ -47,7 +47,7 @@ Strengths:
 		- Inference time scales with amount of training data
 	- Incorporating physical knowedge
 	- Probabilistic output
-	- Differentiable model
+	- Differentiable model (useful for differentiable NPE)
 
 Weaknesses:
 	- Data uncertainty assumed to be zero
