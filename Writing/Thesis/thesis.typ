@@ -100,7 +100,7 @@ A second field of machine learning has proven useful for the solution of differe
 One machine learning model that is particularly suited to this is the Gaussian process. Here, #cite(<linpde>, form: "prose") have shown that if the physical information can be expressed through a linear functional of the solution, a Gaussian process learning this solution can be conditioned exactly on this information. This improves the error and uncertainty of models of the solution of partial differential equations.
 
 The goal of this thesis is to combine these two approaches: To learn a Gaussian operator that maps input parameters to trajectories, while improving performance through physics-informed conditioning. \
-The idea behind this is surprisingly simple: A Gaussian process can be turned into an operator in the following two steps:
+The idea behind this is surprisingly simple: A Gaussian process can be turned into an operator in the following two steps, as shown by #cite(<Gaussian-Operator>, form: "prose"):
 + The first idea is to parameterize the input space in some way. This can be for example a discretization of the initial condition, or a parameterization of the differential equation. This means that the operator that needs to be learned does not map from a function space to a function space, but instead from a real vectorspace to a function space.
 + The second idea is to build the Gaussian process on the joint space of the parameters and the domain of the solution function. It then represents a distribution at test parameters and evaluation points.
 
@@ -802,7 +802,7 @@ The kernel on parameter space is, just like in the other examples, a Matérn-$3\
   caption: [Exemplary prediction of the model for the phase of mode $l=2, m=1$. #hash-link("4beb6f70")],
 ) <fig:GW:21-Phase-Example>
 
-Collecting the predictions across all modes and combining them according to the decomposition @eq:sh-decomposition yields the predicted waveform. @fig:GW:Reconstructed-Waveform-Example shows one such prediction versus the ground truth, split into the two polarizations $h_+$ and $h_times$. The variables are transformed back to the original dimensionless units commonly used in #acr("GW") analysis. Visually, the prediction matches the ground truth very well during the early inspiral phase, but noticeable errors occur later in the inspiral and during the merger. The phases align well, whereas the amplitudes are wrong. This aligns with the obervations from @fig:GW:21-Amplitude-Example and @fig:GW:21-Phase-Example.
+Collecting the mean predictions across all modes and combining them according to the decomposition @eq:sh-decomposition yields the predicted waveform. @fig:GW:Reconstructed-Waveform-Example shows one such prediction versus the ground truth, split into the two polarizations $h_+$ and $h_times$. #footnote[The posterior distribution of $h_+$ and $h_times$ is not Gaussian, because of the nonlinear dependence on the predicted phase. While it would still be possible to push forward the standard deviation through this transformation in closed form, this is omitted here; and only the prediction from the posterior means is shown.] The variables are transformed back to the original dimensionless units commonly used in #acr("GW") analysis. Visually, the prediction matches the ground truth very well during the early inspiral phase, but noticeable errors occur later in the inspiral and during the merger. The phases align well, whereas the amplitudes are wrong. This aligns with the obervations from @fig:GW:21-Amplitude-Example and @fig:GW:21-Phase-Example.
 #figure(
   image("Figures/GW/Reconstructed-Waveform-Example.pdf", width: 100%),
   caption: [Exemplary waveform polarizations reconstructed from the predicted modes (red), compared with the ground truth (gray). Note the stretched x-axis for $t>-500$, which focuses the merger phase. #hash-link("557d80de")],
@@ -843,7 +843,23 @@ The implementation for this metric uses a script by Maximilian Dax. The sole mod
 #pagebreak()
 = Discussion
 
+In this thesis, the idea for Gaussian operators from #cite(<Gaussian-Operator>, form: "prose") is combined with deep kernel learning and physics conditioning developed by #cite(<linpde>, form: "prose"). It is tested on four different examples to examine its properties and evaluate its performance in different settings.
+
 == Summary of Results
+
+In the first experiment, the Gaussian operator is used to learn the solution operator of Burger's equation.
+It is able to faithfully predict the time development of the solution given unseen initial conditions from a conditioning set of $512$ solutions each at $280$ spacetime points. The model's predictions are highly underconfident in this setting. Additionally conditioning the model on just $300$ conditions encoding integral and boundary condition constraints improves the model's accuracy (measured by #acr("RMSE")) by $29%$. #acr("CRPS") improves even more ($40%$ improvement) because besides accuracy, calibration also improves.
+Additionally, the conditioned solutions are more physically grounded in the sense that they deviate less from the known integral constraint. \
+Physics conditioning helps with generalization to a wider domain, but not with generalization over a longer time horizon or different initial condition shapes.
+However, this is likely due to the choice of physical conditions for this example, which only relate quantities along fixed times. Physical conditions involving quantities across time (such as the #acr("PDE") condition) could potentially help generalization across time, but this has not been tested.
+
+The comparison with an #acr("FNO") trained on the same data shows that the #acr("PIGO") improves on the #("GO") enough to be competitive with the #acr("FNO") in this setting. Here, the physics conditioning delivers the information of periodicity that is an inductive bias within the #acr("FNO") leading to very similar performance at both tested data scales.
+
+The example on the wave equation shows that conditioning on a linear #acr("PDE") is a straightforward method to improve the learned operator's performance in the case that the #acr("PDE") is linear. The conditioning improves errors from a non-optimal modelling in this demanding setting. While the #acr("GO") without physics information is again highly underconfident, the #acr("PIGO") exhibits very good calibration, leading to a $47%$ improvement in #acr("CRPS").
+
+In the practically highly relevant example of gravitational wave surrogate modelling, the Gaussian operator is used to replace multiple independent machine learning models with a single model that generalizes across time. While its demonstrated performance is far behind the state of the art without further engineering work, it demonstrates the versatility and applicability of the novel approach to real-world problems.
+
+
 
 == Strengths
 
