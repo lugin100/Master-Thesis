@@ -519,9 +519,22 @@ def plot_with_focus(t, x, ax=None, **kwargs):
     ax.xaxis.set_major_locator(FixedLocator(major_tick_pos))
     ax.xaxis.set_minor_locator(FixedLocator(minor_tick_pos))
     ax.xaxis.set_minor_formatter(ScalarFormatter())
-    ax.xaxis.set_label_text("Dimensionless time")
+    # ax.xaxis.set_label_text("Dimensionless time")
     ax.yaxis.set_label_text("Normalized wave signal")
     return ax
+
+
+def plot_polarizations(t, y_true, y_pred):
+    fig, (ax1, ax2) = plt.subplots(2, figsize=figsize, sharex=True)
+    plot_with_focus(t, y_true.real, ax1, label="Ground truth", c=c0)
+    plot_with_focus(t, -y_true.imag, ax2, label="Ground truth", c=c0)
+    plot_with_focus(t, y_pred.real, ax1, label="Prediction", c=c1)
+    plot_with_focus(t, -y_pred.imag, ax2, label="Prediction", c=c1)
+    fig.suptitle("Exemplary reconstructed waveform")
+    ax1.set_ylabel(r"$h_+$")
+    ax2.set_ylabel(r"$h_{\times}$")
+    ax2.set_xlabel("Dimensionless time")
+    return fig
 
 
 def plot_mismatch_boxplot(mismatches, labels):

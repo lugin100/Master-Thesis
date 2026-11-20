@@ -26,8 +26,8 @@ def _():
     from utils.Model import load_model
     from utils.Training import load_dataset
     from utils.Plotting import (
-        plot_with_focus,
         plot_single_prediction,
+        plot_polarizations,
         plot_mismatch_boxplot,
         save,
     )
@@ -49,8 +49,8 @@ def _():
         load_model,
         np,
         plot_mismatch_boxplot,
+        plot_polarizations,
         plot_single_prediction,
-        plot_with_focus,
         prefix,
         re,
         save,
@@ -59,7 +59,7 @@ def _():
 
 @app.cell
 def _(gwsurrogate):
-    # gwsurrogate.catalog.pull('NRSur7dq4') # Download the model - Only required once
+    # gwsurrogate.catalog.pull('NRSur7dq4v2') # Download the model - Only required once
     sur = gwsurrogate.LoadSurrogate("NRSur7dq4v2")
     return (sur,)
 
@@ -198,7 +198,7 @@ def _(generate_or_load_dataset, gpx, mode, prefix, variable):
 def _(generate_or_load_dataset, mode, prefix, variable):
     val_data_path = prefix / "Validation-Data"
     n_val = 256
-    n_t_val = 100
+    n_t_val = 400
     val_seed = 87387365
     P_val, T_val, y_val = generate_or_load_dataset(
         val_data_path, val_seed, n_val, n_t_val, mode, variable
@@ -228,7 +228,6 @@ def _(
     np,
     plot_single_prediction,
     prefix,
-    save,
     y_val,
 ):
     run_name = "Best_21_Amplitude"
@@ -259,7 +258,7 @@ def _(
         title=r"Exemplary prediction for amplitude of mode $l=2, m=1$",
     )
     _plot
-    save(_plot, "Experiments/GW-Simulation/Plots/21-Amplitude-Example")
+    # save(_plot, "Experiments/GW-Simulation/Plots/21-Amplitude-Example")
     return n_t_eval, t_eval
 
 
@@ -271,7 +270,7 @@ def _(mo):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     generate_GW_modes,
     generate_GW_parameters,
@@ -484,7 +483,7 @@ def _(
     lal,
     mode_rec_int,
     np,
-    plot_with_focus,
+    plot_polarizations,
     pols_true,
     save,
 ):
@@ -505,28 +504,13 @@ def _(
     )
     _p_eval = 0
 
-    _plot = plot_with_focus(
-        T_test,
-        pols_rec.real[_p_eval],
-        label="Prediction",
-        linestyle="-",
-        linewidth=1.0,
-    )
-    _plot = plot_with_focus(
-        T_test,
-        pols_true.real[_p_eval],
-        label="Ground truth",
-        linestyle="-",
-        linewidth=1.0,
-        ax=_plot,
-    )
-    _plot.set_title("Exemplary reconstructed waveform")
+    _plot = plot_polarizations(T_test, pols_true[_p_eval], pols_rec[_p_eval])
     save(_plot, "Experiments/GW-Simulation/Plots/Reconstructed-Waveform-Example")
     return (pols_rec,)
 
 
 @app.cell
-def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true, save):
+def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true):
     def time_series_to_frequency_series(t, x):
         fft_result = np.fft.fft(x, axis=-1)
         freqs = np.fft.fftfreq(len(t), d=t[1] - t[0])
@@ -598,7 +582,7 @@ def _(T_test, np, plot_mismatch_boxplot, pols_rec, pols_true, save):
         print(f"Median mismatch: {np.median(mismatch):.3f}")
 
     _plot = plot_mismatch_boxplot(mismatches, labels)
-    save(_plot, "Experiments/GW-Simulation/Plots/Mismatch-Boxplot")
+    # save(_plot, "Experiments/GW-Simulation/Plots/Mismatch-Boxplot")
     return
 
 
