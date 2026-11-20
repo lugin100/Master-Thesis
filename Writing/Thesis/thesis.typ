@@ -6,6 +6,7 @@
 
 #import "@preview/acrostiche:0.7.0": *
 #import "@preview/diverential:0.3.0": *
+#import "@preview/physica:0.9.8": *
 
 // Custom rules & layout
 
@@ -755,14 +756,14 @@ This and similar methods promise quick inference on the growing amount of signal
 === Existing Methodology
 
 Most commonly, the parameters of interest are split into intrinsic and extrinsic parameters. The former represent parameters of the binary black hole merger such as the masses $m_1$, $m_2$ and spins $s_1$, $s_2$, while the latter represent parameters that affect the form of the signal as received on earth, such as the distance $d$ and direction $(theta, phi.alt)$ of the detector relative to the merger's reference frame. This distinction is useful because the signal as received on earth can be computed in a simple way from the signal as it is emitted, given the extrinsic parameters. This decoupling of extrinsic and intrinsic parameters is canonically performed through the spherical harmonics decomposition of the signal in the reference frame of the merger:
-$ h_S (t, theta, phi, p) = sum_(l=2)^infinity sum_(m=-l)^l h_S^(l m) (t,p)med attach(Y_(l m), tl: -2)(theta,phi.alt) $
+$ h_S (t, theta, phi, p) = sum_(l=2)^infinity sum_(m=-l)^l h_S^(l m) (t,p)med attach(Y_(l m), tl: -2)(theta,phi.alt) $<eq:sh-decomposition>
 
 $h_S (t, theta, phi.alt, p)$ is the complex time-series of the #acr("GW") signal as a function of the angles $theta, phi.alt$ and the intrinsic parameters $p$, which is decomposed into time-series $h_S^(l m) (t,p)$ that are independent from any extrinsic parameters and the spin-weighted spherical harmonics $attach(Y_(l m), tl: -2)(theta,phi.alt)$ that depend only on the angles giving earth's position in the merger's reference frame.
 Additionally, the distance $d$ rescales the amplitude of the signal.
-Surrogate models only predict $h_S^(l m) (t,p)$ given the intrinsic parameters $p$ for $l,m$ up to some cutoff $l_"max"$. Higher order modes are ignored because their contribution to $h_S (t, theta, phi.alt, p)$ is small in comparison to the first few modes.
-Each mode is a complex time series that must be modelled as a function of $p$.
-For handling their complex nature, the modes are split into amplitude series $A(h_S^(l m) (t,p))$ and phase series $phi(h_S^(l m) (t,p))$. Some models also operate on the spectral domain, handling frequency series instead of time series.
-The majority of #acr("GW") surrogate models use #acr("ROM") to model the individual mode amplitude and phase series @GWSurrogate. Here, a finite basis of the matrix of training waveform series is constructed for each mode and amplitude/phase, through for example the singular value decomposition. This enables the lossy reconstruction of the mode series from its values at finite time points:
+Surrogate models only predict $h_S^(l m) (t,p)$ given the intrinsic parameters $p$ for modes $(l,m)$ up to some cutoff $l_"max"$. Higher order modes are ignored because their contribution to $h_S$ is small in comparison to the first few modes.
+$h_S$ is complex because it encodes two real polarizations of the waveform: $h_S = h_+ - i h_times$.
+For this reason, every individual mode $h_S^(l m)$ is also complex. To model these as complex time series dependent on $p$, each mode is split into an amplitude series $A(h_S^(l m) (t,p))$ and phase series $phi(h_S^(l m) (t,p))$. Some models also operate on the spectral domain, handling frequency series instead of time series.
+The majority of #acr("GW") surrogate models use #acr("ROM") to model the individual mode amplitude and phase series @GWSurrogate. Here, a finite basis of the matrix of training waveform series is constructed for each mode and amplitude/phase, through for example the singular value decomposition. These bases are denoted $\{cal(B)_(A, t_"basis")| t_"basis" in T_"basis"\}, quad \{cal(B)_(phi, t_"basis")| t_"basis" in T_"basis"\}$ They enable the lossy reconstruction of the mode series from its values at a fixed number of time points:
 $
 A(h_S^(l m) (t, p)) approx  sum_(t_"basis" in T_"basis") cal(B)_(A, t_"basis") (t) med A(h_S^(l m) (t_"basis" ,p))\
 phi(h_S^(l m) (t, p)) approx  sum_(t_"basis" in T_"basis") cal(B)_(phi, t_"basis") (t) med phi(h_S^(l m) (t_"basis" ,p))\
@@ -777,7 +778,7 @@ Alternatively, it would be possible to still follow the reduced order modelling 
 
 Instead, one model for amplitude and phase of each mode with $l_"max"=2$ is trained and evaluated on a dense time grid for predictions. For competitive surrogate models, higher $l$ modes would have to be included, but the scope of this example is to test the general applicability of the novel method, not to build a state of the art model. For this, a comparison between predicted waveforms from modes with $l_"max"=2$ with ground truth waveforms from simulated data of the same modes is sufficient.
 
-Similarly, while a competitive model would use #acr("NR") data for training and conditioning, data from the quick surrogate ``` NRSur7dq4v2``` is used instead, because it is quicker to obtain.
+Similarly, while a competitive model would use #acr("NR") data for training and conditioning, data from the surrogate ``` NRSur7dq4v2``` is used instead, because it is quicker to obtain.
 The modelled parameters $p$ include the mass ratio between the two black holes $q in [1, 4]$ and the individual spin components from both black holes $s_1, s_2 in [-0.4, 0.4]^3$, constituting seven intrinsic parameters in total. The parameter ranges are very similar to the ranges that ``` NRSur7dq4v2``` is trained on. For each model, the train set includes $1024$ samples at a time resolution of $128$ points, the conditioing set uses $2000$ samples at a time resolution of $256$ points and the validation set uses $256$ samples at a time resolution of $100$ points.
 
 The modelling of the time dependency especially of the amplitude proved quite tricky. Typical curves have varying long-timescale behavior that depends on the parameters, a sharp peak near the end, and a flat plateau shortly thereafter. They also exhibit oscillations and additional fine-timescale behavior (see @fig:GW:21-Amplitude-Example).
@@ -801,16 +802,41 @@ The kernel on parameter space is, just like in the other examples, a Matérn-$3\
   caption: [Exemplary prediction of the model for the phase of mode $l=2, m=1$. #hash-link("4beb6f70")],
 ) <fig:GW:21-Phase-Example>
 
+Collecting the predictions across all modes and combining them according to the decomposition @eq:sh-decomposition yields the predicted waveform. @fig:GW:Reconstructed-Waveform-Example shows one such prediction versus the ground truth, split into the two polarizations $h_+$ and $h_times$. The variables are transformed back to the original dimensionless units commonly used in #acr("GW") analysis. Visually, the prediction matches the ground truth very well during the early inspiral phase, but noticeable errors occur later in the inspiral and during the merger. The phases align well, whereas the amplitudes are wrong. This aligns with the obervations from @fig:GW:21-Amplitude-Example and @fig:GW:21-Phase-Example.
 #figure(
   image("Figures/GW/Reconstructed-Waveform-Example.pdf", width: 100%),
-  caption: [Exemplary waveform reconstructed from the predicted modes (red), compared with the ground truth (gray). #hash-link("4beb6f70")],
+  caption: [Exemplary waveform polarizations reconstructed from the predicted modes (red), compared with the ground truth (gray). Note the stretched x-axis for $t>-500$, which focuses the merger phase. #hash-link("557d80de")],
 ) <fig:GW:Reconstructed-Waveform-Example>
+To make a quantitative analysis of the model's performance, it is used for prediction on a test set of $100$ examples. Evaluation uses the mismatch, a normalized metric that measures the deviation from a perfect overlap between two polarizations @GW-Surrogate-With-GP:
+$ cal(M)(h_1, h_2) = 1 - braket(h_1, h_2)/sqrt(braket(h_1, h_1)braket(h_2, h_2)),quad braket(h_i, h_j) = 4 "Re"(integral_(f_min)^(f_max) h_i (f) h_j^*(f) med d f) $
+The implementation for this metric uses a script by Maximilian Dax. The sole modification is the application of the Fourier transform to the input polarizations which is necessary because the polarizations are predicted as time series whereas the metric is computed from frequency series. Competitive surrogates achieve a mismatch on the order of $10^(-5)$.
+@fig:GW:Mismatch-Boxplot shows the distribution of mismatches across the $100$ test samples for both polarizations, along with a table of the mean and median. The majority of mismatches is below $10^(-1)$, but with mean and median above $10^(-2)$, the model is far away from competitive performance levels. However, this is not a conceptual barrier for the model. It is to expect that with more egineering work (a better fit of the amplitudes with more elaborate kernel design, more conditioning data, splitting the model between inspiral and merger phase similarly to what ``` NRSur7dq4v2``` does, etc.), the performance can be improved drastically.
 
 #figure(
-  image("Figures/GW/Mismatch-Boxplot.pdf", width: 50%),
-  caption: [Exemplary waveform reconstructed from the predicted modes (red), compared with the ground truth (gray). #hash-link("4beb6f70")],
-) <fig:GW:Mismatch-Boxplot>
+  grid(
+    columns: (60%, 40%),
+    gutter: 1em,
+    align: horizon,
 
+    image("Figures/GW/Mismatch-Boxplot.pdf", width: 100%),
+
+    table(
+      columns: (auto, auto, auto),
+      inset: 8pt,
+      align: horizon,
+      table.header(
+        [*Mismatch*], [$h_+$], [$h_times$],
+      ),
+      [Mean], $0.059$, $0.084$,
+      [Median], $0.027$, $0.050$,
+    ),
+  ),
+  caption: [
+    Exemplary waveform reconstructed from the predicted modes (red),
+    compared with the ground truth (gray), alongside mismatch summary
+    statistics for the predicted polarizations. #hash-link("4beb6f70")
+  ],
+) <fig:GW:Mismatch-Boxplot>
 
 == Navier Stokes
 
