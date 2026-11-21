@@ -250,15 +250,20 @@ def plot_RMSEs_4d(ground_truth, predictions, RMSE, T_test, S_test, labels):
     if not isinstance(labels, list):
         labels = [labels]
     fig = plt.figure(figsize=figsize)
-    gs = fig.add_gridspec(2, 3, width_ratios=[1, 1, 1], hspace=0.5)
+    gs = fig.add_gridspec(2, 2, width_ratios=[1, 2], hspace=0.45)
 
     ax_a = fig.add_subplot(gs[:, 0])
-    ax_t = fig.add_subplot(gs[0, 1:])
-    ax_s1 = fig.add_subplot(gs[1, 1])
-    ax_s2 = fig.add_subplot(gs[1, 2])
+
+    gs_right = gs[:, 1].subgridspec(
+        2, 2, width_ratios=[1.0, 1.0], hspace=0.5, wspace=0.1
+    )
+
+    ax_t = fig.add_subplot(gs_right[0, :])
+    ax_s1 = fig.add_subplot(gs_right[1, 0])
+    ax_s2 = fig.add_subplot(gs_right[1, 1], sharey=ax_s1)
     rmse_t = np.array(
         [RMSE(ground_truth, prediction, keepdims=[1]) for prediction in predictions]
-    ).T
+    )
     rmse_a = np.array(
         [RMSE(ground_truth, prediction, keepdims=[0]) for prediction in predictions]
     ).T
@@ -269,7 +274,8 @@ def plot_RMSEs_4d(ground_truth, predictions, RMSE, T_test, S_test, labels):
         [RMSE(ground_truth, prediction, keepdims=[3]) for prediction in predictions]
     )
     bplot = ax_a.boxplot(rmse_a, patch_artist=True, label=labels)
-    ax_a.set_xticklabels(labels, rotation=45, ha="right")
+    # ax_a.set_xticklabels(labels, rotation=45, ha="right", multialignment="left")
+    ax_a.set_xticklabels([])
     ax_a.set_ylim(0, None)
     ax_a.set_title("RMSE over trajectories", weight="bold")
     ax_a.set_ylabel("RMSE")
@@ -279,20 +285,25 @@ def plot_RMSEs_4d(ground_truth, predictions, RMSE, T_test, S_test, labels):
     for median in bplot["medians"]:
         median.set_color("black")
 
-    ax_t.plot(T_test, rmse_t, label=labels)
+    for rmse, label, color in zip(rmse_t, labels, colors):
+        ax_t.plot(T_test, rmse, label=label, c=color)
     ax_t.set_title("RMSE over time", weight="bold")
     ax_t.set_ylim(0, None)
     ax_t.set_xlabel("$t$")
-    ax_t.legend()
-    ax_s1.plot(S_test, rmse_s1.T, label=labels)
+    legend = ax_t.legend()
+    for text in legend.get_texts():
+        text.set_multialignment("left")
+    for rmse, label, color in zip(rmse_s1, labels, colors):
+        ax_s1.plot(S_test, rmse, label=label, c=color)
     ax_s1.set_ylim(0, None)
     ax_s1.set_title("RMSE over coordinate 1", weight="bold")
     ax_s1.set_xlabel("$s_1$")
-    ax_s2.plot(S_test, rmse_s2.T, label=labels)
+    for rmse, label, color in zip(rmse_s2, labels, colors):
+        ax_s2.plot(S_test, rmse, label=label, c=color)
     # ax_s2.set_ylim(0, None)
     ax_s2.set_title("RMSE over coordinate 2", weight="bold")
     ax_s2.set_xlabel("$s_2$")
-    ax_s2.set_yticklabels([])
+    ax_s2.tick_params(axis="y", labelleft=False)
     fig.tight_layout()
     return fig.gca()
 

@@ -12,7 +12,7 @@ def _():
     import exponax as ex
     from pathlib import Path
     from utils.Plotting import (
-        plot_RMSEs,
+        plot_RMSEs_4d,
         plot_calibration_curve,
         plot_trajectory_animation_2D,
         save,
@@ -35,7 +35,7 @@ def _():
         jnp,
         load_dataset,
         mo,
-        plot_RMSEs,
+        plot_RMSEs_4d,
         plot_calibration_curve,
         plot_trajectory_animation_2D,
         prefix,
@@ -105,12 +105,12 @@ def _(load_result):
     _mean, _std = load_result("baseline-Matern")
     means.append(_mean)
     stds.append(_std)
-    labels.append("$u|D$")
+    labels.append("No PDE condition")
 
     _mean, _std = load_result("PDE_around-zero_20x25x25")
     means.append(_mean)
     stds.append(_std)
-    labels.append(r"$u|D,PDE$ \\ lin. around zero")
+    labels.append(r"PDE lin. around zero")
 
     # _mean, _std = load_result("PDE_around-ground-truth_20x25x25")
     # means.append(_mean)
@@ -125,7 +125,7 @@ def _(load_result):
     _mean, _std = load_result("PDE_around-previous-prediction_20x25x25")
     means.append(_mean)
     stds.append(_std)
-    labels.append(r"$u|D,PDE$ \\ lin. around prev. pred.")
+    labels.append(r"PDE lin. around prev. pred.")
 
     # _mean, _std = load_result("PDE_around-previous-prediction_20x25x25_tau=0.05_1")
     # means.append(_mean[:25])
@@ -173,11 +173,11 @@ def _(
     labels,
     means,
     n_S_test,
-    plot_RMSEs,
+    plot_RMSEs_4d,
     save,
     y_test,
 ):
-    _plot = plot_RMSEs(
+    _plot = plot_RMSEs_4d(
         y_test, means, RMSE, T_test, jnp.linspace(0, S_max, n_S_test), labels
     )
     save(_plot, "Experiments/Navier-Stokes/Plots/RMSE_linearizations")
