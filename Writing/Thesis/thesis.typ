@@ -838,7 +838,33 @@ The implementation for this metric uses a script by Maximilian Dax. The sole mod
   ],
 ) <fig:GW:Mismatch-Boxplot>
 
+
 == Navier Stokes
+
+#figure(
+  image("Figures/Navier/Parameter-Coverage.pdf", width: 100%),
+  caption: [. #hash-link("3001e4ab")],
+) <fig:Navier:Parameter-Coverage>
+
+#figure(
+  image("Figures/Navier/RMSE-linearizations.pdf", width: 100%),
+  caption: [. #hash-link("a793a705")],
+) <fig:Navier:RMSE-Linearizations>
+#figure(
+  image("Figures/Navier/Calibration-linearizations.pdf", width: 100%),
+  caption: [. #hash-link("a793a705")],
+) <fig:Navier:Calibration-Linearization>
+
+
+#figure(
+  image("Figures/Navier/RMSE-tau.pdf", width: 100%),
+  caption: [. #hash-link("04ee7807")],
+) <fig:Navier:RMSE-tau>
+
+#figure(
+  image("Figures/Navier/Calibration-tau.pdf", width: 100%),
+  caption: [. #hash-link("04ee7807")],
+) <fig:Navier:Calibration-tau>
 
 #pagebreak()
 = Discussion
