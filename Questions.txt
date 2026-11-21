@@ -343,3 +343,15 @@ Meeting Tim 02.11
 How to learn FNO? Problem: IC has no time dimension, so domain is different from solution. Also, want to evaluate at arbitrary points. FNO-GNO?
 
 Keep interpretation of results completely out of chapter 4, or include it and make discussion a broader recap?
+
+
+Meeting Tim 23.11
+-----------------
+
+Feedback for writing?
+
+Feedback for discussion/results?
+
+Specific requirements for code?
+
+Any different plots? (I have the same kind of plot very often)
