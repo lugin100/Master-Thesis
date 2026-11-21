@@ -15,6 +15,7 @@ def _():
     from utils.Plotting import (
         plot_parameter_coverage_2D,
         plot_trajectory_animation_2D,
+        save,
     )
     from utils.Training import load_dataset
 
@@ -32,6 +33,7 @@ def _():
         plot_parameter_coverage_2D,
         plot_trajectory_animation_2D,
         prefix,
+        save,
     )
 
 
@@ -230,17 +232,18 @@ def _(
 
 
 @app.cell
-def _(P_test, P_train, P_val, plot_parameter_coverage_2D):
+def _(P_test, P_train, P_val, plot_parameter_coverage_2D, save):
     # Plot Parameter coverage
-    plot_parameter_coverage_2D(
-        [P_val, P_train, P_test],
-        dataset_labels=["P_val", "P_train", "P_test"],
+    _plot = plot_parameter_coverage_2D(
+        [P_train, P_val, P_test],
+        dataset_labels=["P_train", "P_val", "P_test"],
         axis_labels=["Diffusivity", "Drag"],
     )
+    save(_plot, "Experiments/Navier-Stokes/Plots/Parameter-Coverage")
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(S_test, mo, plot_trajectory_animation_2D, y_test):
     # Plot datasets
     _index_P_test = 4

@@ -466,14 +466,16 @@ def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
 
 
 def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
-    for P, label in zip(parameter_sets, dataset_labels):
-        plt.scatter(P[:, 0], P[:, 1], marker=".", s=3.0, label=label)
+    plt.figure(figsize=figsize)
+    for P, label, c in zip(parameter_sets, dataset_labels, colors):
+        plt.scatter(P[:, 0], P[:, 1], marker=".", s=5.0, label=label, c=c)
     plt.xscale("log")
     plt.yscale("log")
     plt.grid(True)
     plt.xlabel(axis_labels[0])
     plt.ylabel(axis_labels[1])
-    plt.legend(facecolor="gray")
+    plt.legend(loc=(0.0, 1.0))
+    plt.title("Parameter coverage")
     return plt.gca()
 
 
