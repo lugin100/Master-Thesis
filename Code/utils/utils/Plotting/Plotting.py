@@ -274,8 +274,8 @@ def plot_RMSEs_4d(ground_truth, predictions, RMSE, T_test, S_test, labels):
         [RMSE(ground_truth, prediction, keepdims=[3]) for prediction in predictions]
     )
     bplot = ax_a.boxplot(rmse_a, patch_artist=True, label=labels)
-    # ax_a.set_xticklabels(labels, rotation=45, ha="right", multialignment="left")
-    ax_a.set_xticklabels([])
+    ax_a.set_xticklabels(labels, rotation=45, ha="right", multialignment="left")
+    # ax_a.set_xticklabels([])
     ax_a.set_ylim(0, None)
     ax_a.set_title("RMSE over trajectories", weight="bold")
     ax_a.set_ylabel("RMSE")

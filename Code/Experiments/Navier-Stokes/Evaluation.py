@@ -103,19 +103,24 @@ def _(load_result):
     labels = []
 
     _mean, _std = load_result("baseline-Matern")
-    means.append(_mean)
-    stds.append(_std)
-    labels.append("No PDE condition")
+    means.append(_mean[:25])
+    stds.append(_std[:25])
+    labels.append(r"$\tau=\infty$")
 
-    _mean, _std = load_result("PDE_around-zero_20x25x25")
-    means.append(_mean)
-    stds.append(_std)
-    labels.append(r"PDE lin. around zero")
+    # _mean, _std = load_result("PDE_around-zero_20x25x25")
+    # means.append(_mean)
+    # stds.append(_std)
+    # labels.append(r"PDE lin. around zero")
 
     # _mean, _std = load_result("PDE_around-ground-truth_20x25x25")
     # means.append(_mean)
     # stds.append(_std)
     # labels.append(r"$u|D,PDE$ \\ lin. around true value")
+
+    _mean, _std = load_result("PDE_around-previous-prediction_20x25x25_tau=100_1")
+    means.append(_mean[:25])
+    stds.append(_std[:25])
+    labels.append(r"$\tau=100$")
 
     # _mean, _std = load_result("PDE_around-previous-prediction_20x25x25_tau=0.2_1")
     # means.append(_mean[:25])
@@ -123,19 +128,24 @@ def _(load_result):
     # labels.append(r"$u|D,PDE\; \tau=0.2$")
 
     _mean, _std = load_result("PDE_around-previous-prediction_20x25x25")
-    means.append(_mean)
-    stds.append(_std)
-    labels.append(r"PDE lin. around prev. pred.")
+    means.append(_mean[:25])
+    stds.append(_std[:25])
+    labels.append(r"$\tau=0.1$")
 
     # _mean, _std = load_result("PDE_around-previous-prediction_20x25x25_tau=0.05_1")
     # means.append(_mean[:25])
     # stds.append(_std[:25])
     # labels.append(r"$u|D,PDE\; \tau=0.05$")
 
-    # _mean, _std = load_result("PDE_around-previous-prediction_20x25x25_tau=0.01_1")
-    # means.append(_mean[:25])
-    # stds.append(_std[:25])
-    # labels.append(r"$u|D,PDE\; \tau=0.01$")
+    _mean, _std = load_result("PDE_around-previous-prediction_20x25x25_tau=0.01_1")
+    means.append(_mean[:25])
+    stds.append(_std[:25])
+    labels.append(r"$\tau=0.01$")
+
+    _mean, _std = load_result("PDE_around-previous-prediction_20x25x25_tau=0_1")
+    means.append(_mean[:25])
+    stds.append(_std[:25])
+    labels.append(r"$\tau=0$")
     return labels, means, stds
 
 
@@ -178,16 +188,16 @@ def _(
     y_test,
 ):
     _plot = plot_RMSEs_4d(
-        y_test, means, RMSE, T_test, jnp.linspace(0, S_max, n_S_test), labels
+        y_test[:25], means, RMSE, T_test, jnp.linspace(0, S_max, n_S_test), labels
     )
-    save(_plot, "Experiments/Navier-Stokes/Plots/RMSE_linearizations")
+    save(_plot, "Experiments/Navier-Stokes/Plots/RMSE_tau")
     return
 
 
 @app.cell
 def _(CRPS, labels, means, stds, y_test):
     for label, _mean, _std in zip(labels, means, stds):
-        print(f"{label}: {CRPS(y_test, _mean, _std).mean():.4f}")
+        print(f"{label}: {CRPS(y_test[:25], _mean, _std).mean():.4f}")
     return
 
 
@@ -202,9 +212,9 @@ def _(
     y_test,
 ):
     # Calibration
-    conf_levels, coverages = compute_calibration(y_test, means, stds)
+    conf_levels, coverages = compute_calibration(y_test[:25], means, stds)
     _plot = plot_calibration_curve(conf_levels, coverages, labels)
-    save(_plot, "Experiments/Navier-Stokes/Plots/Calibration_linearizations")
+    save(_plot, "Experiments/Navier-Stokes/Plots/Calibration_tau")
     return
 
 
