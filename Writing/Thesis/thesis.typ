@@ -190,14 +190,15 @@ These neural operators generalize neural networks by replacing the individual ne
 The most popular of these methods is the #acr("FNO") originally introduced by #cite(<FNO-Original>, form: "prose").
 It implements the following approximation operator @FNO-1, @FNO-2:
 $ cal(Q) compose sigma(cal(W)_L + cal(K)_L) compose ... compose sigma(cal(W)_1 + cal(K)_1) compose cal(P) $
-$cal(P)$ is a lifting operator that lifts the input function to a higher-dimensional space, and conversely, $cal(P)$ is a projection operator that projects down into the output dimension. In the intermediate space, $l$ layers of operators are applied to the intermediate function. These consist of a local operator $cal(W)_l$ and a spectral convolution operator $cal(K)_l$. The latter performs a convolution by performing a multiplication in the spectral domain:
+$cal(P)$ is a lifting operator that lifts the input function to a higher-dimensional space, and conversely, $cal(P)$ is a projection operator that projects down into the output dimension. In the intermediate space, $l$ layers of operators are applied to the intermediate function. These consist of a local operator $cal(W)_l$ and a spectral convolution operator $cal(K)_l$. The latter applies a convolution by performing a multiplication in the spectral domain:
 $ cal(K)_l = cal(F)^(-1) compose R_l compose cal(F) $
 $cal(F)$ denotes the Fourier transform.
 The nonlinearities $sigma$ are standard neural network nonlinear functions that are applied point-wise to the input function. \
 In practice, it is impossible to represent arbitary functions and the actions of the component operators on them on a computer. Therefore, the input function is discretized, and the #acr("FNO") components act on the discretized functions. The lifting, projection and local operator layers are parameterized as feed-forward neural networks that act on every discrete input point of the input function. Likewise, the nonlinearities are also applied point-wise.
 The Fourier operators $cal(K)_l$ compute the discrete Fourier transform on the input discretization, apply a tensor multiplication $R_l$ and then compute the inverse discrete Fourier transform.
-Through this, the #acr("FNO") can learn non-local interactions that point-wise operations can not.
+This enables the #acr("FNO") to learn non-local interactions that point-wise operations can not.
 Through the discretization, the input and output of the #acr("FNO") are again vectors, which makes the computations tractable, but the #acr("FNO") interprets the input as samples of the input function. The difference to a standard neural network is that it accepts arbitrary discretizations of the input function and can predict arbitrary discretizations of the output function. The learned mapping is resolution-invariant, meaning that the operator that is applied is invariant under the resolution of the used discretization.
+Additionally, the Fourier transform assumes periodicity in the intermediate function representations, which acts as an inductive bias in the #acr("FNO") architecture that makes periodic solutions easier to learn.
 
 
 #inline-note[Missing background chapters?]
@@ -658,7 +659,7 @@ Lastly, the model is asked to predict on the interval $t in [5,6]$, which it has
 
 To evaluate the performance of #acr("PIGO"), its predictions on Burgers Equation are compared to those from a trained #acr("FNO").
 To make the comparison fair, the #acr("FNO") receives exactly the same data as the #acr("PIGO").
-The training and conditioning data set discretization is much sparser than the prediction grid, and also different from the discretization of the initial condition. This complicates learning the #acr("FNO"), because its architecture predicts the same number of points as it receives. For the spatial discretization, this is resolved by letting the #acr("FNO") work on the dense prediction grid, and masking the loss function to the predicted values that correspond to the points in the dataset. For the time dependence, it is standard  to learn the time stepping operator $u(t,s) mapsto u(t+ delta t, s)$ and applying it autoregressively to obtain the full trajectory. However, learning the time stepper between the training time steps $delta t$ would make it impossible to infer predictions on the test grid with finer resolution. An alternative is to learn the operator directly on bivariate functions $u(t=0,s) mapsto u(t,s)$. This is possible in the #acr("FNO") architecture by generalizing the spectral convolution operator to act on bivariate functions via the two-dimensional Fourier transformation. This approach has the problem that it assumes periodic boundaries not just in the spatial domain, but also in the time domain. For Burgers equation, this is violated. Generally, the amplitudes of the solution of Burgers equation decrease over time, which means that the function values at the beginning of time are very diffeent from the end of time. A priori, it is unclear whether padding of the time domain is able to adequatly remedy this. Therefore, another approach is chosen here:
+The training and conditioning data set discretization is much sparser than the prediction grid, and also different from the discretization of the initial condition. This complicates learning the #acr("FNO"), because its architecture predicts the same number of points as it receives. For the spatial discretization, this is resolved by letting the #acr("FNO") work on the dense prediction grid, and masking the loss function to the predicted values that correspond to the points in the dataset. For the time dependence, it is standard  to learn the time stepping operator $u(t,s) mapsto u(t+ delta t, s)$ and applying it autoregressively to obtain the full trajectory. However, learning the time stepper between the training time steps $delta t$ would make it impossible to infer predictions on the test grid with finer resolution. An alternative is to learn the operator directly on bivariate functions $u(t=0,s) mapsto u(t,s)$. This is possible in the #acr("FNO") architecture by generalizing the spectral convolution operator to act on bivariate functions via the two-dimensional Fourier transformation. This approach has the problem that it assumes periodic boundaries not just in the spatial domain, but also in the time domain. For Burgers equation, this is violated. Generally, the amplitudes of the solution of Burgers equation decrease over time, which means that the function values at the beginning of time are very different from the end of time. A priori, it is unclear whether padding of the time domain is able to adequatly remedy this. Therefore, another approach is chosen here:
 Time is seen as a second input feature to the model, with time values passed on a second input channel. The #acr("FNO") is trained to predict the operator $(u(t=0,s), t) mapsto u(t,s)$. The model then uses the one-dimensional Fourier transforms on the spatial domain, for which the assumption of periodicity is true. The additional explicit time input is lifted and combined with the other channels in the model to predict the trajectory at that point in time.
 
 The implementation uses ``` norax``` by #cite(<norax>, form: "prose"). It uses eight layers, each with $64$ hidden channels and $16$ retained Fourier modes. In total, the model has just under $1.1$ million real trainable weights.#footnote[The weights of the spectral convolution are complex, so they are counted twice for this figure.]
@@ -845,18 +846,20 @@ $ dvp(u, t) + b (vec(1, -1) dot.o nabla (laplace^(-1) u)) dot nabla u = lambda u
 where $b=1$ is the vorticity convection scale, $lambda$ is the drag coefficient and $v$ is the diffusion coefficient. This example is different to the first two examples not only because it considers a different #acr("PDE"), but because the solutions are defined on a two-dimensional spatial domain, which will require more training data points on $XX$. Also, the operator does not learn the solution from an initial condition, but for varying coefficients $(lambda, v)$ for a fixed initial condition. This fixed initial condition is chosen as two Gaussian blobs on the spatial domain. The space from which the parameters are sampled is large, spanning four orders of magnitude for drag and diffusivity. Because of this large parameter space, some solutions hardly change from the initial condition during the consiered time interval $[0,2]$, while others are almost completely diffused to a constant value at $t=2$. For the datasets, the parameters are sampled log-uniformly, as shown in @fig:Navier:Parameter-Coverage.
 The dataset sizes are $n_P_"train"=1000$, $n_P_"cond"=512$ and $n_P_"val"=64$. All of them contain values at $20$ time points and $20$ spatial points per dimension, leading to $n_X=8000$.
 
+#figure(
+  image("Figures/Navier/Parameter-Coverage.pdf", width: 100%),
+  caption: [. #hash-link("3001e4ab")],
+) <fig:Navier:Parameter-Coverage>
 
 The model uses a Matérn-$5\/2$ kernel on the three-dimensional $XX$-domain to ensure sufficient differentiability for conditioning on the #acr("PDE"). For $PP$, it uses a deep kernel that transforms the two input parameters through two $32$-dimensional hidden layers to a four-dimensional Matérn-$3\/2$ base kernel.
 
 For training, the batch size is two; chosen smaller than in the other experiments because of the larger $n_X$. Other than that, training follows the same setup as in the other examples, stretched over more steps due to the smaller batch size.
 
+=== PDE Conditioning
+
 After training and data conditioning, the Gaussian operator is additionally conditioned on the #acr("PDE"). This is not possible directly, because the Navier-Stokes equation is nonlinear. It is possible
 to nevertheless do so approximately by linearizing it first. The linearization is performed
 around a reference solution $m$ with perturbation $v=u - m$.
-#figure(
-  image("Figures/Navier/Parameter-Coverage.pdf", width: 100%),
-  caption: [. #hash-link("3001e4ab")],
-) <fig:Navier:Parameter-Coverage>
 
 #figure(
   image("Figures/Navier/RMSE-linearizations.pdf", width: 100%),
