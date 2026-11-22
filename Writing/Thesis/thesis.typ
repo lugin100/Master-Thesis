@@ -479,8 +479,6 @@ The experiments have been performed in a sequential fashion, and not all figures
 
 == Burgers Equation
 
-=== Problem Description
-
 This example concerns Burgers Equation, a nonlinear #acr("PDE"), in one spatial dimension @exponax:
 
 $ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $<eq:Burgers>
@@ -839,8 +837,22 @@ The implementation for this metric uses a script by Maximilian Dax. The sole mod
 ) <fig:GW:Mismatch-Boxplot>
 
 
+
 == Navier Stokes
 
+This example concerns the two-dimensional Navier-Stokes equation in streamfunction-vorticity formulation @exponax:
+$ dvp(u, t) + b (vec(1, -1) dot.o nabla (laplace^(-1) u)) dot nabla u = lambda u + v nabla u $
+where $b=1$ is the vorticity convection scale, $lambda$ is the drag coefficient and $v$ is the diffusion coefficient. This example is different to the first two examples not only because it considers a different #acr("PDE"), but because the solutions are defined on a two-dimensional spatial domain, which will require more training data points on $XX$. Also, the operator does not learn the solution from an initial condition, but for varying coefficients $(lambda, v)$ for a fixed initial condition. This fixed initial condition is chosen as two Gaussian blobs on the spatial domain. The space from which the parameters are sampled is large, spanning four orders of magnitude for drag and diffusivity. Because of this large parameter space, some solutions hardly change from the initial condition during the consiered time interval $[0,2]$, while others are almost completely diffused to a constant value at $t=2$. For the datasets, the parameters are sampled log-uniformly, as shown in @fig:Navier:Parameter-Coverage.
+The dataset sizes are $n_P_"train"=1000$, $n_P_"cond"=512$ and $n_P_"val"=64$. All of them contain values at $20$ time points and $20$ spatial points per dimension, leading to $n_X=8000$.
+
+
+The model uses a Matérn-$5\/2$ kernel on the three-dimensional $XX$-domain to ensure sufficient differentiability for conditioning on the #acr("PDE"). For $PP$, it uses a deep kernel that transforms the two input parameters through two $32$-dimensional hidden layers to a four-dimensional Matérn-$3\/2$ base kernel.
+
+For training, the batch size is two; chosen smaller than in the other experiments because of the larger $n_X$. Other than that, training follows the same setup as in the other examples, stretched over more steps due to the smaller batch size.
+
+After training and data conditioning, the Gaussian operator is additionally conditioned on the #acr("PDE"). This is not possible directly, because the Navier-Stokes equation is nonlinear. It is possible
+to nevertheless do so approximately by linearizing it first. The linearization is performed
+around a reference solution $m$ with perturbation $v=u - m$.
 #figure(
   image("Figures/Navier/Parameter-Coverage.pdf", width: 100%),
   caption: [. #hash-link("3001e4ab")],
