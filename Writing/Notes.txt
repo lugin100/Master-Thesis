@@ -58,10 +58,13 @@ Weaknesses:
 		(Seen that some examples are overconfident, some are underconfident. But sometimes fixed through physics information)
 	- Does not exploit semantics of parameters (e.g. discretized IC)
 
+	- Large functionals become expensive
+
+
 Possible extensions:
 	- Multi-output (systems of DEs)
 	- condition on nonlinear PDEs
-	- inverse problems
+	- joint modelling, inference over posterior parameters given solution (directly learn inverse)
 	- FVM
 	- data variance
 

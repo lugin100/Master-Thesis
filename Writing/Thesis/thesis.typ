@@ -900,11 +900,39 @@ The example on the wave equation shows that conditioning on a linear #acr("PDE")
 
 In the practically highly relevant example of gravitational wave surrogate modelling, the Gaussian operator is used to replace multiple independent machine learning models with a single model that generalizes across time. While its demonstrated performance is far behind the state of the art without further engineering work, it demonstrates the versatility and applicability of the novel approach to real-world problems.
 
-
+#inline-note[Write results of Navier Stokes experiment]
 
 == Strengths
 
+- Amortization: Without data conditioning, can be seen as a numerical PDE solver. With  data conditioning, improves predictions from more data, which numerical methods can not.
+
+- Flexibility: Parameterization to learn over can be anything that can be put into a deep kernel: ICs, parameters, mixes thereof. Applicable to a diverse set of problems.
+
+- Probabilistic treatment: Provides structured uncertainty estimate, important for e.g. downstream tasks or active learning
+
+- Physical information incorporation: Can encode many types of information about the problem (sometimes need to linearize), with or without uncertainty. Improves model's accuracy, improves model's calibration even more, provides physical grounding and helps with ood data.
+
+- Data-efficient: Is especially suitable to settings where data is expensive/sparse, because relative impact of physics conditioning is larger, and inference is very quick with small conditioning sets
+
+- Differentiable: Model is "just a GP", with NN kernel features, so it is theoretically differentiable. Written in jax, so just use autodiff on the prediction!
+Useful to develop a differentiable surrogate for non-differentiable simulators, for example for differentiable NPE. Can also be used to acquire e.g. $dvp(m,t)$ for PDE linearization around previous prediction!
+
 == Weaknesses
+
+- Kronecker assumption: In order for the covariance to factor into Kronecker structure, the data must contain every combination from $P_"cond"$ and $X_"cond"$. But this is the natural way to generate data, and the same assumption that neural operator training uses. Also, it is unclear how strong the product assumption of @eq:multiplicativity is. But it is used in other research too, and results seem to be good.
+
+- Zero data uncertainty: Model is not fully probabilistic. Could introduce data uncertainty $Sigma eq.not 0$ Could still precompute $C_(11)$ efficiently through the Eigenvalue instead of Cholesky decomposition, but the result would lose Kronecker structure, making the computation of $C_(21)$ more expensive.
+
+- Functional conditioning scaling: $k(cal(L),cal(L)$ is dense and must be inverted, so inference scales with $l^3$ like standard GP inference. Especially important when recomputing $k(cal(L),cal(L)$ for every trajectory prediction.
+
+- Discretized physical information: Functionals are only enforced at finite locations, even if they hold across all domain values. E.g. a BC holds for all $t$, but conditioning enforces it only at finite points in $t$. Denser grid -> More expensive according to previous points.
+
+- Parameter semantics: Due to flexibility in parameterization, deep kernel must learn what each parameter means. If given the initial condition, the model should have zero error at $t=0$, but it does not.
+Not resolution-invariant like FNOs are.
+
+- No calibration guarantee: On OOD data, the prediction of the DKL network can be anything, and hence, posterior variance could be very small, which is misleading for OOD data. However, standard GPs also have no guarantee of calibration and the problem hasn't been observed experimentally.
+
+
 
 == Outlook
 
