@@ -197,6 +197,24 @@ def plot_initial_conditions(S, ics, title, alt_color=False, label=None, ax=None)
     return ax
 
 
+def plot_2d_state(S, u):
+    fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+    ax.view_init(elev=30, azim=30)
+    # Scale z axis such that truth and pred are always visible
+    # vmin, vmax = (0., 0.6)
+
+    kwargs = {
+        "label": "True Solution",
+        #    "vmin": vmin,
+        #    "vmax": vmax,
+        "alpha": 0.7,
+    }
+    # print(vmin, vmax)
+    ax.plot_surface(S[0], S[1], u, **kwargs, cmap="viridis")
+    ax.set_zlim(0.0, 3.6)
+    return ax
+
+
 def plot_RMSEs(ground_truth, predictions, RMSE, T_test, S_test, labels):
     if not isinstance(predictions, list):
         predictions = [predictions]
