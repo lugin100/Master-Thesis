@@ -942,7 +942,7 @@ Split $k_X$ further in the same way into e.g. $k_T dot k_S$. Kernel matrices wou
 
 Could also do extension to multi-output GPs, for example with the intrinsic coregionalization model. This fits perfectly into the existing structure, because it uses the same Kronecker exploitation in order to map a single latent GP to multiple outputs. This would enable modelling of multi-channel PDEs or all modes simultaneously in the GW example, with only little added computational cost.
 
-In line with idea of enforcing constraints not just at discrete points: Condition on FVM information
+In line with idea of enforcing constraints not just at discrete points: Condition on FVM information, as proposed by #cite(<FVM>, form: "prose").
 
 #pagebreak()
 
