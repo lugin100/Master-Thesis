@@ -923,12 +923,11 @@ Useful to develop a differentiable surrogate for non-differentiable simulators, 
 
 - Zero data uncertainty: Model is not fully probabilistic. Could introduce data uncertainty $Sigma eq.not 0$ Could still precompute $C_(11)$ efficiently through the Eigenvalue instead of Cholesky decomposition, but the result would lose Kronecker structure, making the computation of $C_(21)$ more expensive.
 
-- Functional conditioning scaling: $k(cal(L),cal(L)$ is dense and must be inverted, so inference scales with $l^3$ like standard GP inference. Especially important when recomputing $k(cal(L),cal(L)$ for every trajectory prediction.
+- Functional conditioning scaling: $k(cal(L),cal(L))$ is dense and must be inverted, so inference scales with $l^3$ like standard GP inference. Especially important when recomputing $k(cal(L),cal(L))$ for every trajectory prediction.
 
 - Discretized physical information: Functionals are only enforced at finite locations, even if they hold across all domain values. E.g. a BC holds for all $t$, but conditioning enforces it only at finite points in $t$. Denser grid -> More expensive according to previous points.
 
-- Parameter semantics: Due to flexibility in parameterization, deep kernel must learn what each parameter means. If given the initial condition, the model should have zero error at $t=0$, but it does not.
-Not resolution-invariant like FNOs are.
+- Parameter semantics: Due to flexibility in parameterization, deep kernel must learn what each parameter means. If given the initial condition, the model should have zero error at $t=0$, but it does not. Not resolution-invariant like FNOs are.
 
 - No calibration guarantee: On OOD data, the prediction of the DKL network can be anything, and hence, posterior variance could be very small, which is misleading for OOD data. However, standard GPs also have no guarantee of calibration and the problem hasn't been observed experimentally.
 
@@ -936,6 +935,14 @@ Not resolution-invariant like FNOs are.
 
 == Outlook
 
+Approach is promising
+
+Most weaknesses are not inherent but can be overcome with smarter implementation:
+Split $k_X$ further in the same way into e.g. $k_T dot k_S$. Kernel matrices would then be products of three, not two Kronecker factors. All the algebraic tricks that make inference quick still work, because they generalize to more than two Kronecker factors. Inference would become even more scalable: Cost in terms of conditioning data would be $cal(O)(n_P^2 + n_T^2 + n_S^2)$ instead of $cal(O)(n_P^2 + (n_T n_S)^2)$. Also, could condition e.g. functional that concerns only $S$ and holds for all $p, t$ directly on $k_S$ instead of on $k_X$. This would mean one condition that is applied $forall t$, instead of many conditions that hold only at selected points. => Gives more information and is at the same time less computationally intensive.
+
+Could also do extension to multi-output GPs, for example with the intrinsic coregionalization model. This fits perfectly into the existing structure, because it uses the same Kronecker exploitation in order to map a single latent GP to multiple outputs. This would enable modelling of multi-channel PDEs or all modes simultaneously in the GW example, with only little added computational cost.
+
+In line with idea of enforcing constraints not just at discrete points: Condition on FVM information
 
 #pagebreak()
 
