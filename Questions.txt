@@ -355,3 +355,9 @@ Feedback for discussion/results?
 Specific requirements for code?
 
 Any different plots? (I have the same kind of plot very often)
+
+What about plots for Navier Stokes in particular? Kinda hard to visualize because 2d.
+
+Exponax makes no statement about used units. Okay to leave everything as dimensionless?
+
+Leave out experiments with PDE conditioning on Burgers equation?
