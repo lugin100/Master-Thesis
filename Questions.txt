@@ -349,15 +349,24 @@ Meeting Tim 23.11
 -----------------
 
 Feedback for writing?
+-> Received for section 1&2, more sections coming
 
 Feedback for discussion/results?
+-> Discussed these, will incroporate into writing
 
 Specific requirements for code?
+-> Make repo public and add link to thesis
 
 Any different plots? (I have the same kind of plot very often)
 
 What about plots for Navier Stokes in particular? Kinda hard to visualize because 2d.
+-> definitely need some visualization for the problem, "static animation" with 3d plots would be fine, first and last point are also good idea
 
 Exponax makes no statement about used units. Okay to leave everything as dimensionless?
+-> Yes, maybe one sentence in the beginning of the experiments section to mention this
 
 Leave out experiments with PDE conditioning on Burgers equation?
+-> No, more results is better. Say what I did and say that better results are coming in another example.
+
+Do I need a German abstract?
+-> Yes
