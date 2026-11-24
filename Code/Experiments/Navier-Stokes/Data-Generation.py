@@ -15,9 +15,11 @@ def _():
     from utils.Plotting import (
         plot_parameter_coverage_2D,
         plot_trajectory_animation_2D,
+        plot_2d_state,
         save,
     )
     from utils.Training import load_dataset
+    import matplotlib.pyplot as plt
 
     jax.config.update("jax_enable_x64", True)  # Double precision
 
@@ -30,8 +32,10 @@ def _():
         jnp,
         load_dataset,
         mo,
+        plot_2d_state,
         plot_parameter_coverage_2D,
         plot_trajectory_animation_2D,
+        plt,
         prefix,
         save,
     )
@@ -149,7 +153,11 @@ def _(
         trajectories = trajectories.ravel()
         jnp.savez(path, P=P_test, X=X_test, y=trajectories)
 
-    return generate_dense_data, generate_sparse_data
+    return (
+        compute_numerical_ground_truth,
+        generate_dense_data,
+        generate_sparse_data,
+    )
 
 
 @app.cell
@@ -189,7 +197,7 @@ def _(Path, generate_sparse_data, load_dataset, prefix):
     if not _path.exists():
         generate_sparse_data(_seed, n_P_cond, _path)
     P_cond, X_cond, y_cond = load_dataset(_path)
-    return
+    return (P_cond,)
 
 
 @app.cell
@@ -232,11 +240,16 @@ def _(
 
 
 @app.cell
-def _(P_test, P_train, P_val, plot_parameter_coverage_2D, save):
+def _(P_cond, P_test, P_train, P_val, plot_parameter_coverage_2D, save):
     # Plot Parameter coverage
     _plot = plot_parameter_coverage_2D(
-        [P_train, P_val, P_test],
-        dataset_labels=["P_train", "P_val", "P_test"],
+        [P_train, P_cond, P_val, P_test],
+        dataset_labels=[
+            r"$P_\textrm{train}$",
+            r"$P_\textrm{cond}$",
+            r"$P_\textrm{val}$",
+            r"$P_\textrm{test}$",
+        ],
         axis_labels=["Diffusivity", "Drag"],
     )
     save(_plot, "Experiments/Navier-Stokes/Plots/Parameter-Coverage")
@@ -250,6 +263,86 @@ def _(S_test, mo, plot_trajectory_animation_2D, y_test):
     # print(P_test[_index_P_test])
     plot_trajectory_animation_2D(S_test, y_test[_index_P_test])
     mo.video("Experiments/Animation-Buffer/animation.mp4")
+    return
+
+
+@app.cell
+def _(
+    S_test,
+    compute_numerical_ground_truth,
+    dT_test,
+    jnp,
+    n_S_test,
+    n_T_test,
+    plot_2d_state,
+    plt,
+    save,
+):
+    fig = plt.figure(figsize=(22 / 2.54, 26 / 2.54))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1, 1, 1], hspace=0.1, wspace=0.01)
+    # Top plot: centered, same size as the other plots
+    ax_top = fig.add_subplot(gs[0, :], projection="3d")
+    gs_top = gs[0, :].subgridspec(1, 2, wspace=0)
+    ax_top.remove()
+    ax_top = fig.add_subplot(gs_top[0, 0])
+    ax_top.remove()
+    ax_top = fig.add_subplot(gs_top[0, 1])
+    ax_top.remove()
+
+    # Centered subplot using a nested grid
+    gs_top = gs[0, :].subgridspec(1, 3, width_ratios=[1, 1, 1])
+    ax1 = fig.add_subplot(gs_top[0, 1], projection="3d")
+
+    # Bottom four plots
+    ax2 = fig.add_subplot(gs[1, 0], projection="3d")
+    ax3 = fig.add_subplot(gs[1, 1], projection="3d")
+    ax4 = fig.add_subplot(gs[2, 0], projection="3d")
+    ax5 = fig.add_subplot(gs[2, 1], projection="3d")
+
+    # 1. Initial condition
+    _params = {"drag": jnp.array([10**0]), "diffusivity": jnp.array([10 ** (-1)])}
+    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
+    plot_2d_state(S_test, _u[0, 0], zmax=0.6, title=r"$t=0$", ax=ax1)
+    ax1.set_zlabel(r"$u$")
+
+    # 2. drag = 10^0, diffusivity = 10^-1
+    _params = {"drag": jnp.array([10**0]), "diffusivity": jnp.array([10 ** (-1)])}
+    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
+    plot_2d_state(
+        S_test, _u[0, -1], zmax=0.6, title=r"$t=2,\ \lambda=10^0,\ v=10^{-1}$", ax=ax2
+    )
+
+    # 3. drag = 10^-4, diffusivity = 10^-1
+    _params = {"drag": jnp.array([10 ** (-4)]), "diffusivity": jnp.array([10 ** (-1)])}
+    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
+    plot_2d_state(
+        S_test,
+        _u[0, -1],
+        zmax=0.6,
+        title=r"$t=2,\ \lambda=10^{-4},\ v=10^{-1}$",
+        ax=ax3,
+    )
+
+    # 4. drag = 10^0, diffusivity = 10^-5
+    _params = {"drag": jnp.array([10**0]), "diffusivity": jnp.array([10 ** (-5)])}
+    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
+    plot_2d_state(
+        S_test, _u[0, -1], zmax=3.6, title=r"$t=2,\ \lambda=10^0,\ v=10^{-5}$", ax=ax4
+    )
+
+    # 5. drag = 10^-4, diffusivity = 10^-5
+    _params = {"drag": jnp.array([10 ** (-4)]), "diffusivity": jnp.array([10 ** (-5)])}
+    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
+    plot_2d_state(
+        S_test,
+        _u[0, -1],
+        zmax=0.6,
+        title=r"$t=2,\ \lambda=10^{-4},\ v=10^{-5}$",
+        ax=ax5,
+    )
+
+    fig.gca()
+    save(fig, "Experiments/Navier-Stokes/Plots/Problem-Examples")
     return
 
 

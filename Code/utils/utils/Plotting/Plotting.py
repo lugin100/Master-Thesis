@@ -6,6 +6,7 @@ import matplotlib.style
 from matplotlib.animation import FuncAnimation
 from matplotlib.ticker import FixedLocator, ScalarFormatter
 from matplotlib import font_manager
+from matplotlib.colors import LinearSegmentedColormap
 
 import tueplots
 from tueplots import bundles
@@ -197,21 +198,24 @@ def plot_initial_conditions(S, ics, title, alt_color=False, label=None, ax=None)
     return ax
 
 
-def plot_2d_state(S, u):
-    fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+def plot_2d_state(S, u, zmax=None, ax=None, title=None):
+    if ax is None:
+        fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
     ax.view_init(elev=30, azim=30)
     # Scale z axis such that truth and pred are always visible
-    # vmin, vmax = (0., 0.6)
-
+    middle_cmap = LinearSegmentedColormap.from_list(
+        "middle_cmap", plt.get_cmap("gray")(np.linspace(0.25, 0.75, 256))
+    )
     kwargs = {
         "label": "True Solution",
-        #    "vmin": vmin,
-        #    "vmax": vmax,
-        "alpha": 0.7,
+        "alpha": 1.0,
+        "cmap": middle_cmap,
     }
-    # print(vmin, vmax)
-    ax.plot_surface(S[0], S[1], u, **kwargs, cmap="viridis")
-    ax.set_zlim(0.0, 3.6)
+    ax.plot_surface(S[0], S[1], u, **kwargs)
+    ax.set_zlim(0.0, zmax)
+    ax.set_xlabel(r"$S_1$")
+    ax.set_ylabel(r"$S_2$")
+    ax.set_title(title)
     return ax
 
 
@@ -497,7 +501,7 @@ def plot_trajectory_animation_2D(S, truth, pred=None, std=None):
 def plot_parameter_coverage_2D(parameter_sets, dataset_labels, axis_labels):
     plt.figure(figsize=figsize)
     for P, label, c in zip(parameter_sets, dataset_labels, colors):
-        plt.scatter(P[:, 0], P[:, 1], marker=".", s=5.0, label=label, c=c)
+        plt.scatter(P[:, 0], P[:, 1], marker="x", s=8.0, label=label, c=c)
     plt.xscale("log")
     plt.yscale("log")
     plt.grid(True)
