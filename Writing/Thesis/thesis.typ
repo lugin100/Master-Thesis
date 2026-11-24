@@ -207,18 +207,10 @@ This enables the #acr("FNO") to learn non-local interactions on the function's d
 Through the discretization, the input and output of the #acr("FNO") are again vectors, which makes the computations tractable, but the #acr("FNO") interprets the input as samples of the input function. The difference to a standard neural network is that it accepts arbitrary discretizations of the input function and can predict arbitrary discretizations of the output function. The learned mapping is resolution-invariant, meaning that the operator that is applied is invariant under the resolution of the used discretization.
 Additionally, the Fourier transform assumes periodicity in the intermediate function representations, which acts as an inductive bias in the #acr("FNO") architecture that makes periodic solutions easier to learn.
 
-
-#inline-note[Missing background chapters?]
-//== Simulation-Based Inference
-
-//== Gravitational Wave Surrogate Modelling
-
 #pagebreak()
-
 = Methodology
 
 This chapter first presents the mathematical framework and ideas and then the implementation for combining Gaussian process operators with conditioning on physical information.
-
 
 == Setup
 
@@ -485,13 +477,16 @@ In all of them, the choice of optimization algorithm is ``` Adamw``` @adamw and 
 
 The experiments have been performed in a sequential fashion, and not all figures can be reproduced from the final repository state to keep it small. To assure reproducibility, all figures contain a link to the repository state (commit) that generated the plot.
 
+The experiments in @sec:Burgers, @sec:Wave and @sec:Navier use ``` exponax```, a numerical PDE solver by #cite(<exponax>, form: "prose"), to generate the datasets. ``` Exponax``` uses dimensionless units, which is adopted throughout these chapters.
+
 == Burgers Equation
+<sec:Burgers>
 
 This example concerns Burgers Equation, a nonlinear #acr("PDE"), in one spatial dimension @exponax:
 
 $ (partial u)/(partial t) + 1/2 (partial u^2)/(partial s) = nu (partial^2 u)/(partial s^2) $<eq:Burgers>
 
-It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on dimensionless units $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic #acrpl("BC"). The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
+It is fundamental to applications in fluid mechanics, nonlinear acoustics and traffic flow. However, for this example, no specific application is chosen. Instead, it is considered on $T in [0, 5]$, $S in [0, 5]$, with the diffusion coefficient $nu = 1$ and periodic #acrpl("BC"). The Gaussian operator shall learn the mapping from an initial condition $u(t=0,s)$ to the full trajectory $u(t,s)$. \
 The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 #acrpl("IC") drawn from this distribution.
 #figure(
   image("Figures/Burgers/Data/IC-Samples.pdf", width: 100%),
@@ -504,7 +499,7 @@ The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency
   caption: [An exemplary ground truth trajectory following Burgers equation. #hash-link("bf0dd5bc")],
 ) <fig:burgers-ground-truth>
 
-@fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```, a numerical PDE solver by #cite(<exponax>, form: "prose"). The dynamics are stronger in the first half of the obsered timeframe and slower in the second half. In particular, at the beginning, the solution forms a shockwave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shockwave and its location in space varies across samples.
+@fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```. The dynamics are stronger in the first half of the observed timeframe and slower in the second half. In particular, at the beginning, the solution forms a shockwave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shockwave and its location in space varies across samples.
 For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. This yields $n_X_"train" = 280$. The #acr("IC") is discretized on $n_P_"train" = 80$ points.
 
 === Model
@@ -696,6 +691,7 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
 
 
 == Wave Equation
+<sec:Wave>
 
 This example concerns the one-dimensional wave equation @exponax:
 $ (partial^2 u)/(partial t^2) = c^2 (partial^2 u)/(partial x^2), quad c=1 $
@@ -752,6 +748,7 @@ The model calibration (see @fig:Wave:Calibration-PIGO) also improves considerabl
 
 
 == Gravitational Wave Surrogate Modelling
+<sec:GW>
 
 This section concerns surrogate modelling of #acrpl("GW"), a practically very relevant problem in astrophysics @GW-Surrogates-General. #acrpl("GW") are very weak signals emitted by accelerating masses. When two massive black holes spiral around each other and merge, they emit a characteristic gravitational waveform that can be detected on earth through for example the Laser Interferometer Gravitational-Wave Observatory (LIGO) @LIGO.
 These signals are important for several reasons such as the validation of general relativity theory, advances in the quantum field theory of gravity and understanding of galaxy evolution @NR-Cost.
@@ -847,6 +844,7 @@ The implementation for this metric uses a script by Maximilian Dax. The sole mod
 
 
 == Navier Stokes
+<sec:Navier>
 
 This example concerns the two-dimensional Navier-Stokes equation in streamfunction-vorticity formulation @exponax:
 $ dvp(u, t) + b (vec(1, -1) dot.o nabla (laplace^(-1) u)) dot nabla u = lambda u + v nabla u $
@@ -911,18 +909,22 @@ In the practically highly relevant example of gravitational wave surrogate model
 
 == Strengths
 
-- Amortization: Without data conditioning, can be seen as a numerical PDE solver. With  data conditioning, improves predictions from more data, which numerical methods can not.
+The proposed physics-informed Gaussian operator algorithm is...
 
-- Flexibility: Parameterization to learn over can be anything that can be put into a deep kernel: ICs, parameters, mixes thereof. Applicable to a diverse set of problems.
+*Amortized:* Gaussian processes with physics-conditioning on #acrpl("PDE") generalize linear #acr("PDE") solvers. With the Gaussian operator addition, they can utilize known trajectories as training data to make quick and accurate predictions on unseen initial value problem instances. Through precomputations with the training and conditioning data, the amortized inference takes only $cal(O)(n_P_"cond"^2 + n_X_"cond"^2)$ time.
 
-- Probabilistic treatment: Provides structured uncertainty estimate, important for e.g. downstream tasks or active learning
+*Incorporating physical information:*
+It is possible to incorporate a large class of information about the modelled solutions, optionally with attributed uncertainty. As demonstrated, this improves the model's accuracy and calibration. It can also provide physical grounding and improve predictions on #acr("OOD") data.
 
-- Physical information incorporation: Can encode many types of information about the problem (sometimes need to linearize), with or without uncertainty. Improves model's accuracy, improves model's calibration even more, provides physical grounding and helps with ood data.
+*Flexible:* The parameterization over which the Gaussian operator amortizes can be chosen freely, as long as it can be input into a (deep) kernel. This gives flexibility to amortize over initial conditions, #acr("PDE") parameters. This makes the proposed algorithm applicable to a wide set of problems. @sec:Wave highlights this by amortizing over initial values and initial velocities simultaneously.
 
-- Data-efficient: Is especially suitable to settings where data is expensive/sparse, because relative impact of physics conditioning is larger, and inference is very quick with small conditioning sets
+*Probabilistic:* The Gaussian operator provides structured uncertainty estimates that depend on the functional's uncertainty and can be calibrated. This is useful for example for downstream tasks with risk assessment or active learning.
 
-- Differentiable: Model is "just a GP", with NN kernel features, so it is theoretically differentiable. Written in jax, so just use autodiff on the prediction!
-Useful to develop a differentiable surrogate for non-differentiable simulators, for example for differentiable NPE. Can also be used to acquire e.g. $dvp(m,t)$ for PDE linearization around previous prediction!
+
+*Data-efficient:* The model is particularly suited to settings where data is scarce, since the relative impact of physics-conditioning is larger in this setting and the inference is quicker in comparison to model's with larger conditioning sets.
+
+*Differentiable:* The #acr("PIGO")'s predictions are calculated as compositions of the mean and kernel functions, including neural networks in deep kernel learning, so it is differentiable. Since the implementation uses ``` jax```, autodiff can be used to compute derivatives of predictions. The #acr("PIGO") is thus a differentiable surrogate for (possibly indifferentiable) simulators. This is useful for example for differentiable neural posterior estimation @NPE-differentiable. \
+It could potentially also be used to obtain space and time derivatives of the #acr("GO") predictions required for linearization of nonlinear #acrpl("PDE") around #acr("GO") predictions.
 
 == Weaknesses
 
