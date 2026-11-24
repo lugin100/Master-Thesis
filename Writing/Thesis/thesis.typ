@@ -69,6 +69,7 @@
   "PIGO": ("Physics-informed Gaussian Operator"),
   "GP": ("Gaussian Process", "Gaussian Processes"),
   "FNO": ("Fourier Neural Operator"),
+  "DKL": ("Deep Kernel Learning"),
   "RMSE": ("Root Mean Square Error"),
   "CRPS": ("Continuously Ranked Probability Score"),
   "BC": ("Boundary Condition"),
@@ -241,7 +242,7 @@ Here, $y_L in RR^l$ is the (uncertain) true value of the functional evaluated on
 As is usual in #acr("GP") regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
 For the purpose of learning a #acr("DE") solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic #acr("DE") from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
 In practice, this means that simple, off-the-shelf kernels are unable to capture the complexity of the true function even with optimized hyperparameters. Another problem is that the parameter space can be rather high-dimensional, for example when encoding the intitial function at disretized points in space. \
-For these reasons, this work uses deep kernel learning, a technique first described by #cite(<DKL>, form: "prose"). Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
+For these reasons, this work uses #acr("DKL"), a technique first described by #cite(<DKL>, form: "prose"). Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
 $ k_P (p,p') = k_"base" (f(p), f(p')) $
 The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$.
 
@@ -297,7 +298,7 @@ For example, $C_(21) = (C_(11)^(-1)k(Z_"cond", cal(L)))^T = (C_(11)^(-1) (k_P (P
 
 Gaussian processes aren't novel, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon #acrpl("GP") from the ``` probnum``` package @probnum.
 For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
-+ The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the deep kernel learning and training.
++ The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the #acr("DKL") and training.
 + The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
 
 #inline-note[Rewrite this paragraph]
@@ -346,7 +347,7 @@ table(
 <sec:prior-definition>
 
 The first modelling step is to define two independent priors on the spaces $PP$ and $XX$. This is very close to the ``` GPJax``` implementation. There are three differences:
-- A ``` DeepKernelFunction``` object is implemented following #cite(<DKL-impl>, form: "prose") to facilitate deep kernel learning as explained in @sec:dkl.
+- A ``` DeepKernelFunction``` object is implemented following #cite(<DKL-impl>, form: "prose") to facilitate #acr("DKL") as explained in @sec:dkl.
 - The implementation of the Matérn family of kernels is changed for the following reason: Matérn-$nu$ as a function of its arguments $x,x'$ is in $C^(2(nu - 1/2))$. This means that Matérn-$1/2$ is indifferentiable, Matérn-$3/2$ is twice differentiable and Matérn-$5/2$ is four times differentiable at the point $x=x'$. This is practically relevant because the functional condition might differentiate its input function, which is applied twice to the kernel to compute $k(cal(L), cal(L))$. For example, when conditioning on a second order PDE, $k(cal(L), cal(L))$ relies on the fourth derivative of the kernel. Only Matérn-$5/2$ is theoretically equipped to handle this. Even then, the standard GPJax implementation fails, because the fourth-order autodifferentiation of the kernel fails numerically, producing NaNs. To prevent this, the implementation of the Matérn kernels is changed to resort to its $2(nu - 1/2)$-order Taylor expansion when $x approx x'$, which guarantees sufficient stable differentiation, because autodiff has to differentiate a simple polynomial. Higher Taylor orders are unnecessary because they vanish for the use case $x=x'$. This is a failure case that even ``` linpde-gp``` does not properly remedy. The analytic derivatives are not implemented for multidimensional Matérn-kernels, and the implementation resorts to the unstable autodiff.
 
 - A ``` SeparablePrior``` object is exposed that combines two priors on separate domains to represent the prior on the joint domain $PP times XX$.
@@ -473,7 +474,7 @@ Calling the posterior with a single $p_"test"$ yields a function that can be eva
 <sec:experiments>
 
 This section presents the application of #acr("PIGO") to multiple example problems.
-In all of them, the choice of optimization algorithm is ``` Adamw``` @adamw and the neural network for deep kernel learning is a fully connected network with sigmoid activation; implemented in equinox @equinox.
+In all of them, the choice of optimization algorithm is ``` Adamw``` @adamw and the neural network for #acr("DKL") is a fully connected network with sigmoid activation; implemented in equinox @equinox.
 
 The experiments have been performed in a sequential fashion, and not all figures can be reproduced from the final repository state to keep it small. To assure reproducibility, all figures contain a link to the repository state (commit) that generated the plot.
 
@@ -937,7 +938,7 @@ It is possible to incorporate a large class of information about the modelled so
 
 *Data-efficient:* The model is particularly suited to settings where data is scarce, since the relative impact of physics-conditioning is larger in this setting and the inference is quicker in comparison to model's with larger conditioning sets.
 
-*Differentiable:* The #acr("PIGO")'s predictions are calculated as compositions of the mean and kernel functions, including neural networks in deep kernel learning, so it is differentiable. Since the implementation uses ``` jax```, autodiff can be used to compute derivatives of predictions. The #acr("PIGO") is thus a differentiable surrogate for (possibly indifferentiable) simulators. This is useful for example for differentiable neural posterior estimation @NPE-differentiable. \
+*Differentiable:* The #acr("PIGO")'s predictions are calculated as compositions of the mean and kernel functions, including neural networks in #acr("DKL"), so it is differentiable. Since the implementation uses ``` jax```, autodiff can be used to compute derivatives of predictions. The #acr("PIGO") is thus a differentiable surrogate for (possibly indifferentiable) simulators. This is useful for example for differentiable neural posterior estimation @NPE-differentiable. \
 It could potentially also be used to obtain space and time derivatives of the #acr("GO") predictions required for linearization of nonlinear #acrpl("PDE") around #acr("GO") predictions.
 
 == Weaknesses
