@@ -942,19 +942,24 @@ It could potentially also be used to obtain space and time derivatives of the #a
 
 == Weaknesses
 
-- Kronecker assumption: In order for the covariance to factor into Kronecker structure, the data must contain every combination from $P_"cond"$ and $X_"cond"$. But this is the natural way to generate data, and the same assumption that neural operator training uses. Also, it is unclear how strong the product assumption of @eq:multiplicativity is. But it is used in other research too, and results seem to be good.
+The algorithm as implemented in this work has a number of weaknesses.
 
-- Zero data uncertainty: Model is not fully probabilistic. Could introduce data uncertainty $Sigma eq.not 0$ Could still precompute $C_(11)$ efficiently through the Eigenvalue instead of Cholesky decomposition, but the result would lose Kronecker structure, making the computation of $C_(21)$ more expensive.
-
-- Functional conditioning scaling: $k(cal(L),cal(L))$ is dense and must be inverted, so inference scales with $l^3$ like standard GP inference. Especially important when recomputing $k(cal(L),cal(L))$ for every trajectory prediction.
-
-- Discretized physical information: Functionals are only enforced at finite locations, even if they hold across all domain values. E.g. a BC holds for all $t$, but conditioning enforces it only at finite points in $t$. Denser grid -> More expensive according to previous points.
-
-- Parameter semantics: Due to flexibility in parameterization, deep kernel must learn what each parameter means. If given the initial condition, the model should have zero error at $t=0$, but it does not. Not resolution-invariant like FNOs are.
-
-- No calibration guarantee: On OOD data, the prediction of the DKL network can be anything, and hence, posterior variance could be very small, which is misleading for OOD data. However, standard GPs also have no guarantee of calibration and the problem hasn't been observed experimentally.
+*Kronecker assumption:* In order for the data Gram matrix to factor into Kronecker structure, the assumption of multiplicative kernels in $PP$ and $XX$ must be made (see @eq:multiplicativity. It is unclear how this affects the theoretical properties of the model, such as its expressiveness. However, this assumption has been used successfully in existing research @Gaussian-Operator and does not seem to inhibit
+good models in the experiments codnucted in this thesis. \
+For Gram matrix Kronecker structure, the second necessary assumption is that the data must contain every combination from $P_"cond"$ and $X_"cond"$. This matches the natural way in which data would be created from numerical methods: Producing trajectories on the same grid for every parameter setting. Also, the same assumption is used in most operator learning settings.
 
 
+*Neglected data uncertainty:* Assuming $Sigma = 0$ holds the model back from being fully probabilistic. When data comes from a highly accurate numerical simulator, this is not as important, but for other settings, the data can be an important source of uncertainty that is ignored in the curent implementation. It would be possible to extend the algorithm to accept data uncertainty. For diagonal $Sigma$, it would still be possible to efficiently compute linear systems with $k(Z_"cond",Z_"cond") + Sigma$ using the Eigenvalue decomposition. However, the results of these computations would be dense, since the addition with $Sigma$ prohibits a Kronecker factorization.
+Hence, subsequent computations in the inference algorithm become slower in this case.
+
+*Scaling of functional conditioning:* The matrix $k(cal(L),cal(L)) in RR^(l times l)$ is dense, and thus, inference with functional conditions costs $cal(O)(l^3)$.
+This becomes expensive for functionals that enforce conditions at many collocation points. It is especially problematic when $k(cal(L),cal(L))$ (and its decomposition) must be recomputed for every test trajectory. To counter this, approximate inference techniques can be used @Kiss-GP @IterGP.
+
+*Discretized physical information:* Functionals always act on the solution $u$ as a function of its whole domain. Some conditions only depend on one coordinate while being independent of another. For example, a #acr("BC") is a condition on space that holds independent of time. The conditioning acting on the whole domain enforces it only at finite points in time. The number of conditioning points trades how densly the condition is enforced with how large (and thus expensive) the functional becomes.
+
+*No resolution invariance:* The proposed algorithm learns an operator in the sense that it predicts a function that can be evaluated at any point. However, in typical operator learning, the model input is also a (arbitrarily discretized) function, whereas in the Gaussian operator, it is a fixed parameter set. Neural operators exibit resolution invariance when inferring from different discretizations, while the Gaussian operator can only accept one discretization fixed in the modelling stage.
+
+*No calibration guarantee:* On #acr("OOD") data, no guarantees about the prediction of the #acr("DKL") network can be made. Subsequently, the posterior variance could possibly be small on uncorrelated data points, when they are mapped to similar kernel features. This would lead to confident predictions on data that the model should be uncertain about. However, standard #acrpl("GP") also have no guarantee of calibration and the problem has not been observed experimentally in the #acr("OOD") data analysis.
 
 == Outlook
 
