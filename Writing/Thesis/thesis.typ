@@ -919,7 +919,7 @@ The example on the wave equation shows that conditioning on a linear #acr("PDE")
 
 In the practically highly relevant example of gravitational wave surrogate modelling, the Gaussian operator is used to replace multiple independent machine learning models with a single model that generalizes across time. While its demonstrated performance is far behind the state of the art without further engineering work, it demonstrates the versatility and applicability of the novel approach to real-world problems.
 
-#inline-note[Write results of Navier Stokes experiment]
+The example concerning the Navier-Stokes equation establishes that the method is scalable to problems with three-dimensional solution domain, and that conditioning on the linearized #acr("PDE") can also improve accuracy and calibration. The performance improvement is insensitive to the chosen linearization function and across a large range of functional uncertainty values.
 
 == Strengths
 
