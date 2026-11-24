@@ -848,13 +848,20 @@ The implementation for this metric uses a script by Maximilian Dax. The sole mod
 
 This example concerns the two-dimensional Navier-Stokes equation in streamfunction-vorticity formulation @exponax:
 $ dvp(u, t) + b (vec(1, -1) dot.o nabla (laplace^(-1) u)) dot nabla u = lambda u + v nabla u $
-where $b=1$ is the vorticity convection scale, $lambda$ is the drag coefficient and $v$ is the diffusion coefficient. This example is different to the first two examples not only because it considers a different #acr("PDE"), but because the solutions are defined on a two-dimensional spatial domain, which will require more training data points on $XX$. Also, the operator does not learn the solution from an initial condition, but for varying coefficients $(lambda, v)$ for a fixed initial condition. This fixed initial condition is chosen as two Gaussian blobs on the spatial domain. The space from which the parameters are sampled is large, spanning four orders of magnitude for drag and diffusivity. Because of this large parameter space, some solutions hardly change from the initial condition during the consiered time interval $[0,2]$, while others are almost completely diffused to a constant value at $t=2$. For the datasets, the parameters are sampled log-uniformly, as shown in @fig:Navier:Parameter-Coverage.
+where $b=1$ is the vorticity convection scale, $lambda$ is the drag coefficient and $v$ is the diffusion coefficient. This example is different to the first two examples not only because it considers a different #acr("PDE"), but because the solutions are defined on a two-dimensional spatial domain, which requires more training data points on $XX$. Also, the operator does not learn the solution from an initial condition, but for varying coefficients $(lambda, v)$ for a fixed initial condition. This fixed initial condition is chosen as two Gaussian blobs on the spatial domain (shown in the top row of @fig:Navier:Problem-Examples. The space from which the parameters are sampled is large, spanning four orders of magnitude for drag and diffusivity. For the datasets, the parameters are sampled log-uniformly, as shown in @fig:Navier:Parameter-Coverage.
+Because of the large parameter space, the time development from the initial condition is very different. In @fig:Navier:Problem-Examples, the final state at $t=2$ for each of the four extremal parameter settings is shown.
 The dataset sizes are $n_P_"train"=1000$, $n_P_"cond"=512$ and $n_P_"val"=64$. All of them contain values at $20$ time points and $20$ spatial points per dimension, leading to $n_X=8000$.
 
 #figure(
   image("Figures/Navier/Parameter-Coverage.pdf", width: 100%),
-  caption: [. #hash-link("3001e4ab")],
+  caption: [. #hash-link("44a7e0a7")],
 ) <fig:Navier:Parameter-Coverage>
+
+#figure(
+  image("Figures/Navier/Problem-Examples.pdf", width: 100%),
+  caption: [. #hash-link("44a7e0a7")],
+) <fig:Navier:Problem-Examples>
+
 
 The model uses a Matérn-$5\/2$ kernel on the three-dimensional $XX$-domain to ensure sufficient differentiability for conditioning on the #acr("PDE"). For $PP$, it uses a deep kernel that transforms the two input parameters through two $32$-dimensional hidden layers to a four-dimensional Matérn-$3\/2$ base kernel.
 
