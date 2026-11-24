@@ -305,32 +305,21 @@ def _(
     plot_2d_state(S_test, _u[0, 0], zmax=0.6, title=r"$t=0$", ax=ax1)
     ax1.set_zlabel(r"$u$")
 
-    # 2. drag = 10^0, diffusivity = 10^-1
-    _params = {"drag": jnp.array([10**0]), "diffusivity": jnp.array([10 ** (-1)])}
-    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
-    plot_2d_state(
-        S_test, _u[0, -1], zmax=0.6, title=r"$t=2,\ \lambda=10^0,\ v=10^{-1}$", ax=ax2
-    )
-
-    # 3. drag = 10^-4, diffusivity = 10^-1
-    _params = {"drag": jnp.array([10 ** (-4)]), "diffusivity": jnp.array([10 ** (-1)])}
-    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
-    plot_2d_state(
-        S_test,
-        _u[0, -1],
-        zmax=0.6,
-        title=r"$t=2,\ \lambda=10^{-4},\ v=10^{-1}$",
-        ax=ax3,
-    )
-
-    # 4. drag = 10^0, diffusivity = 10^-5
+    # Upper left: drag = 10^0, diffusivity = 10^-5
     _params = {"drag": jnp.array([10**0]), "diffusivity": jnp.array([10 ** (-5)])}
     _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
     plot_2d_state(
-        S_test, _u[0, -1], zmax=3.6, title=r"$t=2,\ \lambda=10^0,\ v=10^{-5}$", ax=ax4
+        S_test, _u[0, -1], zmax=3.6, title=r"$t=2,\ \lambda=10^0,\ v=10^{-5}$", ax=ax2
     )
 
-    # 5. drag = 10^-4, diffusivity = 10^-5
+    # Upper right: drag = 10^0, diffusivity = 10^-1
+    _params = {"drag": jnp.array([10**0]), "diffusivity": jnp.array([10 ** (-1)])}
+    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
+    plot_2d_state(
+        S_test, _u[0, -1], zmax=0.6, title=r"$t=2,\ \lambda=10^0,\ v=10^{-1}$", ax=ax3
+    )
+
+    # Lower left: drag = 10^-4, diffusivity = 10^-5
     _params = {"drag": jnp.array([10 ** (-4)]), "diffusivity": jnp.array([10 ** (-5)])}
     _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
     plot_2d_state(
@@ -338,6 +327,17 @@ def _(
         _u[0, -1],
         zmax=0.6,
         title=r"$t=2,\ \lambda=10^{-4},\ v=10^{-5}$",
+        ax=ax4,
+    )
+
+    # Lower right: drag = 10^-4, diffusivity = 10^-1
+    _params = {"drag": jnp.array([10 ** (-4)]), "diffusivity": jnp.array([10 ** (-1)])}
+    _u = compute_numerical_ground_truth(_params, n_S_test, n_T_test, dT_test)
+    plot_2d_state(
+        S_test,
+        _u[0, -1],
+        zmax=0.6,
+        title=r"$t=2,\ \lambda=10^{-4},\ v=10^{-1}$",
         ax=ax5,
     )
 
