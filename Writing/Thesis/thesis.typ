@@ -869,9 +869,15 @@ For training, the batch size is two; chosen smaller than in the other experiment
 
 === PDE Conditioning
 
-After training and data conditioning, the Gaussian operator is additionally conditioned on the #acr("PDE"). This is not possible directly, because the Navier-Stokes equation is nonlinear. It is possible
-to nevertheless do so approximately by linearizing it first. The linearization is performed
-around a reference solution $m$ with perturbation $v=u - m$.
+After training and data conditioning, the Gaussian operator is additionally conditioned on the #acr("PDE").
+The Navier-Stokes equation must be linearized first because the physics conditioning assumes linear functionals. The linearization is performed around a reference solution $m$ with perturbation $p=u - m$. The considered reference solutions are $m eq.triple 0$ and the prediction of the Gaussian operator without physics-information.
+A similar derivation like for Burger's equation yields the linearized Navier-Stokes equation
+$ dvp(u, t) + b (vec(1,-1) dot.o nabla Delta^(-1) m) dot nabla u + b (vec(1,-1) dot.o nabla Delta^(-1) u) dot nabla m = - lambda u - v Delta u. $
+In the conditioning functional, this equation is evaluated on a grid of $20$ time points and $25$ spatial points per dimension.
+For $m eq.triple 0$, the condition simplifies to $dvp(u, t)= - lambda u - v Delta u$.
+When $m$ is the previous prediction, the values of $m$ need not be interpolated, because the grid of functional condition points corresponds exactly to the test data grid with stride two, so the values are known at the needed locations. Derivatives of $u$ are computed using autodifferentiation, and derivatives of $m$ are computed using the Fourier spectral method. This is suited well because $m$ is given on a discrete, regular grid with periodic boundaries. The conditioning functional is computed for every test set sample with the corresponding values for $lambda$, $v$ and $m$.
+@fig:Navier:RMSE-Linearizations compares the #acr("GO") without physics conditioning with the #acr("PDE") conditioning around zero and the previous prediction with uncertainty $tau=0.1$ on $100$ test samples.
+It is evident that #acr("PDE") conditioning improves the accuracy, but the linearization function does not seem to make as much of a difference. It also slightly improves calibration (see @fig:Navier:Calibration-Linearization).
 
 #figure(
   image("Figures/Navier/RMSE-linearizations.pdf", width: 100%),
@@ -882,6 +888,7 @@ around a reference solution $m$ with perturbation $v=u - m$.
   caption: [. #hash-link("a793a705")],
 ) <fig:Navier:Calibration-Linearization>
 
+The functional uncertainty $tau$ is a free hyperparameter in this setup. For $tau=infinity$, the prediction is expected to equal the prediction without functional constraint. With $tau=0$, the operator is conditioned exactly on a functional that is only approximately true due to the linearization. @fig:Navier:RMSE-tau compares the #acr("RMSE") with different values of $tau$ on a test set of $25$ samples. The prediction labelled with $tau=infinity$ is the #acr("GO") prediction, and the prediction with $tau=100$ already aligns very well. For the smaller tested values, including $tau=0$, the performance differences are minimal. The same is true for calibration (see @fig:Navier:Calibration-tau).
 
 #figure(
   image("Figures/Navier/RMSE-tau.pdf", width: 100%),
