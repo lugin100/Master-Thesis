@@ -26,6 +26,12 @@
 // Custom operators
 #let diag = math.op("diag")
 
+// Tü Colors
+#let TUred = rgb(165, 30, 55)
+#let TUgold = rgb(180, 160, 105)
+#let TUdark = rgb(50, 65, 75)
+#let TUgray = rgb(175, 179, 183)
+
 #show link: it => text(fill: black, it)
 
 
@@ -340,7 +346,7 @@ table(
   $(A times.o B)^(-1) v$, $="vec"(B^(-1) "mat"(v) A^(-T))$, [Linear solves with factors],
   $(A times.o B)^(-1)(C times.o D)$, $=(A^(-1) C) times.o (B^(-1) D)$, [Linear solves with factors],
   $"diag"((A times.o B)^T (A times.o B))$, $(sum_i A_(i j)^2)_j times.o (sum_k B_(k l)^2)_l$, [Squared sum on factors]
-), caption: "Kronecker-matrix operations and their efficient implementation."
+), caption: "Overview of operations involving Kronecker products, the exploited algebraic trick and their efficient implementation."
 )<tab:kronecker-operations>
 
 === Prior Definition
@@ -491,13 +497,13 @@ It is fundamental to applications in fluid mechanics, nonlinear acoustics and tr
 The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency and random amplitude and phase. @fig:burgers-ICs shows 20 #acrpl("IC") drawn from this distribution.
 #figure(
   image("Figures/Burgers/Data/IC-Samples.pdf", width: 100%),
-  caption: [20 Samples drawn from the distribution of initial conditions. #hash-link("bf0dd5bc")],
+  caption: [#text(fill: TUdark)[20 Samples] drawn from the distribution of initial conditions. #hash-link("bf0dd5bc")],
 ) <fig:burgers-ICs>
 
 
 #figure(
   image("Figures/Burgers/Data/Exemplary-Trajectory.pdf", width: 100%),
-  caption: [An exemplary ground truth trajectory following Burgers equation. #hash-link("bf0dd5bc")],
+  caption: [An exemplary #text(fill: TUdark)[ground truth trajectory] following Burgers equation. #hash-link("bf0dd5bc")],
 ) <fig:burgers-ground-truth>
 
 @fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```. The dynamics are stronger in the first half of the observed timeframe and slower in the second half. In particular, at the beginning, the solution forms a shockwave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shockwave and its location in space varies across samples.
@@ -512,20 +518,20 @@ The trained model is subsequently conditioned on data with $n_P_"cond"=512$ samp
 The posterior mean is visually close to the ground truth. The largest deviations occur close to $t=0$ and around the shockwave, which makes sense, because these are the points in time and space where the trajectory is most dynamic. The posterior standard deviation is quite large given the mean's accuracy, meaning that the prediction is underconfident.
 #figure(
   image("Figures/Burgers/No-Functional/Exemplary-Trajectory.pdf", width: 100%),
-  caption: [An exemplary ground truth trajectory (gray) and the posterior mean and standard deviation (red). #hash-link("0b3ed35a")],
+  caption: [#text(fill: TUdark)[The trajectory from @fig:burgers-ground-truth] and the #text(fill: TUred)[posterior mean and standard deviation]. Prediction has good visual agreement with notable differences in areas of large change. #hash-link("0b3ed35a")],
 ) <fig:burgers-prediction>
 To quantify these observations, the model is evaluated on an independent test set of $n_P_"test"=100$ samples.
 @fig:RMSE shows the #acr("RMSE") between the predictions mean and the ground truth on the test data set. The left plot shows the performance across the $100$ samples. It's distribution is skewed towards small values, with two outliers that have a larger RMSE. The overall RMSE is $0.046$. The RMSE as a function of time is larger in the beginning and smaller at the end. This is somewhat counterintuitive since the model is given the solution at $t=0$, but it makes sense considering that the solutions are much more dynamic in the beginning. The RMSE across space shows smaller errors at the domain boundaries, which is probably due to the periodic #acr("BC").
 #figure(
   image("Figures/Burgers/No-Functional/RMSE.pdf", width: 100%),
-  caption: [RMSE between predictions and ground truth across samples (left), time (upper right) and space (lower right). #hash-link("0b3ed35a")],
+  caption: [#acr("RMSE") between predictions and ground truth across samples (left), time (upper right) and space (lower right). #acrpl("RMSE") are smaller at later times and at the domain boundaries. #acr("RMSE") distribution across samples is skewed towards lower values. #hash-link("0b3ed35a")],
 ) <fig:RMSE>
 
 @fig:calibration shows the calibration curve of the model, which plots the empirical deviation of the prediction from the predicted confidence.
 The curve confirms the underconfidence of the model already suspected from @fig:burgers-prediction.
 #figure(
   image("Figures/Burgers/No-Functional/Calibration.pdf", width: 100%),
-  caption: [Calibration of predictions. #hash-link("0b3ed35a")],
+  caption: [Empirical coverage versus predicted confidence of model predictions. Model is underconfident. \ #hash-link("0b3ed35a")],
 ) <fig:calibration>
 
 @fig:difficulty plots the actual RMSE for each sample on the y-axis against the RMSE of the IC to its closest IC from the training data. The latter serves as a measure for the difficulty of the sample. The scatterplot shows a positive correlation, meaning that the model performs better on simpler samples, with only few outliers. Also, most samples lie below the diagonal, which means that the model has learned to interpolate the parameter space.
@@ -533,7 +539,7 @@ All of these measures combined are good indicators that the trained model has le
 
 #figure(
   image("Figures/Burgers/No-Functional/Difficulty.pdf", width: 100%),
-  caption: [Sample difficulty versus model's performance on them. #hash-link("0b3ed35a")],
+  caption: [Difficulty versus model's performance for each sample. Model performs better on simpler samples. \ #hash-link("0b3ed35a")],
 ) <fig:difficulty>
 
 
@@ -548,12 +554,12 @@ This functional is implemented via numerical integration at $200$ points in spac
 
 #figure(
   image("Figures/Burgers/Sequential/RMSE.pdf", width: 100%),
-  caption: [RMSE between predictions and ground truth for different functional conditionings. #hash-link("5e086406")],
+  caption: [RMSE between predictions and ground truth for different functional conditionings. #text(fill: TUred)[BC] improves results slightly and #text(fill: TUgold)[INT] significantly compared to #text(fill: TUdark)[baseline]. #text(fill: TUblue)[Model with both conditions] performs best. #hash-link("5e086406")],
 ) <fig:RMSE-Sequential>
 
 #figure(
   image("Figures/Burgers/Sequential/Calibration.pdf", width: 100%),
-  caption: [Calibration of predictions. #hash-link("5e086406")],
+  caption: [Calibration of predictions. Physics conditioning improves calibration slightly. #text(fill: TUblue)[Model with both conditions] performs best. #hash-link("5e086406")],
 ) <fig:calibration-Sequential>
 
 #figure(
@@ -564,12 +570,12 @@ table(
   table.header(
     [*Model*], [*Total\ RMSE*], [*CRPS*], [*Spatial integral RMSE*], [*BC discontinuity RMSE*], [*BC indifferentiability RMSE*]
   ),
-  $u|D$, $0.046$, $0.025$, $0.162$, $0.034$, $0.010$,
-  $u|D,"BC"$, $0.042$, $0.024$, $0.135$, $0.034$, $0.011$,
-  $u|D,"INT"$, $0.029$, $0.017$, $0.020$, $0.068$, $0.032$,
-  $u|D,"BC","INT"$, $0.030$, $0.015$, $0.018$, $0.034$, $0.011$,
+  text(fill: TUdark)[$u|D$], $0.046$, $0.025$, $0.162$, $0.034$, $0.010$,
+  text(fill: TUred)[$u|D,"BC"$], $0.042$, $0.024$, $0.135$, $0.034$, $0.011$,
+  text(fill: TUgold)[$u|D,"INT"$], $0.029$, $0.017$, $0.020$, $0.068$, $0.032$,
+  text(fill: TUblue)[$u|D,"BC","INT"$], $0.030$, $0.015$, $0.018$, $0.034$, $0.011$,
   ),
-  caption: [Summary statistics of the evaluated models. The last three columns measure the RMSE between the value of the respective functional and zero. #hash-link("5e086406")]
+  caption: [Summary statistics of the evaluated models. The last three columns measure the RMSE between the value of the respective functional and expected value. #text(fill: TUblue)[$u|D,"BC","INT"$] strongly improves integral error, while keeping #acr("BC") errors low, which #text(fill: TUgold)[$u|D,"INT"$] does not.  #hash-link("5e086406")]
 ) <tab:sequential-statistics>
 
 It is evident that the incorporation of physical information, especially that from the integral constraint, improves the accuracy of the predictions.
@@ -625,12 +631,12 @@ All of these three test sets have $n_P_"test"=100$ samples.
 
 #figure(
   image("Figures/Burgers/OOD/IC-Comparison-IC.pdf", width: 100%),
-  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from a different, diffused noise distribution for testing (red). #hash-link("fca27054")],
+  caption: [IC samples from the distribution used for #text(fill: TUdark)[training and conditioning] and samples from a different, diffused noise distribution for #text(fill: TUred)[testing]. #hash-link("fca27054")],
 ) <fig:OOD-IC-Comparison>
 
 #figure(
   image("Figures/Burgers/OOD/IC-Comparison-S.pdf", width: 100%),
-  caption: [IC samples from the distribution used for training and conditioning (gray) and samples from the same distribution on a wider domain (red). #hash-link("3b9da0ce")],
+  caption: [IC samples from the distribution used for #text(fill: TUdark)[training and conditioning] and samples from the same distribution on a #text(fill: TUred)[wider domain]. #hash-link("3b9da0ce")],
 ) <fig:OOD-S-Comparison>
 
 @fig:OOD-IC-RMSE, @fig:OOD-S-RMSE and @fig:OOD-T-RMSE compare the #acrpl("RMSE") on these sets, with and without functional conditioning, respectively. The functionals are identical to above, and they also hold for all of the #acr("OOD") data. The comparison shows almost no differences for the #acr("OOD") #acrpl("IC"). However, calibration (see @fig:OOD-Calibration) improves measurably. \
@@ -639,23 +645,23 @@ Lastly, the model is asked to predict on the interval $t in [5,6]$, which it has
 
 #figure(
   image("Figures/Burgers/OOD/RMSE-IC.pdf", width: 100%),
-  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on OOD ICs. #hash-link("fca27054")],
+  caption: [RMSE comparison between #text(fill: TUdark)[$u|D$] and #text(fill: TUred)[$u|D,"BC","INT"$] on OOD ICs. #hash-link("fca27054")],
 ) <fig:OOD-IC-RMSE>
 
 
 #figure(
   image("Figures/Burgers/OOD/RMSE-S.pdf", width: 100%),
-  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ on a wider domain. #hash-link("3b9da0ce")],
+  caption: [RMSE comparison between #text(fill: TUdark)[$u|D$] and #text(fill: TUred)[$u|D,"BC","INT"$] on a wider domain. #hash-link("3b9da0ce")],
 ) <fig:OOD-S-RMSE>
 
 #figure(
   image("Figures/Burgers/OOD/RMSE-T.pdf", width: 100%),
-  caption: [RMSE comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval. #hash-link("56abb023")],
+  caption: [RMSE comparison between #text(fill: TUdark)[$u|D$] and #text(fill: TUred)[$u|D,"BC","INT"$] for a longer time interval. #hash-link("56abb023")],
 ) <fig:OOD-T-RMSE>
 
 #figure(
   image("Figures/Burgers/OOD/Calibration.pdf", width: 100%),
-  caption: [Calibration comparison between $u|D$ and $u|D,"BC","INT"$ for a longer time interval. #hash-link("3b9da0ce")],
+  caption: [Calibration comparison between $u|D$ and $u|D,"BC","INT"$ on the three different #acr("OOD") test sets. \ #hash-link("3b9da0ce")],
 ) <fig:OOD-Calibration>
 
 === FNO Comparison
@@ -674,7 +680,7 @@ For this comparison, the number of training trajectories of the #acr("FNO") matc
 
 #figure(
   image("Figures/Burgers/FNO/Sparse.pdf", width: 100%),
-  caption: [Comparison of RMSE between #acr("FNO") (trained on $512$ trajectories), #acr("GO") and #acr("PIGO"). #acr("FNO") (conditioned on $512$ trajectories). #hash-link("f2370d88")],
+  caption: [Comparison of RMSE between #text(fill: TUdark)[FNO] (trained on $512$ trajectories), #text(fill: TUred)[GO] and #text(fill: TUgold)[PIGO] (conditioned on $512$ trajectories). #acr("PIGO") is competitive with #acr("FNO"). #hash-link("f2370d88")],
 ) <fig:fno-comparison-sparse>
 
 A second comparison shown in @fig:fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform similarly. The GO has a large error at the right domain boundary. This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
@@ -687,7 +693,7 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
 
 #figure(
   image("Figures/Burgers/FNO/Dense.pdf", width: 100%),
-  caption: [Comparison of RMSE between #acr("FNO") (trained on $5000$ trajectories) and #acr("GO") and #acr("PIGO") (trained & conditioned on $5000$ trajectories). #hash-link("fc6bcc2b")],
+  caption: [Comparison of RMSE between #text(fill: TUdark)[FNO] (trained on $5000$ trajectories) and #text(fill: TUred)[GO] and #text(fill: TUgold)[PIGO] (trained & conditioned on $5000$ trajectories). All three models perform similar. #hash-link("fc6bcc2b")],
 ) <fig:fno-comparison-dense>
 
 
@@ -702,12 +708,12 @@ These dynamics could be interpreted as an initial disturbance in water levels fo
 
 #figure(
   image("Figures/Wave/IC-Samples.pdf", width: 100%),
-  caption: [ #hash-link("2adef811")],
+  caption: [Ten exemplary initial condition samples from the distribution. Initial velocities not shown. #hash-link("2adef811")],
 ) <fig:Wave-IC-Samples>
 
 #figure(
   image("Figures/Wave/Exemplary-Trajectory.pdf", width: 100%),
-  caption: [ #hash-link("b08f8658")],
+  caption: [An exemplary ground truth trajectory following the wave equation. #hash-link("b08f8658")],
 ) <fig:Wave-Exemplary-Trajectory>
 
 === Model
@@ -717,13 +723,12 @@ The training data is discretized on the whole domain $t in [0,1], s in [0,4]$ at
 
 The model's parameter kernel maps the $64$ input parameters to an eight-dimensional Matérn-$3\/2$ base kernel, through a single hidden layer with dimension $32$. The kernel on $XX$ is a Matérn-$5\/2$ kernel for the same reason as in Burger's equation (see @sec:Burgers-Model).
 The parameters are once again fit using Adamw, with a batch size of $32$ and a cosine decay learning rate schedule peaking at $0.2$ after warmup.
-#inline-note[Mention early stopping, steps, epochs?]
 
 === Results
 
 #figure(
   image("Figures/Wave/GO-Example.pdf", width: 100%),
-  caption: [The Gaussian operator's prediction (red) on an exemplary test trajectory (gray). #hash-link("ef263964")],
+  caption: [The Gaussian operator's #text(fill: TUred)[prediction] on the #text(fill: TUdark)[example trajectory] from @fig:Wave-Exemplary-Trajectory. General solution shape is captured, but amplitudes are wrong. #hash-link("ef263964")],
 ) <fig:Wave:GO-Exemplary-Trajectory>
 
 @fig:Wave:GO-Exemplary-Trajectory shows an example prediction of the trained and conditioned Gaussian operator. The prediction follows the general shape of the solution, indicating that the overall dynamics of the solution operator are captured. However, the model does not fit the exact form of the waves, with its predictions staying too close to the zero prior. Also, the model is strongly underconfident. Its posterior standard deviation is too large given its accuracy especially in the areas where the ground truth is zero.
@@ -731,20 +736,20 @@ The reason is likely that a single stationary kernel is unable to capture the di
 To improve on this, conditioning on the #acr("PDE") is introduced. Unlike Burger's equation, the wave equation is linear, making this possible without linerization. The #acr("PDE") is enforced at $100$ collocation points in time and $200$ points in space. The uncertainty is $tau=0$, because the #acr("PDE") condition is exact. @fig:Wave:PIGO-Exemplary-Trajectory shows the resultant physics-informed Gaussian operator's prediction on the same example. In comparison to @fig:Wave:GO-Exemplary-Trajectory, the predictive mean is closer to the true solution at the wave peaks. The posterior standard deviation is reduced greatly, reducing the model's underconfidence.
 #figure(
   image("Figures/Wave/PIGO-Example.pdf", width: 100%),
-  caption: [The physics-informed Gaussian operator's prediction on the same example as @fig:Wave:GO-Exemplary-Trajectory) #hash-link("ef263964")],
+  caption: [The physics-informed Gaussian operator's #text(fill: TUred)[prediction] on the #text(fill: TUdark)[example trajectory] from @fig:Wave-Exemplary-Trajectory. Accuracy and confidence improve in comparison to @fig:Wave:GO-Exemplary-Trajectory.  #hash-link("ef263964")],
 ) <fig:Wave:PIGO-Exemplary-Trajectory>
 The evaluation on $100$ test trajectories confirms these observations. @fig:Wave:RMSE-PIGO compares the #acr("RMSE") with and without #acr("PDE") conditioning.
 
 #figure(
   image("Figures/Wave/RMSE-PIGO.pdf", width: 100%),
-  caption: [Comparison of RMSE between #acr("GO") and #acr("PIGO") that is conitioned on the #acr("PDE").  #hash-link("2875340d")],
+  caption: [Comparison of RMSE between #text(fill: TUdark)[GO] and #text(fill: TUred)[PIGO] that is conditioned on the #acr("PDE"). Accuracy improves across time & samples and oscillations reduce across space.  #hash-link("2875340d")],
 ) <fig:Wave:RMSE-PIGO>
 The conditioning improves the predictions's accuracy across samples and time. Across space, the conditioning smoothes the RMSE curve that oscillates due to the model's single lengthscale across space.
 The model calibration (see @fig:Wave:Calibration-PIGO) also improves considerably. While the #acr("GO") is very underconfident, the #acr("PIGO") shows rather good calibration. Improved accuracy and calibration together yield an improvement in total #acr("CRPS") from $0.017$ to $0.009$ through physics-conditioning.
 
 #figure(
   image("Figures/Wave/Calibration-PIGO.pdf", width: 100%),
-  caption: [Comparison of calibration between #acr("GO") and #acr("PIGO") that is conditioned on the #acr("PDE"). #hash-link("2875340d")],
+  caption: [Comparison of calibration between #text(fill: TUdark)[GO] and #text(fill: TUred)[PIGO]. Calibration with #acr("PDE") conditioning is very good in comparison to underconfident #acr("GO"). #hash-link("2875340d")],
 ) <fig:Wave:Calibration-PIGO>
 
 
@@ -798,18 +803,18 @@ The kernel on parameter space is, just like in the other examples, a Matérn-$3\
 
 #figure(
   image("Figures/GW/21-Amplitude-Example.pdf", width: 100%),
-  caption: [Exemplary prediction of the model for the amplitude of mode $l=2, m=1$. #hash-link("a06a2119")],
+  caption: [Exemplary #text(fill: TUred)[prediction] of the model for the #text(fill: TUdark)[amplitude of mode $l=2, m=1$]. #hash-link("a06a2119")],
 ) <fig:GW:21-Amplitude-Example>
 
 #figure(
   image("Figures/GW/21-Phase-Example.pdf", width: 100%),
-  caption: [Exemplary prediction of the model for the phase of mode $l=2, m=1$. #hash-link("4beb6f70")],
+  caption: [Exemplary #text(fill: TUred)[prediction] of the model for the #text(fill: TUdark)[phase of mode $l=2, m=1$]. #hash-link("4beb6f70")],
 ) <fig:GW:21-Phase-Example>
 
 Collecting the mean predictions across all modes and combining them according to the decomposition @eq:sh-decomposition yields the predicted waveform. @fig:GW:Reconstructed-Waveform-Example shows one such prediction versus the ground truth, split into the two polarizations $h_+$ and $h_times$. #footnote[The posterior distribution of $h_+$ and $h_times$ is not Gaussian, because of the nonlinear dependence on the predicted phase. While it would still be possible to push forward the standard deviation through this transformation in closed form, this is omitted here; and only the prediction from the posterior means is shown.] The variables are transformed back to the original dimensionless units commonly used in #acr("GW") analysis. Visually, the prediction matches the ground truth very well during the early inspiral phase, but noticeable errors occur later in the inspiral and during the merger. The phases align well, whereas the amplitudes are wrong. This aligns with the obervations from @fig:GW:21-Amplitude-Example and @fig:GW:21-Phase-Example.
 #figure(
   image("Figures/GW/Reconstructed-Waveform-Example.pdf", width: 100%),
-  caption: [Exemplary waveform polarizations reconstructed from the predicted modes (red), compared with the ground truth (gray). Note the stretched x-axis for $t>-500$, which focuses the merger phase. #hash-link("557d80de")],
+  caption: [Exemplary #text(fill: TUred)[waveform polarizations reconstructed from the predicted modes], compared with the #text(fill: TUdark)[ground truth]. Note the stretched x-axis for $t>-500$, which focuses the merger phase. Phases match wel, while amplitudes show noticeable errors in the late inspiral and merger. #hash-link("557d80de")],
 ) <fig:GW:Reconstructed-Waveform-Example>
 To make a quantitative analysis of the model's performance, it is used for prediction on a test set of $100$ examples. Evaluation uses the mismatch, a normalized metric that measures the deviation from a perfect overlap between two polarizations @GW-Surrogate-With-GP:
 $ cal(M)(h_1, h_2) = 1 - braket(h_1, h_2)/sqrt(braket(h_1, h_1)braket(h_2, h_2)),quad braket(h_i, h_j) = 4 "Re"(integral_(f_min)^(f_max) h_i (f) h_j^*(f) med d f) $
@@ -836,9 +841,7 @@ The implementation for this metric uses a script by Maximilian Dax. The sole mod
     ),
   ),
   caption: [
-    Exemplary waveform reconstructed from the predicted modes (red),
-    compared with the ground truth (gray), alongside mismatch summary
-    statistics for the predicted polarizations. #hash-link("4beb6f70")
+    Distribution of mismatches for the predicted polarizations across samples (left), alongside mismatch summary statistics (right). Mismatches are between $10^(-2)$ and $0.5$, with significant density in the lower range. \ #hash-link("4beb6f70")
   ],
 ) <fig:GW:Mismatch-Boxplot>
 
@@ -855,12 +858,12 @@ The dataset sizes are $n_P_"train"=1000$, $n_P_"cond"=512$ and $n_P_"val"=64$. A
 
 #figure(
   image("Figures/Navier/Parameter-Coverage.pdf", width: 100%),
-  caption: [. #hash-link("44a7e0a7")],
+  caption: [Parameters in the different datasets. Parameters span a large interval with log-uniform sampling. \ #hash-link("44a7e0a7")],
 ) <fig:Navier:Parameter-Coverage>
 
 #figure(
   image("Figures/Navier/Problem-Examples.pdf", width: 100%),
-  caption: [. #hash-link("44a7e0a7")],
+  caption: [Fixed initial condition (top) and four states at the last timepoint $t=2$ for the four extremal parameter settings. Notice the different axis scale for $lambda=10^0, v=10^(-5)$. #hash-link("44a7e0a7")],
 ) <fig:Navier:Problem-Examples>
 
 
@@ -882,23 +885,23 @@ It is evident that #acr("PDE") conditioning improves the accuracy, but the linea
 
 #figure(
   image("Figures/Navier/RMSE-linearizations.pdf", width: 100%),
-  caption: [. #hash-link("a793a705")],
+  caption: [Comparison of #acr("RMSE") with #acr("PDE") linearization scheme #text(fill: TUred)[around zero], #text(fill: TUgold)[around previous prediction] and #text(fill: TUdark)[baseline] without #acr("PDE") conditioning. Both schemes similarly improve on the baseline. #hash-link("a793a705")],
 ) <fig:Navier:RMSE-Linearizations>
 #figure(
   image("Figures/Navier/Calibration-linearizations.pdf", width: 100%),
-  caption: [. #hash-link("a793a705")],
+  caption: [Comparison of calibration with #acr("PDE") linearization scheme #text(fill: TUred)[around zero], #text(fill: TUgold)[around previous prediction] and #text(fill: TUdark)[baseline] without #acr("PDE") conditioning. Improvements over the baseline are marginal. #hash-link("a793a705")],
 ) <fig:Navier:Calibration-Linearization>
 
-The functional uncertainty $tau$ is a free hyperparameter in this setup. For $tau=infinity$, the prediction is expected to equal the prediction without functional constraint. With $tau=0$, the operator is conditioned exactly on a functional that is only approximately true due to the linearization. @fig:Navier:RMSE-tau compares the #acr("RMSE") with different values of $tau$ on a test set of $25$ samples. The prediction labelled with $tau=infinity$ is the #acr("GO") prediction, and the prediction with $tau=100$ already aligns very well. For the smaller tested values, including $tau=0$, the performance differences are minimal. The same is true for calibration (see @fig:Navier:Calibration-tau).
+The functional uncertainty $tau$ is a free hyperparameter in this setup. For $tau=infinity$, the prediction is expected to equal the prediction without functional constraint: $ lim_(tau -> infinity) u|D,"PDE" = u|D $ With $tau=0$, the operator is conditioned exactly on a functional that is only approximately true due to the linearization. @fig:Navier:RMSE-tau compares the #acr("RMSE") with different values of $tau$ on a test set of $25$ samples. The prediction labelled with $tau=infinity$ is the #acr("GO") prediction, and the prediction with $tau=100$ already aligns very well. For the smaller tested values, including $tau=0$, the performance differences are minimal. The same is true for calibration (see @fig:Navier:Calibration-tau).
 
 #figure(
   image("Figures/Navier/RMSE-tau.pdf", width: 100%),
-  caption: [. #hash-link("04ee7807")],
+  caption: [Comparison of #acr("RMSE") for different #acr("PDE") condition uncertainties $tau$. #text(fill: TUgold)[$tau=0.1$], #text(fill: TUblue)[$tau=0.01$] and #text(fill: TUgray)[$tau=0$] perform equally well, while #text(fill: TUred)[$tau=100$] converges to the unconditioned prediction (#text(fill: TUdark)[$tau=infinity$]). #hash-link("04ee7807")],
 ) <fig:Navier:RMSE-tau>
 
 #figure(
   image("Figures/Navier/Calibration-tau.pdf", width: 100%),
-  caption: [. #hash-link("04ee7807")],
+  caption: [Comparison of calibration for different #acr("PDE") condition uncertainties $tau$. Lower condition uncertainties translate to slightly more confident predictions. #hash-link("04ee7807")],
 ) <fig:Navier:Calibration-tau>
 
 #pagebreak()
