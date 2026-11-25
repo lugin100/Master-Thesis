@@ -15,7 +15,6 @@ def _():
 def _():
     import jax
     import jax.numpy as jnp
-    from jax.scipy.interpolate import RegularGridInterpolator
     import exponax as ex
     import gpjax as gpx
     from utils.Plotting import (
@@ -43,7 +42,6 @@ def _():
         CRPS,
         Path,
         RMSE,
-        RegularGridInterpolator,
         compute_calibration,
         difficulty_and_error,
         ex,
@@ -251,24 +249,24 @@ def _(mo):
 
 
 @app.cell
-def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
-    T_pde = jnp.linspace(0.1, 4.9, 100)
-    S_pde = jnp.linspace(0.1, 4.9, 200)
+def _(S, T, cond_posterior, gpx, jax, jnp, m_grid, means):
+    T_pde = T  # jnp.linspace(0.1, 4.9, 70)
+    S_pde = S  # jnp.linspace(0.1, 4.9, 200)
     evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
     nu = 0.1
 
     # Reference solution and its derivatives on the grid
-    m_grid = jnp.zeros_like(means[0][0])
+    m_vals = jnp.zeros_like(means[0][0])
     # m_grid = trajectories_test.mean(axis=0)
     # m_grid = means[0].mean(axis=0)
 
-    m_s_grid = jnp.gradient(m_grid, S, axis=1)
+    m_s_vals = jnp.gradient(m_grid, S, axis=1)
 
-    m = RegularGridInterpolator((T, S), m_grid, method="linear")
-    m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
+    # m = RegularGridInterpolator((T, S), m_grid, method="linear")
+    # m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
 
-    m_vals = m(evaluation_points)
-    m_s_vals = m_s(evaluation_points)
+    # m_vals = m(evaluation_points)
+    # m_s_vals = m_s(evaluation_points)
 
     def pde(u):
         def basis(x, i):
@@ -302,8 +300,8 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
 
 @app.cell
 def _(infer):
-    _name = "u|D,PDE_100x200_corrected"
-    _label = r"$u|D,PDE_{100x200}_corrected$"
+    _name = "u|D,PDE_100x200_without_interpolation"
+    _label = r"u|D,PDE_{100x200}_without_interpolation"
     infer(_name, _label)
     return
 
