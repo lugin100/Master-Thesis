@@ -120,7 +120,7 @@ The mean function and kernel of the joint space are assumed to be the product of
 This work implements an inference algorithm that is quadratic in the number of points from each of the input spaces through precomputed Cholesky decompositions of the Kronecker factors, providing amortized inference over the parameter space. It additionally implements functional conditioning to condition on physical information. The combination of efficient Gaussian operators with physics conditioning is termed #acr("PIGO").
 In @sec:experiments, the (PI)-GO methodology is applied to multiple example problems, ranging from relatively simple partial differential equations up to the gravitational wave simulation discussed in the motivation.
 
-#inline-note[Discuss results, noisy data conditioning]
+Results show that the algorithm works on three different partial differential equations, with physics conditioning providing grounding and performance improvements that make the learned operator competitive to Fourier neural operators. On the practically highly relevant gravitational wave surrogate problem, the Gaussian operator enables a novel modelling approach.
 
 #pagebreak()
 = Background
@@ -582,7 +582,7 @@ The model cannot be conditioned directly on the #acr("PDE"), because it is nonli
 Plugging $u = m + v$ into Burger's equation yields
 $ underbrace(dvp(m,t) + m dvp(m,s) - nu dvp(m,s, deg: 2), =0) + dvp(v,t) + m dvp(v,s) + v dvp(m,s) + underbrace(v dvp(v,s), approx 0) = nu dvp(v,s, deg: 2). $
 The first three terms are exactly the #acr("PDE") for $m$, which is assumed to hold. The nonlinear term $v dvp(v,s)$ is assumed to vanish for small perturbations $v$. Resubstituting $v=u-m$ yields the linearized Burger's equation
-$ dvp(u, t) + m dvp(u, s) + dvp(m,s) u = nu dvp(u,s,deg: 2) + m dvp(m,s). $
+$ dvp(u, t) + dvp(u, s)m + dvp(m,s) u = nu dvp(u,s,deg: 2) + m dvp(m,s). $
 
 To use this for conditioning, the function $m$ must be chosen. The "simplest choice is $m=0$. This fulfills the #acr("PDE") since it is homogenous. In this case, the linearized #acr("PDE") becomes $dvp(u, t)  = nu dvp(u,s,deg: 2)$, which is Burger's equation without the nonlinear term. Hence, this is an approximation that ignores important dynamics present in the solutions. Another possibility is to use a previous prediction from the Gaussian operator without #acr("PDE") conditioning as choice for $m$. When doing so, the functional conditioning depends on the previous prediction, which is different for each test sample. This means that the functional conditioning cannot be cached for a set of test samples, making it more computationally expensive. For this reason, this approach is deferred to #inline-note[Add reference].
 Instead, in this section, the linearization is performed around the mean of the previous predictions over the test set, for all samples of the test set.
