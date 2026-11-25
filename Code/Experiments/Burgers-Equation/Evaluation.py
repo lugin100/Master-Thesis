@@ -262,19 +262,13 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     # m_grid = trajectories_test.mean(axis=0)
     # m_grid = means[0].mean(axis=0)
 
-    m_t_grid = jnp.gradient(m_grid, T, axis=0)
     m_s_grid = jnp.gradient(m_grid, S, axis=1)
-    m_ss_grid = jnp.gradient(m_s_grid, S, axis=1)
 
     m = RegularGridInterpolator((T, S), m_grid, method="linear")
-    m_t = RegularGridInterpolator((T, S), m_t_grid, method="linear")
     m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
-    m_ss = RegularGridInterpolator((T, S), m_ss_grid, method="linear")
 
     m_vals = m(evaluation_points)
-    m_t_vals = m_t(evaluation_points)
     m_s_vals = m_s(evaluation_points)
-    m_ss_vals = m_ss(evaluation_points)
 
     def pde(u):
         def basis(x, i):
@@ -299,7 +293,7 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
             batch_size=200,
         )
 
-    rhs = m_vals * m_s_vals - nu * m_ss_vals - m_t_vals
+    rhs = m_vals * m_s_vals
     y_pde = rhs.reshape(-1, 1)
 
     cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
@@ -308,8 +302,8 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
 
 @app.cell
 def _(infer):
-    _name = "u|D,PDE_100x200_Reproduction"
-    _label = r"$u|D,PDE_{100x200}_Reproduced$"
+    _name = "u|D,PDE_100x200_corrected"
+    _label = r"$u|D,PDE_{100x200}_corrected$"
     infer(_name, _label)
     return
 
