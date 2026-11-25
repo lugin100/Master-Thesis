@@ -260,8 +260,9 @@ def _(S, T, cond_posterior, gpx, jax, jnp, m_grid, means):
     # m_grid = trajectories_test.mean(axis=0)
     # m_grid = means[0].mean(axis=0)
 
-    m_s_grid = jnp.gradient(m_grid, S, axis=1).ravel()
-
+    # m_s_grid = jnp.gradient(m_grid, S, axis=1).ravel()
+    k = 2 * jnp.pi * jnp.fft.fftfreq(len(S), d=(S[1] - S[0]))
+    m_s_grid = jnp.fft.ifft(1j * k[None, :] * jnp.fft.fft(m_grid, axis=1), axis=1).real
     # m = RegularGridInterpolator((T, S), m_grid, method="linear")
     # m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
 
@@ -302,8 +303,8 @@ def _(S, T, cond_posterior, gpx, jax, jnp, m_grid, means):
 
 @app.cell
 def _(infer):
-    _name = "u|D,PDE_70x80_without_interpolation"
-    _label = r"u|D,PDE_{70x80}_without_interpolation"
+    _name = "u|D,PDE_70x80_without_interpolation, spectral"
+    _label = r"u|D,PDE_{70x80}_without_interpolation, spectral"
     infer(_name, _label)
     return
 
