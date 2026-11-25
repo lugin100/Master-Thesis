@@ -97,7 +97,7 @@ def _(Path, jnp, prefix):
         return pred
 
     ms = load_GO_prediction()
-    ms = jnp.zeros_like(ms)
+    # ms = jnp.zeros_like(ms)
     return (ms,)
 
 
@@ -148,7 +148,7 @@ def _(copy, linearized_pde):
     def condition_on_pde(model, p, m):
         _model = copy.deepcopy(model)
         L, y = linearized_pde(m)
-        _model.condition_on_functional(L, y, vectorize=True, uncertainty=0.1)
+        _model.condition_on_functional(L, y, vectorize=True, uncertainty=1.0)
         return _model
 
     return (condition_on_pde,)
@@ -213,7 +213,7 @@ def _(
 @app.cell
 def _(cond_posterior, infer_with_functional):
     infer_with_functional(
-        cond_posterior, "PDE_around-previous-prediction_70x80", batch_size_X=None
+        cond_posterior, "PDE_around-previous-prediction_70x80_tau=1", batch_size_X=None
     )
     return
 
