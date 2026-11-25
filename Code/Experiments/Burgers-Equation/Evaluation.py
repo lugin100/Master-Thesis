@@ -306,6 +306,14 @@ def _(RegularGridInterpolator, S, T, cond_posterior, gpx, jax, jnp, means):
     return
 
 
+@app.cell
+def _(infer):
+    _name = "u|D,PDE_100x200_Reproduction"
+    _label = r"$u|D,PDE_{100x200}_Reproduced$"
+    infer(_name, _label)
+    return
+
+
 @app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
@@ -372,7 +380,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-30x80"
     _label = r"$u|D,PDE_{30x80}$"
@@ -380,7 +388,7 @@ def _(infer):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-80x30"
     _label = r"$u|D,PDE_{80x30}$"
@@ -499,14 +507,14 @@ def _(mo):
 
 
 @app.cell
-def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
+def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
     # RMSE
     plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
 
-    save(
-        plot,
-        "Experiments/Burgers-Equation/Plots/PDE/RMSE-Scale",
-    )
+    # save(
+    #    plot,
+    #    "Experiments/Burgers-Equation/Plots/PDE/RMSE-Scale",
+    # )
     plot
     return
 
@@ -541,14 +549,13 @@ def _(
     labels,
     means,
     plot_calibration_curve,
-    save,
     stds,
     trajectories_test,
 ):
     # Calibration
     conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
     _plot = plot_calibration_curve(conf_levels, coverages, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/Calibration-Scale")
+    # save(_plot, "Experiments/Burgers-Equation/Plots/PDE/Calibration-Scale")
     return
 
 
