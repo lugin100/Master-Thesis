@@ -53,7 +53,13 @@
   _examinertwo: "Prof. Dr. Jakob Macke",
   _startdate: datetime(day: 30, month: 05, year: 2026),
   _submissiondate: datetime(day: 30, month: 11, year: 2026),
-  _abstractenglish: [This is the English abstract. It should provide a concise summary of the thesis, including the problem statement, methods, results, and conclusions. #inline-note[Write abstract]],
+  _abstractenglish: [
+    The simulation of dynamical systems has been an important tool across many scientific fields in the past decades. Recently, simulation has only gained relevance through the rise of machine learning methods for inverse problems that require large quantities of simulated data. As classical numerical methods are often prohibitevly exensive to satisfy these requirements, reserchers have turned to surrogate machine learning models for simulation.
+    These promise amortization over training data for quick inference, but often lack physical grounding and error estimates or guarantees.
+    The central contribution of this work is a novel algorithm for amortized Gaussian inference of PDE trajectories that additionally incorporates physical conditions. These improve the prediction accuracy (RMSE) by up to $35%$ in three tested settings and provide physical grounding, better calibration and generalization to out-of-distribution data.
+    Amortization over large training datasets is scalable due to efficient implementation that exploits Kronecker structures. The model can incorporate domain knowledge, is differentiable and provides a structured uncertainty estimate.
+    It enables a promising novel modelling approach in the highly relevant field of gravitational wave surrogate modelling. The algorithm has an interpretation as an operator learning model, and it performs competitively to the popular FNO architecture across two different data scales when incorporating physical conditions.
+  ],
   _abstractgerman: [Dies ist die deutsche Zusammenfassung. Sie sollte eine prägnante Zusammenfassung der Arbeit enthalten, einschließlich der Problemstellung, der Methoden, der Ergebnisse und der Schlussfolgerungen.],
   _acknowledgments: [
   My first and foremost _thank you_ goes out to Tim, who has proven much patience and support while supervising me. Additionaly, I am very grateful to you for coming up with this research idea that is so well-aligned with my interests. \
