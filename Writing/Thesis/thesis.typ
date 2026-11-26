@@ -54,7 +54,7 @@
   _startdate: datetime(day: 30, month: 05, year: 2026),
   _submissiondate: datetime(day: 30, month: 11, year: 2026),
   _abstractenglish: [
-    The simulation of dynamical systems has been an important tool across many scientific fields in the past decades. Recently, simulation has only gained relevance through the rise of machine learning methods for inverse problems that require large quantities of simulated data. As classical numerical methods are often prohibitevly exensive to satisfy these requirements, reserchers have turned to surrogate machine learning models for simulation.
+    The simulation of dynamical systems has been an important tool across many scientific fields in the past decades @simulation-ubiquity @pde-applications. Recently, simulation has only gained relevance through the rise of machine learning methods for inverse problems that require large quantities of simulated data @inverse-problems @SBI-General. As classical numerical methods are often prohibitevly expensive to satisfy these requirements, reserchers have turned to surrogate machine learning models for simulation @NR-Cost @GW-Surrogates-General.
     These promise amortization over training data for quick inference, but often lack physical grounding and error estimates or guarantees.
     The central contribution of this work is a novel algorithm for amortized Gaussian inference of PDE trajectories that additionally incorporates physical conditions. These improve the prediction accuracy (RMSE) by up to $35%$ in three tested settings and provide physical grounding, better calibration and generalization to out-of-distribution data.
     Amortization over large training datasets is scalable due to efficient implementation that exploits Kronecker structures. The model can incorporate domain knowledge, is differentiable and provides a structured uncertainty estimate.
@@ -66,7 +66,7 @@
   I also want to say _thank you_ to Philipp Hennig for providing the opportunity and infrastructure for this thesis. Without the two of you, I would not have gotten the chance to work on this thesis, which has given me the possibility to learn about a number of amazing topics, including Bayesian inference, efficient linear algebra, jax, physics-informed machine learning, partial differential equations, and gravitational wave simulation. \
   _Thank you_ to Maximilan Dax and Sebastian Wahl for helpful discussions, helping me to learn about the aforementioned topics. \
   A deeply personal _thank you_ to Hannah and Bileam for very fun and engaging, but at the same time thought-provoking and helpful discussions and emotional support. \
-  Lastly, a big _thank you_ goes out to Patrick Kidger, Thomas Pinder, Marvin Pförtner, Daniel Ward, the people at Google DeepMind and all the countless open-source contributors, who will probably not read this, but which I want to thank for writing the software which I have used and built upon. Without them, this work would have been impossible to me in the most literal sense.
+  Lastly, a big _thank you_ goes out to Christian Fenton, Patrick Kidger, Felix Köhler, Marvin Pförtner,Thomas Pinder, Daniel Ward, the people at Google DeepMind and all the countless open-source contributors, who will probably not read this, but which I want to thank for writing the software which I have used and built upon. Without them, this work would have been impossible to me in the most literal sense.
   ],
 )
 #makeTueAIfrontmatter()
@@ -91,7 +91,15 @@
   "ROM": ("Reduced Order Modelling"),
   "RBF": ("Radial Basis Function"),
 ))
+
 #print-index(title: "List of Acronyms", row-gutter: 6pt)
+
+#v(1fr)
+#text([Code Repository], weight: "bold", fill: TUdark, 14pt)
+
+The full implementation and accompanying code for this thesis is available under\
+#link("https://github.com/lugin100/Master-Thesis").
+#v(1fr)
 
 #pagebreak()
 = Introduction
@@ -1034,4 +1042,9 @@ In line with idea of enforcing constraints not just at discrete points: Conditio
 
 #pagebreak()
 
+#text([Used AI programs], weight: "bold", fill: TUdark, 14pt)
+
+For support in software development, the models ``` Qwen3.6-35B-A3B``` and ``` DeepSeek-V4.1-Flash-1017``` provided by LocalLLM have been used. Occasionally, ``` GPT-6 Luna``` has been used when improved mathematical reasoning was required.
+
+#v(-6em)
 #bibliography("./references.bib")
