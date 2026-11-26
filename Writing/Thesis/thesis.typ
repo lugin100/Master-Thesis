@@ -96,8 +96,8 @@
 #pagebreak()
 = Introduction
 In many scientific fields, especially physics and engineering, researchers are interested in modelling the dynamics of systems to further their understanding of the system at hand @simulation-ubiquity.
-Important examples include the study of fluid dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics @DE-book @pde-applications. #inline-note[More citations if time permits]
-Many more examples, such as the modelling of seismic waves, diffusion, chemical reactions, quantum mechanics and robotics can be brought up to underline the importance of the study of dynamical systems.
+Important examples include the study of fluid dynamics @Fluid-dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics @DE-book.
+Many more examples, such as the modelling of seismic waves, diffusion, chemical reactions, quantum mechanics and robotics can be brought up to underline the importance of the study of dynamical systems @pde-applications.
 
 The prediction of the dynamics of a system from a known initial state is termed the forward problem, and often, mathematical theory can describe the dynamics via differential equations. However, while theory can describe the problem rigorously, and can make statements about the solution (such as existence and uniqueness), it can produce a direct solution to these problems only in very limited, simple cases @uniqueness-theorems-odes @uniqueness-theorem-poisson. Hence, researchers in all of the aformenentioned fields resort to numerical simulation in order to solve differential equations.
 While this has been widely successful, it does not transfer directly to inverse problems: These are problems where one seeks the initial conditions or physical parameters that lead to a specific dynamic.
