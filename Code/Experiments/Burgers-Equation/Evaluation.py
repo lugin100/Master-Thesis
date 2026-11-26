@@ -177,7 +177,7 @@ def _(
     return infer, labels, means, stds
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     RMSE,
     S,
@@ -249,149 +249,6 @@ def _(mo):
 
 
 @app.cell
-def _(S, T, cond_posterior, gpx, jax, jnp, m_grid, means):
-    T_pde = T  # jnp.linspace(0.1, 4.9, 70)
-    S_pde = S  # jnp.linspace(0.1, 4.9, 200)
-    evaluation_points = gpx.cartesian_concatenation(T_pde, S_pde)
-    nu = 0.1
-
-    # Reference solution and its derivatives on the grid
-    m_grid = jnp.zeros_like(means[0][0])
-    # m_grid = trajectories_test.mean(axis=0)
-    # m_grid = means[0].mean(axis=0)
-
-    # m_s_grid = jnp.gradient(m_grid, S, axis=1).ravel()
-    k = 2 * jnp.pi * jnp.fft.fftfreq(len(S), d=(S[1] - S[0]))
-    m_s_grid = jnp.fft.ifft(1j * k[None, :] * jnp.fft.fft(m_grid, axis=1), axis=1).real
-    # m = RegularGridInterpolator((T, S), m_grid, method="linear")
-    # m_s = RegularGridInterpolator((T, S), m_s_grid, method="linear")
-
-    # m_vals = m(evaluation_points)
-    # m_s_vals = m_s(evaluation_points)
-    m_vals = m_grid.ravel()
-    m_s_vals = m_s_grid.ravel()
-
-    def pde(u):
-        def basis(x, i):
-            return jnp.zeros_like(x).at[i].set(1.0)
-
-        def pde_at(x, m_x, m_s_x):
-            e_t = basis(x, 0)
-            e_s = basis(x, 1)
-
-            u_x, du_dt = jax.jvp(u, (x,), (e_t,))
-
-            def du_ds_fn(z):
-                return jax.jvp(u, (z,), (basis(z, 1),))[1]
-
-            du_ds, du_dss = jax.jvp(du_ds_fn, (x,), (e_s,))
-
-            return du_dt + m_x * du_ds + m_s_x * u_x - nu * du_dss
-
-        return jax.lax.map(
-            lambda args: pde_at(*args),
-            (evaluation_points, m_vals, m_s_vals),
-            batch_size=200,
-        )
-
-    rhs = m_vals * m_s_vals
-    y_pde = rhs.reshape(-1, 1)
-
-    cond_posterior.condition_on_functional(pde, y_pde, uncertainty=0.1, vectorize=True)
-    return
-
-
-@app.cell
-def _(infer):
-    _name = "u|D,PDE_70x80_without_interpolation, spectral"
-    _label = r"u|D,PDE_{70x80}_without_interpolation, spectral"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-zero"
-    _label = r"$u|D,PDE$ \\{lin. around zero}"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-previous-mean"
-    _label = r"$u|D,PDE$ \\{lin. around prev. mean}"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = (
-        "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-around-ground-truth-mean"
-    )
-    _label = r"$u|D,PDE$ \\{lin. around true mean}"
-    infer(_name, _label)
-    return
-
-
-@app.cell
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-100x200"
-    _label = r"$u|D,PDE_{100x200}$"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE"
-    _label = "u|D,PDE_15x20"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-Dense"
-    _label = "u|D,PDE_30x40"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-40x60"
-    _label = "u|D,PDE_40x60"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-15x80"
-    _label = "u|D,PDE_15x80"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-30x80"
-    _label = r"$u|D,PDE_{30x80}$"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
-def _(infer):
-    _name = "Best-Model_Sparse-Conditioning_Original-Data_With-PDE-80x30"
-    _label = r"$u|D,PDE_{80x30}$"
-    infer(_name, _label)
-    return
-
-
-@app.cell(disabled=True)
 def _(S_max, cond_posterior, gpx, jax, jnp):
     # Solution is continuous at the boundary
     T_BC = jnp.linspace(0.0, 5.0, 200)
@@ -428,7 +285,7 @@ def _(X_left, X_right, cond_posterior, jax, jnp):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-Large"
     _label = "$u|D,BC$"
@@ -436,7 +293,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(cond_posterior, gpx, jax, jnp):
     # Integral over space is constant (in our case 0, because IC's integral is always zero)
     n_S_integration = 200
@@ -455,7 +312,7 @@ def _(cond_posterior, gpx, jax, jnp):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-Integral-Large"
     _label = "$u|D,INT$"
@@ -463,7 +320,7 @@ def _(infer):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(infer):
     _name = "Best-Model_Sparse-Conditioning_Original-Data_With-BC-and-Integral-Large"
     _label = "$u|D,BC,INT$"
@@ -479,7 +336,7 @@ def _(mo):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(S, T, means, mo, plot_trajectory_animation, stds, trajectories_test):
     index_P_test = 2
     plot_trajectory_animation(
