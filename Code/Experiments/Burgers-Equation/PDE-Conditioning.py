@@ -14,9 +14,13 @@ def _():
     from tqdm import tqdm
     from utils.Plotting import (
         plot_RMSEs,
+        plot_calibration_curve,
+        save,
     )
     from utils.Evaluation import (
         RMSE,
+        CRPS,
+        compute_calibration,
     )
     import copy
     from pathlib import Path
@@ -26,8 +30,10 @@ def _():
     jax.config.update("jax_enable_x64", True)  # Double precision
     prefix = "Experiments/Burgers-Equation/Data"  # for file storage
     return (
+        CRPS,
         Path,
         RMSE,
+        compute_calibration,
         copy,
         ex,
         gpx,
@@ -37,7 +43,9 @@ def _():
         load_model,
         np,
         plot_RMSEs,
+        plot_calibration_curve,
         prefix,
+        save,
         tqdm,
     )
 
@@ -97,7 +105,7 @@ def _(Path, jnp, prefix):
         return pred
 
     ms = load_GO_prediction()
-    # ms = jnp.zeros_like(ms)
+    ms = jnp.zeros_like(ms)
     return (ms,)
 
 
@@ -148,7 +156,7 @@ def _(copy, linearized_pde):
     def condition_on_pde(model, p, m):
         _model = copy.deepcopy(model)
         L, y = linearized_pde(m)
-        _model.condition_on_functional(L, y, vectorize=True, uncertainty=1.0)
+        _model.condition_on_functional(L, y, vectorize=True, uncertainty=0.1)
         return _model
 
     return (condition_on_pde,)
@@ -213,7 +221,7 @@ def _(
 @app.cell
 def _(cond_posterior, infer_with_functional):
     infer_with_functional(
-        cond_posterior, "PDE_around-previous-prediction_70x80_tau=1", batch_size_X=None
+        cond_posterior, "PDE_around-previous-prediction_70x80", batch_size_X=None
     )
     return
 
@@ -234,19 +242,46 @@ def _(Path, jnp, prefix):
     )
     means.append(_mean)
     stds.append(_std)
-    labels.append(r"Baseline")
+    labels.append(r"$u \mid D$")
+
+    _mean, _std = load_result("PDE_around-zero_70x80")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append(r"$u\mid D$,PDE \\ lin. around zero")
 
     _mean, _std = load_result("PDE_around-previous-prediction_70x80")
     means.append(_mean)
     stds.append(_std)
-    labels.append(r"New")
-    return labels, means
+    labels.append(r"$u\mid D$,PDE \\ lin. around prev. pred.")
+
+    return labels, means, stds
 
 
 @app.cell
-def _(RMSE, S, T, labels, means, plot_RMSEs, trajectories_test):
-    plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
-    plot
+def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
+    _plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
+    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/RMSE-Linearization")
+    return
+
+
+@app.cell
+def _(
+    CRPS,
+    compute_calibration,
+    labels,
+    means,
+    plot_calibration_curve,
+    save,
+    stds,
+    trajectories_test,
+):
+    print("CRPS")
+    for label, mean, std in zip(labels, means, stds):
+        print(f"{label}: {CRPS(trajectories_test, mean, std).mean():.3f}")
+
+    conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
+    _plot = plot_calibration_curve(conf_levels, coverages, labels)
+    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/Calibration-Linearization")
     return
 
 
