@@ -585,39 +585,40 @@ It also does not lose calibration compared to the baseline $u|D$ which is not tr
 The Continuously Ranked Probability Score (CRPS, @CRPS) #acused("CRPS") measures a model's accuracy and calibration, and here, $u|D,"BC","INT"$ performs best.
 
 The model cannot be conditioned directly on the #acr("PDE"), because it is nonlinear. It is possible to nevertheless do so approximately by linearizing it first. The linearization is performed around a reference solution $m$ with perturbation $v = u - m$.
-Plugging $u = m + v$ into Burger's equation yields
+Substituting $u = m + v$ into Burger's equation yields
 $ underbrace(dvp(m,t) + m dvp(m,s) - nu dvp(m,s, deg: 2), =0) + dvp(v,t) + m dvp(v,s) + v dvp(m,s) + underbrace(v dvp(v,s), approx 0) = nu dvp(v,s, deg: 2). $
 The first three terms are exactly the #acr("PDE") for $m$, which is assumed to hold. The nonlinear term $v dvp(v,s)$ is assumed to vanish for small perturbations $v$. Resubstituting $v=u-m$ yields the linearized Burger's equation
 $ dvp(u, t) + dvp(u, s)m + dvp(m,s) u = nu dvp(u,s,deg: 2) + m dvp(m,s). $
 
-To use this for conditioning, the function $m$ must be chosen. The "simplest choice is $m=0$. This fulfills the #acr("PDE") since it is homogenous. In this case, the linearized #acr("PDE") becomes $dvp(u, t)  = nu dvp(u,s,deg: 2)$, which is Burger's equation without the nonlinear term. Hence, this is an approximation that ignores important dynamics present in the solutions. Another possibility is to use a previous prediction from the Gaussian operator without #acr("PDE") conditioning as choice for $m$. When doing so, the functional conditioning depends on the previous prediction, which is different for each test sample. This means that the functional conditioning cannot be cached for a set of test samples, making it more computationally expensive. For this reason, this approach is deferred to #inline-note[Add reference].
-Instead, in this section, the linearization is performed around the mean of the previous predictions over the test set, for all samples of the test set.
-The previous solution is only known on the discrete points of the test grid, so the required derivatives of $m$ are calculated using finite derivatives. Additionally, the test grid and #acr("PDE") conditioning grid differ, requiring interpolation.
-Through these methods, the conditioning on nonlinear #acrpl("PDE") becomes possible, but there are errors introduced by linearization, numerical differentiation and interpolation. Adding an uncertainty $tau>0$ might help with the
+The simplest choice for $m$ is the constant zero function. It is a solution, since Burger's equation is homogenous. For $m=0$, the linearized #acr("PDE") is $ dvp(u, t) = nu dvp(u,s,deg: 2)$, which is the original Burger's equation without the nonlinear term. Hence, this is a strong simplification of the equation. \
+A second possibility is to linearize around the solution of the Gaussian operator's prediction. This entails predicting a trajectory without #acr("PDE") conditioning first, and then doing a second prediction with #acr("PDE") conditioning linearized around the previous prediction. This could even be done iteratively, but here, only the effect of one subsequent conditioning is analyzed.
+The collocation grid for the #acr("PDE") condition is chosen exactly as the prediction grid ($n_T=70, n_S=80$). If the grids were not equal, interpolation would have to be performed.
+Because the linearization function is different for each trajectory in this setting, the functional conditioning must be recomputed for each test set sample.
 
+@fig:RMSE-linearization compares the #acr("PDE") linearization schemes with the baseline $u|D$. With linearization around zero, the accuracy suffers, whereas with linearization around the previous prediction, performance is similar to the baseline. Calibration improves as seen in @fig:Calibration-linearization. For the linearization around zero, the calibration is even better, but this can be attributed to the predictions becoming worse, which naturally reduces overconfidence.
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-Linearization.pdf", width: 100%),
   caption: [Comparison of RMSE between models with PDE conditionings using different linearizations. \
-  #hash-link("bc49cb27")],
+  #hash-link("3a4aef0c")],
 ) <fig:RMSE-linearization>
 
 #figure(
-  image("Figures/Burgers/PDE/RMSE-Scale.pdf", width: 100%),
-  caption: [Comparison of RMSE between models with PDE conditionings using different collocation grids. \
-  #hash-link("78febb75")],
-) <fig:RMSE-scales>
+  image("Figures/Burgers/PDE/Calibration-Linearization.pdf", width: 100%),
+  caption: [Comparison of calibration between models with PDE conditionings using different linearizations. \
+  #hash-link("3a4aef0c")],
+) <fig:Calibration-linearization>
 
-#inline-note[Interpret these two plots]
-- Need to linearize PDE
-- Linearization around 0 is like conditioning on linear PDE
-- Linearization around previous solution depends on parameters -> must be computed for every iteration
-- This is tested later on different example
-- For now: Linearize around mean of previous predictions.
-- Effect of PDE conditioning depends also on number of collocation points (analogy: numerical PDE solvers)
-- Decision: Try linearization schemes first
-- Result: All bad, but around zero performs best.
-- Compare scales with linearization around zero. -> Scale does not seem to help either
+This comparison uses a conditioning uncertainty of $tau=0.1$. The conditioning uncertainty is a free hyperparameter that can be tuned to capture the error from linearization. @fig:RMSE-uncertainty compares different values of $tau$. $tau=infinity$ denotes the prediction without #acr("PDE") conditioning. \
+For $tau=1$, the prediction is better than this baseline.
+Total #acr("CRPS") is reduced from $0.025$ to $0.02$ through #acr("PDE") conditioning with $tau=1$, and further tuning of $tau$ might improve this result.
+
+
+#figure(
+  image("Figures/Burgers/PDE/RMSE-uncertainty.pdf", width: 100%),
+  caption: [Comparison of RMSE between models with PDE conditioning around previous prediction at dfferent conditioning uncertainties.
+  #hash-link("fdd91cb2")],
+) <fig:RMSE-uncertainty>
 
 
 === Out-of-Distribution Evaluation
