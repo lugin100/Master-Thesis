@@ -126,7 +126,7 @@ The mean function and kernel of the joint space are assumed to be the product of
 This work implements an inference algorithm that is quadratic in the number of points from each of the input spaces through precomputed Cholesky decompositions of the Kronecker factors, providing amortized inference over the parameter space. It additionally implements functional conditioning to condition on physical information. The combination of efficient Gaussian operators with physics conditioning is termed #acr("PIGO").
 In @sec:experiments, the (PI)-GO methodology is applied to multiple example problems, ranging from relatively simple partial differential equations up to the gravitational wave simulation discussed in the motivation.
 
-Results show that the algorithm works on three different partial differential equations, with physics conditioning providing grounding and performance improvements that make the learned operator competitive to Fourier neural operators. On the practically highly relevant gravitational wave surrogate problem, the Gaussian operator enables a novel modelling approach.
+Results show that the algorithm works on three different partial differential equations, with physics conditioning providing grounding and performance improvements that make the learned operator competitive to Fourier neural operators. On the practically highly relevant gravitational wave surrogate problem, the Gaussian operator enables a promising novel modelling approach.
 
 #pagebreak()
 = Background
@@ -875,12 +875,14 @@ For training, the batch size is two; chosen smaller than in the other experiment
 === PDE Conditioning
 
 After training and data conditioning, the Gaussian operator is additionally conditioned on the #acr("PDE").
-The Navier-Stokes equation must be linearized first because the physics conditioning assumes linear functionals. The linearization is performed around a reference solution $m$ with perturbation $p=u - m$. The considered reference solutions are $m eq.triple 0$ and the prediction of the Gaussian operator without physics-information.
+The Navier-Stokes equation must be linearized first because the physics conditioning assumes linear functionals. The linearization is performed around a reference solution $m$ with perturbation $p=u - m$.
 A similar derivation like for Burger's equation yields the linearized Navier-Stokes equation
 $ dvp(u, t) + b (vec(1,-1) dot.o nabla Delta^(-1) m) dot nabla u + b (vec(1,-1) dot.o nabla Delta^(-1) u) dot nabla m = - lambda u - v Delta u. $
 In the conditioning functional, this equation is evaluated on a grid of $20$ time points and $25$ spatial points per dimension.
+The considered reference solutions are $m eq.triple 0$ and the prediction of the Gaussian operator without physics-information.
 For $m eq.triple 0$, the condition simplifies to $dvp(u, t)= - lambda u - v Delta u$.
 When $m$ is the previous prediction, the values of $m$ need not be interpolated, because the grid of functional condition points corresponds exactly to the test data grid with stride two, so the values are known at the needed locations. Derivatives of $u$ are computed using autodifferentiation, and derivatives of $m$ are computed using the Fourier spectral method. This is suited well because $m$ is given on a discrete, regular grid with periodic boundaries. The conditioning functional is computed for every test set sample with the corresponding values for $lambda$, $v$ and $m$.
+
 @fig:Navier:RMSE-Linearizations compares the #acr("GO") without physics conditioning with the #acr("PDE") conditioning around zero and the previous prediction with uncertainty $tau=0.1$ on $100$ test samples.
 It is evident that #acr("PDE") conditioning improves the accuracy, but the linearization function does not seem to make as much of a difference. It also slightly improves calibration (see @fig:Navier:Calibration-Linearization).
 
@@ -917,6 +919,8 @@ It is able to faithfully predict the time development of the solution given unse
 Additionally, the conditioned solutions are more physically grounded in the sense that they deviate less from the known integral constraint. \
 Physics conditioning helps with generalization to a wider domain, but not with generalization over a longer time horizon or different initial condition shapes.
 However, this is likely due to the choice of physical conditions for this example, which only relate quantities along fixed times. Physical conditions involving quantities across time (such as the #acr("PDE") condition) could potentially help generalization across time, but this has not been tested.
+
+Conditioning on the #acr("PDE") is possible through linearization. With appropriately chosen linearization functions, uncertainty and collocation points, this reduces the #acr("CRPS") by $20%$ compared to the Gaussian operator without physics conditioning.
 
 The comparison with an #acr("FNO") trained on the same data shows that the #acr("PIGO") improves on the #("GO") enough to be competitive with the #acr("FNO") in this setting. Here, the physics conditioning delivers the information of periodicity that is an inductive bias within the #acr("FNO") leading to very similar performance at both tested data scales.
 
