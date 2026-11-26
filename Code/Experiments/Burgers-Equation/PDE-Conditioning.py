@@ -242,25 +242,29 @@ def _(Path, jnp, prefix):
     )
     means.append(_mean)
     stds.append(_std)
-    labels.append(r"$u \mid D$")
+    labels.append(r"$\tau=\infty$")
 
-    _mean, _std = load_result("PDE_around-zero_70x80")
+    _mean, _std = load_result("PDE_around-previous-prediction_70x80_tau=1")
     means.append(_mean)
     stds.append(_std)
-    labels.append(r"$u\mid D$,PDE \\ lin. around zero")
+    labels.append(r"$\tau=1$")
 
-    _mean, _std = load_result("PDE_around-previous-prediction_70x80")
+    _mean, _std = load_result("PDE_around-previous-prediction_70x80")  # tau=0.1
     means.append(_mean)
     stds.append(_std)
-    labels.append(r"$u\mid D$,PDE \\ lin. around prev. pred.")
+    labels.append(r"$\tau=0.1$")
 
+    _mean, _std = load_result("PDE_around-previous-prediction_70x80_tau=0")
+    means.append(_mean)
+    stds.append(_std)
+    labels.append(r"$\tau=0$")
     return labels, means, stds
 
 
 @app.cell
 def _(RMSE, S, T, labels, means, plot_RMSEs, save, trajectories_test):
     _plot = plot_RMSEs(trajectories_test, means, RMSE, T, S, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/RMSE-Linearization")
+    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/RMSE-uncertainty")
     return
 
 
@@ -281,7 +285,7 @@ def _(
 
     conf_levels, coverages = compute_calibration(trajectories_test, means, stds)
     _plot = plot_calibration_curve(conf_levels, coverages, labels)
-    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/Calibration-Linearization")
+    save(_plot, "Experiments/Burgers-Equation/Plots/PDE/Calibration-uncertainty")
     return
 
 
