@@ -14,6 +14,7 @@ def _():
 @app.cell
 def _():
     import numpy as np
+    from tqdm import tqdm
     from matplotlib import pyplot as plt
     from Plotting import plot_from_file, write_to_file, save_metadata
     import time
@@ -40,6 +41,7 @@ def _():
         save_metadata,
         separable_gps,
         time,
+        tqdm,
         write_to_file,
         zero_mean,
     )
