@@ -7,6 +7,7 @@ __marimo__
 Code/Experiments/**/Data
 Code/Experiments/GW-Simulation/Datasets
 Code/Experiments/GW-Simulation/Checkpoints
+Code/Experiments/Performance-Analysis/Runs
 wandb
 *.autosave.xopp
 settings.local.json

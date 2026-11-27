@@ -50,7 +50,7 @@ def _():
 @app.cell
 def _(io, jax, np, redirect_stdout, time, tqdm):
     reps = 30
-    compute_device = "A100"
+    compute_device = "1080Ti"
 
     def measure_runtime(variables, data_gen, code, asserts, seed, num_runs=2):
         key = jax.random.key(seed)
@@ -123,7 +123,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     compute_device,
     generate_train_dataset,
@@ -185,13 +185,10 @@ def _(
 
 
 @app.cell
-def _(plot_from_file, plt):
-    plt.title(
-        "Dependence of Condition_on_data runtime on train size with one size fied at 100"
-    )
-    plot_from_file("Condition_on_data---A_train---10", label="A_train")
-    plot_from_file("Condition_on_data---A_train---10", label="B_train")
-    plt.show()
+def _(plot_from_file):
+    _plot = plot_from_file("Condition_on_data---A_train---10", label="P_train")
+    _plot = plot_from_file("Condition_on_data---A_train---10", label="X_train", title="Conditioning runtime dependence on data size", ax=_plot, save=True)
+    _plot
     return
 
 
@@ -289,7 +286,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     compute_device,
     generate_test_dataset,
@@ -320,11 +317,11 @@ def _(
         D = generate_train_dataset(n_A_train, n_B_train, 2, train_key)
         likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
         posterior = prior * likelihood
-        posterior.condition_on_data(D)
+        posterior = posterior.condition_on_data(D)
         A_test, B_test = generate_test_dataset(n_A_test, n_B_test, 2, test_key)
         return (posterior, A_test, B_test)
 
-    _Ns = jnp.logspace(0, 3.8, 10, dtype=int)
+    _Ns = jnp.logspace(0, 4.0, 10, dtype=int)
     reps_2 = 30
     _run = "Inference---A_train---10"
     _seed = 71328122
@@ -365,11 +362,9 @@ def _(
 
 
 @app.cell
-def _(plot_from_file, plt):
-    plt.title("Inference runtime dependence on train size")
-    plot_from_file("Inference---A_train---10", label="A_train")
-    plot_from_file("Inference---B_train---10", label="B_train")
-    plt.show()
+def _(plot_from_file):
+    _plot = plot_from_file("Inference---A_train---10", label=r"$P_{cond}$")
+    plot_from_file("Inference---B_train---10", label=r"$X_{cond}$", title="Inference runtime dependence on conditioning data size", ax=_plot, save=True)
     return
 
 
