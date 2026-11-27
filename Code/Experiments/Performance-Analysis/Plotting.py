@@ -1,27 +1,49 @@
 import numpy as np
-import os
-from pathlib import Path
-import subprocess
-from matplotlib import pyplot as plt
+
+import matplotlib.pyplot as plt
+import matplotlib.style
+from matplotlib import font_manager
+
 import tueplots
 from tueplots import bundles
 
-params = bundles.beamer_moml()
-params.update(
+import glob
+import subprocess
+import copy
+import os
+import Path
+
+for f in glob.glob("/usr/local/share/fonts/c/*.ttf"):
+    font_manager.fontManager.addfont(f)
+
+matplotlib.style.use("default")
+plt.rcParams.update(bundles.beamer_moml())
+plt.rcParams.update(
     {
-        "font.family": "sans-serif",
-        "font.sans-serif": ["Roboto"],
-        "font.cursive": ["Roboto"],
-        "mathtext.fontset": "custom",
-        "mathtext.rm": "Roboto",
-        "mathtext.it": "Roboto:italic",
-        "mathtext.bf": "Roboto:bold",
         "figure.dpi": 150,
+        "text.usetex": True,
+        "font.family": "serif",
+        "font.serif": ["CMU Serif"],
+        "mathtext.fontset": "cm",
+        "text.latex.preamble": r"\usepackage{lmodern}",
+        "font.size": 11,
+        "figure.titlesize": 12,
+        "axes.titlesize": 12,
+        "axes.labelsize": 11,
+        "xtick.labelsize": 9,
+        "ytick.labelsize": 9,
+        "legend.fontsize": 11,
+        "savefig.bbox": None,
     }
 )
-plt.rcParams.update(params)
-c0 = tueplots.constants.color.palettes.tue_plot[1]
-c1 = tueplots.constants.color.palettes.tue_plot[0]
+
+colors = tueplots.constants.color.palettes.tue_plot
+colors = copy.deepcopy(colors)
+colors[:2] = colors[:2][::-1]
+c0 = colors[0]
+c1 = colors[1]
+
+figsize = (22 / 2.54, 10 / 2.54)
 
 
 def make_filename(title):
@@ -51,9 +73,10 @@ def plot_runtime(xs, ts, vs, title=None, label=None, save=False):
 
 
 def plot_from_file(run_name, title=None, label=None, save=False):
-    xs = np.load("Runs/" + run_name + "/Ns.npy")
-    ts = np.load("Runs/" + run_name + "/Ts.npy")
-    vs = np.load("Runs/" + run_name + "/Vs.npy")
+    run_name = "Experiments/Performance-Analysis/Runs/" + run_name
+    xs = np.load(run_name + "/Ns.npy")
+    ts = np.load(run_name + "/Ts.npy")
+    vs = np.load(run_name + "/Vs.npy")
     plot_runtime(xs, ts, vs, title=title, label=label, save=save)
 
 
