@@ -46,9 +46,9 @@ def _():
 
 
 @app.cell
-def _(io, jax, np, redirect_stdout, time):
+def _(io, jax, np, redirect_stdout, time, tqdm):
     reps = 30
-    compute_device = "CPU"
+    compute_device = "A100"
 
     def measure_runtime(variables, data_gen, code, asserts, seed, num_runs=2):
         key = jax.random.key(seed)
@@ -56,7 +56,7 @@ def _(io, jax, np, redirect_stdout, time):
             means = []  # disable print() logging
             stds = []
             keys = jax.random.split(key, len(variables))
-            for n, key in zip(variables, keys):
+            for n, key in tqdm(zip(variables, keys)):
                 input = data_gen(n, key)
                 _ = code(input)
                 runtimes = []  # Compute once for jit
@@ -144,11 +144,11 @@ def _(
         # assert not jnp.any(jnp.isnan(output.operator2.as_matrix()))
 
     _Ns = jnp.logspace(1.0, 4.0, 10, dtype=int)
-    _run = "Condition_on_data---A_train---03"
+    _run = "Condition_on_data---A_train---10"
     _seed = 12376867
     _Ts, _Vs = measure_runtime(
         _Ns,
-        lambda n, key: generate_train_dataset(n, 10, 2, key),
+        lambda n, key: generate_train_dataset(n, 100, 2, key),
         train,
         asserts,
         _seed,
@@ -156,20 +156,24 @@ def _(
     )
     save_metadata(
         _run,
-        "Dependence of Condition_on_data runtime on A_train with B_train=10. Without materializing L_11 as dense matrix, new impl.",
+        "Dependence of Condition_on_data runtime on A_train with B_train=100. Final implementation",
         _seed,
         reps,
         compute_device,
     )
     write_to_file(_run, _Ns, _Ts, _Vs)
-    _run = "Condition_on_data---B_train---03"
+    _run = "Condition_on_data---B_train---10"
     _seed = 81390224
     _Ts, _Vs = measure_runtime(
-        _Ns, lambda n, key: generate_train_dataset(10, n, 2, key), train, asserts, _seed
+        _Ns,
+        lambda n, key: generate_train_dataset(100, n, 2, key),
+        train,
+        asserts,
+        _seed,
     )
     save_metadata(
         _run,
-        "Dependence of Condition_on_data runtime on B_train with A_train=10. Without materializing L_11 as dense matrix, new impl.",
+        "Dependence of Condition_on_data runtime on B_train with A_train=100. Final implementation",
         _seed,
         reps,
         compute_device,
@@ -180,24 +184,11 @@ def _(
 
 @app.cell
 def _(plot_from_file, plt):
-    plt.title("Conditioning on data with and without materializing L_11")
-    plot_from_file("Condition_on_data---A_train---01", label="Materialization")
-    plot_from_file("Condition_on_data---A_train---02", label="Linear Operator")
-    plot_from_file(
-        "Condition_on_data---A_train---03", label="Linear Operator, new impl"
+    plt.title(
+        "Dependence of Condition_on_data runtime on train size with one size fied at 100"
     )
-    plt.show()
-    return
-
-
-@app.cell
-def _(plot_from_file, plt):
-    plt.title("Conditioning on data with and without materializing L_11")
-    plot_from_file("Condition_on_data---B_train---01", label="Materialization")
-    plot_from_file("Condition_on_data---B_train---02", label="Linear Operator")
-    plot_from_file(
-        "Condition_on_data---B_train---03", label="Linear Operator, new impl"
-    )
+    plot_from_file("Condition_on_data---A_train---10", label="A_train")
+    plot_from_file("Condition_on_data---A_train---10", label="B_train")
     plt.show()
     return
 
@@ -210,7 +201,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     compute_device,
     generate_train_dataset,
@@ -279,7 +270,7 @@ def _(
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(plot_from_file, plt):
     plt.title("Optimization")
     plot_from_file("Optimization---A_train---01", label="A_train")
@@ -333,35 +324,36 @@ def _(
 
     _Ns = jnp.logspace(0, 3.8, 10, dtype=int)
     reps_2 = 30
-    _run = "Inference---A_train---07"
+    _run = "Inference---A_train---10"
     _seed = 71328122
 
     def generate_for_n_A_train(n, key):
-        return generate_inference_input(n, 10, 2, 100, key)
+        return generate_inference_input(n, 100, 1, 1000, key)
 
     _Ts, _Vs = measure_runtime(
         _Ns, generate_for_n_A_train, infer, asserts_2, _seed, reps_2
     )
     save_metadata(
         _run,
-        "Dependence of inference runtime on A_train with B_train=10, A_test=2, B_test=100. Optimization: No materialization of K_train_test.",
+        "Dependence of inference runtime on A_train with B_train=100, A_test=1, B_test=1000. Final implementation.",
         _seed,
         reps_2,
         compute_device,
     )
     write_to_file(_run, _Ns, _Ts, _Vs)
-    _run = "Inference---B_train---07"
+
+    _run = "Inference---B_train---10"
     _seed = 81390227
 
     def generate_for_n_B_train(n, key):
-        return generate_inference_input(10, n, 2, 100, key)
+        return generate_inference_input(100, n, 1, 1000, key)
 
     _Ts, _Vs = measure_runtime(
         _Ns, generate_for_n_B_train, infer, asserts_2, _seed, reps_2
     )
     save_metadata(
         _run,
-        "Dependence of inference runtime on B_train with A_train=10, A_test=2, B_test=100. Optimization: No materialization of K_train_test.",
+        "Dependence of inference runtime on B_train with A_train=100, A_test=1, B_test=1000. Final implementation.",
         _seed,
         reps_2,
         compute_device,
@@ -372,29 +364,9 @@ def _(
 
 @app.cell
 def _(plot_from_file, plt):
-    plt.title("Inference A_train size dependence")
-    plot_from_file("Inference---A_train---01", label="Baseline")
-    plot_from_file("Inference---A_train---02", label="Iterative scipy.solve_triangular")
-    # plot_from_file(
-    #    "Inference---A_train---03", label="Custom solve_triangular without materialization"
-    # )
-    # plot_from_file(
-    #    "Inference---A_train---04",
-    #    label="Lineax solver with Kronecker structure exploitation",
-    # )
-    plot_from_file(
-        "Inference---A_train---05",
-        label="Lineax solver with Kronecker structure exploitation and triangular tags",
-    )
-
-    plot_from_file(
-        "Inference---A_train---06",
-        label="Return covariance_type == diagonal",
-    )
-    plot_from_file(
-        "Inference---A_train---07",
-        label="No materialization of K_train_test",
-    )
+    plt.title("Inference runtime dependence on train size")
+    plot_from_file("Inference---A_train---10", label="A_train")
+    plot_from_file("Inference---B_train---10", label="B_train")
     plt.show()
     return
 
@@ -407,7 +379,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     asserts_2,
     compute_device,
@@ -457,7 +429,7 @@ def _(
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(plot_from_file, plt):
     plt.title("Inference B_test size dependence")
     plot_from_file("Inference---B_test---01", label="Baseline")

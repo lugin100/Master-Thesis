@@ -11,7 +11,7 @@ import glob
 import subprocess
 import copy
 import os
-import Path
+from pathlib import Path
 
 for f in glob.glob("/usr/local/share/fonts/c/*.ttf"):
     font_manager.fontManager.addfont(f)
