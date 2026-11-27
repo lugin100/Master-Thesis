@@ -1,8 +1,8 @@
 #import "tuebingen_cs_thesis_typ/colortheme_tueai.typ": *
 #import "tuebingen_cs_thesis_typ/tuebingen_cs_thesis.typ": makeTueAIfrontmatter, thesis_template
 
-#import "@preview/drafting:0.2.2": inline-note, margin-note, set-margin-note-defaults
-#set-margin-note-defaults(side: left)
+//#import "@preview/drafting:0.2.2": inline-note, margin-note, set-margin-note-defaults
+//#set-margin-note-defaults(side: left)
 
 #import "@preview/acrostiche:0.7.0": *
 #import "@preview/diverential:0.3.0": *
@@ -324,15 +324,11 @@ For $C_(22) = "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)$, the Kronecke
 
 == Implementation
 
-Gaussian processes aren't novel, so multiple implementations exist in Python, which can be built upon. The ``` linpde-gp``` package @linpde even provides the machinery for functional conditioning built upon #acrpl("GP") from the ``` probnum``` package @probnum.
-For this thesis, the author's personal decision was made not to use this ready-made implementation for functioal conditioning and instead implement it themselves. This has two reasons:
-+ The functional conditioning is the most interesting part of the implementation, where the author can learn more, compared to the implementation of just the #acr("DKL") and training.
-+ The ``` linpde-gp``` package provides no documentation, so it was not clear that using the package would have brought much of a simplification or time advantage over implementing the necessary functionality from scratch.
-
-#inline-note[Rewrite this paragraph]
-This section's structure is as follows:
-First, the implementation of a ``` KroneckerLinearOperator``` is presented. This enables the efficient computations described in the previous section. \
-The following subsections describe the implementation via its interface in the sequence a practioner would use it to model an operator.
+This section describes the implementation of the #acr("PIGO") algorithm. It is structured as follows:
+First, the implementation of a ``` KroneckerLinearOperator``` based on ``` lineax``` (@lineax) is presented. This enables the efficient computations described in the previous section. \
+The following subsections describe the implementation via its interface in the sequence a practioner would use it to model an operator. \
+The implementation is built upon the ``` GPJax``` package by #cite(<gpjax>, form: "prose") for Gaussian processes.
+It reuses and extends the functionality for model definition and training, and  adds the functionality for conditioning on functionals #footnote[This functionality is already implemented in ``` linpde-gp``` (@linpde), but the decision was made to reimplement it for didactic puposes.] while keeping the usage workflow very close to the original application programming interface of ``` GPJax```.
 
 === Kronecker Linear Operators
 
