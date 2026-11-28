@@ -1,6 +1,7 @@
 #import "tuebingen_cs_thesis_typ/colortheme_tueai.typ": *
 #import "tuebingen_cs_thesis_typ/tuebingen_cs_thesis.typ": makeTueAIfrontmatter, thesis_template
 
+// Uncomment for final version
 //#import "@preview/drafting:0.2.2": inline-note, margin-note, set-margin-note-defaults
 //#set-margin-note-defaults(side: left)
 
@@ -54,12 +55,12 @@
   _startdate: datetime(day: 30, month: 05, year: 2026),
   _submissiondate: datetime(day: 30, month: 11, year: 2026),
   _abstractenglish: [
-    The simulation of dynamical systems has been an important tool across many scientific fields in the past decades @simulation-ubiquity @pde-applications. Recently, simulation has gained additional relevance through the rise of machine learning methods for inverse problems that require large quantities of simulated data @inverse-problems @SBI-General. As classical numerical methods are often prohibitively expensive to satisfy these requirements, researchers have turned to surrogate machine learning models for simulation @NR-Cost @GW-Surrogates-General.
+    The simulation of dynamical systems has been an important tool across many scientific and engineering fields in the past decades @simulation-ubiquity @pde-applications. Recently, simulation has gained additional relevance through the rise of machine learning methods for inverse problems that require large quantities of simulated data @inverse-problems @SBI-General. As classical numerical methods are often prohibitively expensive to satisfy this requirement,  surrogate machine learning models for simulation have gained popularity @NR-Cost @GW-Surrogates-General.
     These promise amortization over training data for quick inference, but often lack physical grounding and error estimates or guarantees.
-    The central contribution of this work is a novel algorithm for amortized Gaussian inference of PDE trajectories that additionally incorporates physical conditions. These improve the prediction accuracy (RMSE) by up to $35%$ in three tested settings and provide physical grounding, better calibration and generalization to out-of-distribution data.
-    Amortization over large training datasets is scalable due to efficient implementation that exploits Kronecker structures. The model can incorporate domain knowledge, is differentiable and provides a structured uncertainty estimate.
-    It has an interpretation as an operator learning model, and performs competitively to the popular FNO architecture across two different data scales when incorporating physical conditions.
-    As such, it is a promising method for PDE operator surrogate modelling. One such application is demonstrated in the highly relevant field of gravitational wave surrogate modelling, where it enables a novel modelling approach.
+    The central contribution of this work is a novel algorithm for amortized Gaussian inference of PDE trajectories that additionally incorporates physical information. Amortization over large training datasets is made scalable through efficient implementation that exploits Kronecker structures. The model can incorporate domain knowledge, is differentiable and provides a structured uncertainty estimate.
+    Physical information improves the prediction accuracy (RMSE) by up to $35%$ in three tested settings and provides physical grounding, better calibration and generalization to out-of-distribution data.
+    The model has an interpretation as an operator learning model, and performs competitively to the popular Fourier neural operator architecture across two different data scales when incorporating physical information.
+    As such, it is a promising method for PDE operator surrogate modelling. One such application is demonstrated in the field of gravitational wave surrogate modelling, where it enables a novel modelling approach.
   ],
   _abstractgerman: [Dies ist die deutsche Zusammenfassung. Sie sollte eine prägnante Zusammenfassung der Arbeit enthalten, einschließlich der Problemstellung, der Methoden, der Ergebnisse und der Schlussfolgerungen.],
   _acknowledgments: [
