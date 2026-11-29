@@ -131,7 +131,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     compute_device,
     generate_train_dataset,
@@ -153,7 +153,7 @@ def _(
         # assert not jnp.any(jnp.isnan(output.operator1.as_matrix()))
         # assert not jnp.any(jnp.isnan(output.operator2.as_matrix()))
 
-    _n_A_s = jnp.logspace(0.0, 4.5, 10, dtype=int)
+    _n_A_s = jnp.logspace(0.0, 4.0, 10, dtype=int)
     _n_B = 1000
     _run = "Condition_on_data---A_train---13"
     _seed = 12376867
@@ -246,16 +246,11 @@ def _(
 
 @app.cell
 def _(plot_from_file, save):
-    _plot = plot_from_file("Dense-Cholesky", label="Dense Cholesky")
-    _plot = plot_from_file(
-        "Condition_on_data---A_train---13", label="Varying $n_{P_{train}}$"
-    )
-    _plot = plot_from_file(
-        "Condition_on_data---A_train---13",
-        label="Varying $n_{X_{train}}$",
-        title="Conditioning runtime dependence on data size",
-        ax=_plot,
-    )
+    _plot = plot_from_file("Condition_on_data---A_train---13", label="Conditioning")
+    _plot = plot_from_file("Dense-Cholesky", label="Dense Cholesky", ax=_plot)
+
+    _plot.set_xlim(9**3, None)
+
     _plot.set_xlabel("Total conditioning set size")
     save(_plot, "Experiments/Performance-Analysis/Plots/Training")
     return
@@ -355,9 +350,10 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     compute_device,
+    generate_for_n_Bposterior_train,
     generate_test_dataset,
     generate_train_dataset,
     gpx,
@@ -392,7 +388,7 @@ def _(
         return (posterior, A_test, B_test)
 
     _run = "Inference---A_train---13"
-    _n_A_s = jnp.logspace(0, 4.5, 10, dtype=int)
+    _n_A_s = jnp.logspace(0, 4.0, 10, dtype=int)
     _n_B = 1000
     _seed = 71328122
     n_A_test = 1
@@ -417,13 +413,13 @@ def _(
     _run = "Inference---B_train---13"
     _seed = 81390227
     _n_A = 1000
-    _n_B_s = jnp.logspace(0, 4.5, 10, dtype=int)
+    _n_B_s = jnp.logspace(0, 4.0, 10, dtype=int)
 
     def generate_for_n_B_train(n, key):
         return generate_inference_input(_n_A, n, n_A_test, n_B_test, key)
 
     _Ts, _Vs = measure_runtime(
-        _n_B_s, generate_for_n_B_train, infer, inference_asserts, _seed, reps
+        _n_B_s, generate_for_n_Bposterior_train, infer, inference_asserts, _seed, reps
     )
     save_metadata(
         _run,
@@ -447,9 +443,11 @@ def _(plot_from_file, save):
         ax=_plot,
     )
     _plot.set_xlabel("Total conditioning set size")
+    _plot.set_xlim(9**3, None)
+
     save(
         _plot,
-        "Experiments/Performance-Analysis/Plots/Inference-runtime-dependence-on-conditioning-data-size",
+        "Experiments/Performance-Analysis/Plots/Inference",
     )
     return
 
