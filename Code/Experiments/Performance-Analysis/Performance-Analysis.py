@@ -257,7 +257,7 @@ def _(plot_from_file, save):
         ax=_plot,
     )
     _plot.set_xlabel("Total conditioning set size")
-    save("Experiments/Performance-Analysis/Plots/Training", _plot)
+    save(_plot, "Experiments/Performance-Analysis/Plots/Training")
     return
 
 
