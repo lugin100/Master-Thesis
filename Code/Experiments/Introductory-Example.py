@@ -31,7 +31,7 @@ def _():
     import jax.numpy as jnp
     import exponax as ex
     import gpjax as gpx
-    from Plotting import plot_trajectory_animation
+    from utils.Plotting import plot_trajectory_animation
     from gpjax.mean_functions import Zero as zero_mean
     from gpjax.kernels import Matern52
     from gpjax import separable_gps
@@ -122,9 +122,15 @@ def _(P_test, S_max, S_test, dT, ex, jax, jnp, n_S_test, n_T_test):
 
 
 @app.cell
-def _(S_test, compute_numerical_ground_truth, mo, plot_trajectory_animation):
+def _(
+    S_test,
+    T_test,
+    compute_numerical_ground_truth,
+    mo,
+    plot_trajectory_animation,
+):
     solution_test = compute_numerical_ground_truth()
-    plot_trajectory_animation(S_test, solution_test[0])
+    plot_trajectory_animation(T_test, S_test, solution_test[0])
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return (solution_test,)
 
@@ -317,6 +323,7 @@ def _(
     P_train,
     S_test,
     S_train,
+    T_test,
     mo,
     plot_trajectory_animation,
     predictive_mean,
@@ -329,6 +336,7 @@ def _(
     if len(_y_train) == 0:
         _y_train = None
     plot_trajectory_animation(
+        T_test,
         S_test,
         solution_test[index_P_test],
         S_train,
