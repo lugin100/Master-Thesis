@@ -48,7 +48,7 @@ def _():
 
 
 @app.cell
-def _(io, jax, np, redirect_stdout, time, tqdm):
+def _(OutOfMemoryError, io, jax, np, redirect_stdout, time, tqdm):
     reps = 30
     compute_device = "1080Ti"
 
@@ -63,13 +63,18 @@ def _(io, jax, np, redirect_stdout, time, tqdm):
                 _ = code(input)
                 runtimes = []  # Compute once for jit
                 for _ in range(num_runs):
-                    start = time.perf_counter()  # Average over num_runs
-                    output = code(input)
-                    if hasattr(output, "block_until_ready"):
-                        output.block_until_ready()
-                    end = time.perf_counter()
-                    asserts(output)
-                    runtimes.append(end - start)
+                    try:
+                        start = time.perf_counter()  # Average over num_runs
+                        output = code(input)
+                        if hasattr(output, "block_until_ready"):
+                            output.block_until_ready()
+                        end = time.perf_counter()
+                        runtimes.append(end - start)
+                        asserts(output)
+                    except OutOfMemoryError:
+                        print("OOM error for n=", n)
+                        runtimes.append(np.nan)
+
                 runtimes = np.array(runtimes)
                 means.append(np.mean(runtimes).item())
                 stds.append(np.std(runtimes).item())
@@ -92,7 +97,7 @@ def _(Matern32, gpx, separable_gps, zero_mean):
         mean_function=configuration_meanf, kernel=configuration_kernel
     )
     prior = separable_gps.SeparablePrior(configuration_prior, spatiotemporal_prior)
-    return (prior,)
+    return configuration_kernel, prior, spatiotemporal_kernel
 
 
 @app.cell
@@ -118,12 +123,12 @@ def _(gpx, jax):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Conditioning on data
+    ## Data conditioning
     """)
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     compute_device,
     generate_train_dataset,
@@ -164,6 +169,7 @@ def _(
         compute_device,
     )
     write_to_file(_run, _Ns, _Ts, _Vs)
+
     _run = "Condition_on_data---B_train---10"
     _seed = 81390224
     _Ts, _Vs = measure_runtime(
@@ -181,13 +187,62 @@ def _(
         compute_device,
     )
     write_to_file(_run, _Ns, _Ts, _Vs)
+    return (asserts,)
+
+
+@app.cell
+def _(
+    asserts,
+    compute_device,
+    configuration_kernel,
+    generate_train_dataset,
+    jnp,
+    measure_runtime,
+    reps,
+    save_metadata,
+    spatiotemporal_kernel,
+    write_to_file,
+):
+    def dense_cholesky(dataset):
+        A = dataset.A
+        B = dataset.B
+        G = jnp.kron(
+            spatiotemporal_kernel.gram(A).as_matrix(),
+            configuration_kernel.gram(B).as_matrix(),
+        )
+        return jnp.linalg.cholesky(G)
+
+    _Ns = jnp.logspace(1.0, 4.0, 10, dtype=int)
+    _run = "Dense-Cholesky"
+    _seed = 9573947
+    _Ts, _Vs = measure_runtime(
+        _Ns,
+        lambda n, key: generate_train_dataset(100, n, 2, key),
+        dense_cholesky,
+        asserts,
+        _seed,
+    )
+    save_metadata(
+        _run,
+        "Dependence of dense Cholesky runtime on B_train with A_train=100.",
+        _seed,
+        reps,
+        compute_device,
+    )
+    write_to_file(_run, _Ns, _Ts, _Vs)
     return
 
 
 @app.cell
 def _(plot_from_file):
     _plot = plot_from_file("Condition_on_data---A_train---10", label="P_train")
-    _plot = plot_from_file("Condition_on_data---A_train---10", label="X_train", title="Conditioning runtime dependence on data size", ax=_plot, save=True)
+    _plot = plot_from_file(
+        "Condition_on_data---A_train---10",
+        label="X_train",
+        title="Conditioning runtime dependence on data size",
+        ax=_plot,
+        save=True,
+    )
     _plot
     return
 
@@ -364,7 +419,13 @@ def _(
 @app.cell
 def _(plot_from_file):
     _plot = plot_from_file("Inference---A_train---10", label=r"$P_{cond}$")
-    plot_from_file("Inference---B_train---10", label=r"$X_{cond}$", title="Inference runtime dependence on conditioning data size", ax=_plot, save=True)
+    plot_from_file(
+        "Inference---B_train---10",
+        label=r"$X_{cond}$",
+        title="Inference runtime dependence on conditioning data size",
+        ax=_plot,
+        save=True,
+    )
     return
 
 
