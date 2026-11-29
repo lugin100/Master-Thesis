@@ -47,6 +47,7 @@ figsize = (22 / 2.54, 10 / 2.54)
 
 run_dir = "Experiments/Performance-Analysis/Runs/"
 
+
 def make_filename(title):
     return "Experiments/Performance-Analysis/Plots/" + title.replace(" ", "-") + ".pdf"
 
@@ -66,13 +67,6 @@ def plot_runtime(xs, ts, vs, title=None, label=None, ax=None, save=False):
     ax.set_xlabel("Size")
     ax.set_ylabel("Runtime [s]")
     ax.legend()
-    if save:
-        title = ax.get_title()
-        if not title:
-            raise ValueError(
-                "Need to pass a title in order to save the figure, because the title is used as filename."
-            )
-        plt.savefig(make_filename(title))
     return ax
 
 
@@ -106,6 +100,11 @@ def save_metadata(run_name, desc, seed, reps, device):
         f.write(f"Git Commit: {get_git_hash()}\n")
         f.write(f"Reps: {reps}\n")
         f.write(f"Computation on: {device}\n")
+
+
+def save(plot, path):
+    plot.figure.savefig(path + ".pdf", format="pdf", bbox_inches="tight")
+    return plot
 
 
 def get_git_hash() -> str:
