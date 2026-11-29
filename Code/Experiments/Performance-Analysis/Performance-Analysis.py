@@ -16,7 +16,7 @@ def _():
     import numpy as np
     from tqdm import tqdm
     from matplotlib import pyplot as plt
-    from Plotting import plot_from_file, write_to_file, save_metadata
+    from Plotting import plot_from_file, write_to_file, save_metadata, save
     import time
     from contextlib import redirect_stdout
     import io
@@ -38,6 +38,7 @@ def _():
         plot_from_file,
         plt,
         redirect_stdout,
+        save,
         save_metadata,
         separable_gps,
         time,
@@ -74,7 +75,7 @@ def _(OutOfMemoryError, io, jax, np, redirect_stdout, time, tqdm):
                     except OutOfMemoryError:
                         print("OOM error for n=", n)
                         runtimes.append(np.nan)
-
+                        break
                 runtimes = np.array(runtimes)
                 means.append(np.mean(runtimes).item())
                 stds.append(np.std(runtimes).item())
@@ -150,12 +151,13 @@ def _(
         # assert not jnp.any(jnp.isnan(output.operator1.as_matrix()))
         # assert not jnp.any(jnp.isnan(output.operator2.as_matrix()))
 
-    _Ns = jnp.logspace(1.0, 4.0, 10, dtype=int)
-    _run = "Condition_on_data---A_train---10"
+    _n_A_s = jnp.logspace(1.0, 4.0, 10, dtype=int)
+    _n_B = 100
+    _run = "Condition_on_data---A_train---11"
     _seed = 12376867
     _Ts, _Vs = measure_runtime(
-        _Ns,
-        lambda n, key: generate_train_dataset(n, 100, 2, key),
+        _n_A_s,
+        lambda n, key: generate_train_dataset(n, _n_B, 2, key),
         train,
         asserts,
         _seed,
@@ -168,13 +170,16 @@ def _(
         reps,
         compute_device,
     )
-    write_to_file(_run, _Ns, _Ts, _Vs)
+    _n_Totals = _n_A_s * _n_B
+    write_to_file(_run, _n_Totals, _Ts, _Vs)
 
-    _run = "Condition_on_data---B_train---10"
+    _run = "Condition_on_data---B_train---11"
+    _n_A = _n_B
+    _n_B_s = _n_A_s
     _seed = 81390224
     _Ts, _Vs = measure_runtime(
-        _Ns,
-        lambda n, key: generate_train_dataset(100, n, 2, key),
+        _n_B_s,
+        lambda n, key: generate_train_dataset(_n_A, n, 2, key),
         train,
         asserts,
         _seed,
@@ -186,7 +191,8 @@ def _(
         reps,
         compute_device,
     )
-    write_to_file(_run, _Ns, _Ts, _Vs)
+    _n_Totals = _n_A_s * _n_B
+    write_to_file(_run, _n_Totals, _Ts, _Vs)
     return (asserts,)
 
 
@@ -203,6 +209,7 @@ def _(
     spatiotemporal_kernel,
     write_to_file,
 ):
+    # Dense Cholesky runtime for comparison
     def dense_cholesky(dataset):
         A = dataset.A
         B = dataset.B
@@ -212,12 +219,13 @@ def _(
         )
         return jnp.linalg.cholesky(G)
 
-    _Ns = jnp.logspace(1.0, 4.0, 10, dtype=int)
+    _n_A_s = jnp.logspace(1.0, 4.0, 10, dtype=int)
+    _n_B = 100
     _run = "Dense-Cholesky"
     _seed = 9573947
     _Ts, _Vs = measure_runtime(
-        _Ns,
-        lambda n, key: generate_train_dataset(100, n, 2, key),
+        _n_A_s,
+        lambda n, key: generate_train_dataset(n, _n_B, 2, key),
         dense_cholesky,
         asserts,
         _seed,
@@ -229,21 +237,25 @@ def _(
         reps,
         compute_device,
     )
-    write_to_file(_run, _Ns, _Ts, _Vs)
+    _n_Totals = _n_A_s * _n_B
+    write_to_file(_run, _n_Totals, _Ts, _Vs)
     return
 
 
 @app.cell
-def _(plot_from_file):
-    _plot = plot_from_file("Condition_on_data---A_train---10", label="P_train")
+def _(plot_from_file, save):
+    _plot = plot_from_file("Dense-Cholesky", label="Dense Cholesky")
     _plot = plot_from_file(
-        "Condition_on_data---A_train---10",
-        label="X_train",
+        "Condition_on_data---A_train---11", label="Varying $n_{P_{train}}$"
+    )
+    _plot = plot_from_file(
+        "Condition_on_data---A_train---11",
+        label="Varying $n_{X_{train}}$",
         title="Conditioning runtime dependence on data size",
         ax=_plot,
-        save=True,
     )
-    _plot
+    _plot.set_xlabel("Total conditioning set size")
+    save("Experiments/Performance-Analysis/Plots/Training", _plot)
     return
 
 
@@ -341,7 +353,7 @@ def _(mo):
     return
 
 
-@app.cell(disabled=True)
+@app.cell
 def _(
     compute_device,
     generate_test_dataset,
@@ -351,6 +363,7 @@ def _(
     jnp,
     measure_runtime,
     prior,
+    reps,
     save_metadata,
     write_to_file,
 ):
@@ -361,7 +374,7 @@ def _(
         )
         return latent_dist
 
-    def asserts_2(output):
+    def inference_asserts(output):
         mean = output.mean
         std = jnp.sqrt(output.variance)
         assert not jnp.any(jnp.isnan(mean))
@@ -376,55 +389,65 @@ def _(
         A_test, B_test = generate_test_dataset(n_A_test, n_B_test, 2, test_key)
         return (posterior, A_test, B_test)
 
-    _Ns = jnp.logspace(0, 4.0, 10, dtype=int)
-    reps_2 = 30
-    _run = "Inference---A_train---10"
+    _run = "Inference---A_train---11"
+    _n_A_s = jnp.logspace(0, 4.0, 10, dtype=int)
+    _n_B = 100
     _seed = 71328122
+    n_A_test = 1
+    n_B_test = 1000
 
     def generate_for_n_A_train(n, key):
-        return generate_inference_input(n, 100, 1, 1000, key)
+        return generate_inference_input(n, _n_B, n_A_test, n_B_test, key)
 
     _Ts, _Vs = measure_runtime(
-        _Ns, generate_for_n_A_train, infer, asserts_2, _seed, reps_2
+        _n_A_s, generate_for_n_A_train, infer, inference_asserts, _seed, reps
     )
     save_metadata(
         _run,
         "Dependence of inference runtime on A_train with B_train=100, A_test=1, B_test=1000. Final implementation.",
         _seed,
-        reps_2,
+        reps,
         compute_device,
     )
-    write_to_file(_run, _Ns, _Ts, _Vs)
+    _n_Totals = _n_A_s * _n_B
+    write_to_file(_run, _n_Totals, _Ts, _Vs)
 
-    _run = "Inference---B_train---10"
+    _run = "Inference---B_train---11"
     _seed = 81390227
+    _n_A = 100
+    _n_B_s = jnp.logspace(0, 4.0, 10, dtype=int)
 
     def generate_for_n_B_train(n, key):
-        return generate_inference_input(100, n, 1, 1000, key)
+        return generate_inference_input(_n_A, n, n_A_test, n_B_test, key)
 
     _Ts, _Vs = measure_runtime(
-        _Ns, generate_for_n_B_train, infer, asserts_2, _seed, reps_2
+        _n_B_s, generate_for_n_B_train, infer, inference_asserts, _seed, reps
     )
     save_metadata(
         _run,
         "Dependence of inference runtime on B_train with A_train=100, A_test=1, B_test=1000. Final implementation.",
         _seed,
-        reps_2,
+        reps,
         compute_device,
     )
-    write_to_file(_run, _Ns, _Ts, _Vs)
-    return asserts_2, generate_inference_input, infer, reps_2
+    _n_Totals = _n_A * _n_B_s
+    write_to_file(_run, _n_Totals, _Ts, _Vs)
+    return generate_inference_input, infer
 
 
 @app.cell
-def _(plot_from_file):
-    _plot = plot_from_file("Inference---A_train---10", label=r"$P_{cond}$")
+def _(plot_from_file, save):
+    _plot = plot_from_file("Inference---A_train---11", label=r"Varying $P_{cond}$")
     plot_from_file(
-        "Inference---B_train---10",
-        label=r"$X_{cond}$",
+        "Inference---B_train---11",
+        label=r"Varying $X_{cond}$",
         title="Inference runtime dependence on conditioning data size",
         ax=_plot,
-        save=True,
+    )
+    _plot.set_xlabel("Total conditioning set size")
+    save(
+        "Experiments/Performance-Analysis/Plots/Inference-runtime-dependence-on-conditioning-data-size",
+        _plot,
     )
     return
 
