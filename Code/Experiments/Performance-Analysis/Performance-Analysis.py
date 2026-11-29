@@ -16,7 +16,7 @@ def _():
     import numpy as np
     from tqdm import tqdm
     from matplotlib import pyplot as plt
-    from Plotting import plot_from_file, write_to_file, save_metadata, save
+    from utils.Plotting import plot_from_file, write_to_file, save_metadata, save
     import time
     from contextlib import redirect_stdout
     import io
@@ -49,9 +49,9 @@ def _():
 
 
 @app.cell
-def _(OutOfMemoryError, io, jax, np, redirect_stdout, time, tqdm):
+def _(io, jax, np, redirect_stdout, time, tqdm):
     reps = 30
-    compute_device = "1080Ti"
+    compute_device = "A100"
 
     def measure_runtime(variables, data_gen, code, asserts, seed, num_runs=2):
         key = jax.random.key(seed)
@@ -72,10 +72,12 @@ def _(OutOfMemoryError, io, jax, np, redirect_stdout, time, tqdm):
                         end = time.perf_counter()
                         runtimes.append(end - start)
                         asserts(output)
-                    except OutOfMemoryError:
-                        print("OOM error for n=", n)
-                        runtimes.append(np.nan)
-                        break
+                    except Exception as e:
+                        if "RESOURCE_EXHAUSTED" in str(e):
+                            print("OOM Error on n=", n)
+                            break
+                        else:
+                            raise
                 runtimes = np.array(runtimes)
                 means.append(np.mean(runtimes).item())
                 stds.append(np.std(runtimes).item())
@@ -446,8 +448,8 @@ def _(plot_from_file, save):
     )
     _plot.set_xlabel("Total conditioning set size")
     save(
-        "Experiments/Performance-Analysis/Plots/Inference-runtime-dependence-on-conditioning-data-size",
         _plot,
+        "Experiments/Performance-Analysis/Plots/Inference-runtime-dependence-on-conditioning-data-size",
     )
     return
 

@@ -15,6 +15,9 @@ from .Plotting import (
     plot_with_focus,
     plot_polarizations,
     plot_mismatch_boxplot,
+    plot_from_file,
+    write_to_file,
+    save_metadata,
 )
 
 
@@ -35,4 +38,7 @@ __all__ = [
     "plot_with_focus",
     "plot_polarizations",
     "plot_mismatch_boxplot",
+    "plot_from_file",
+    "write_to_file",
+    "save_metadata",
 ]
