@@ -153,7 +153,7 @@ def _(
         # assert not jnp.any(jnp.isnan(output.operator1.as_matrix()))
         # assert not jnp.any(jnp.isnan(output.operator2.as_matrix()))
 
-    _n_A_s = jnp.logspace(0.0, 3.5, 10, dtype=int)
+    _n_A_s = jnp.logspace(0.0, 4.5, 10, dtype=int)
     _n_B = 1000
     _run = "Condition_on_data---A_train---13"
     _seed = 12376867
@@ -392,7 +392,7 @@ def _(
         return (posterior, A_test, B_test)
 
     _run = "Inference---A_train---13"
-    _n_A_s = jnp.logspace(0, 3.5, 10, dtype=int)
+    _n_A_s = jnp.logspace(0, 4.5, 10, dtype=int)
     _n_B = 1000
     _seed = 71328122
     n_A_test = 1
@@ -417,7 +417,7 @@ def _(
     _run = "Inference---B_train---13"
     _seed = 81390227
     _n_A = 1000
-    _n_B_s = jnp.logspace(0, 3.5, 10, dtype=int)
+    _n_B_s = jnp.logspace(0, 4.5, 10, dtype=int)
 
     def generate_for_n_B_train(n, key):
         return generate_inference_input(_n_A, n, n_A_test, n_B_test, key)
