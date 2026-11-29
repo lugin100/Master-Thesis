@@ -153,9 +153,9 @@ def _(
         # assert not jnp.any(jnp.isnan(output.operator1.as_matrix()))
         # assert not jnp.any(jnp.isnan(output.operator2.as_matrix()))
 
-    _n_A_s = jnp.logspace(0.0, 3.0, 10, dtype=int)
+    _n_A_s = jnp.logspace(0.0, 3.5, 10, dtype=int)
     _n_B = 1000
-    _run = "Condition_on_data---A_train---12"
+    _run = "Condition_on_data---A_train---13"
     _seed = 12376867
     _Ts, _Vs = measure_runtime(
         _n_A_s,
@@ -175,7 +175,7 @@ def _(
     _n_Totals = _n_A_s * _n_B
     write_to_file(_run, _n_Totals, _Ts, _Vs)
 
-    _run = "Condition_on_data---B_train---12"
+    _run = "Condition_on_data---B_train---13"
     _n_A = _n_B
     _n_B_s = _n_A_s
     _seed = 81390224
@@ -198,7 +198,7 @@ def _(
     return (asserts,)
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(
     asserts,
     compute_device,
@@ -248,10 +248,10 @@ def _(
 def _(plot_from_file, save):
     _plot = plot_from_file("Dense-Cholesky", label="Dense Cholesky")
     _plot = plot_from_file(
-        "Condition_on_data---A_train---12", label="Varying $n_{P_{train}}$"
+        "Condition_on_data---A_train---13", label="Varying $n_{P_{train}}$"
     )
     _plot = plot_from_file(
-        "Condition_on_data---A_train---12",
+        "Condition_on_data---A_train---13",
         label="Varying $n_{X_{train}}$",
         title="Conditioning runtime dependence on data size",
         ax=_plot,
@@ -391,8 +391,8 @@ def _(
         A_test, B_test = generate_test_dataset(n_A_test, n_B_test, 2, test_key)
         return (posterior, A_test, B_test)
 
-    _run = "Inference---A_train---12"
-    _n_A_s = jnp.logspace(0, 3.0, 10, dtype=int)
+    _run = "Inference---A_train---13"
+    _n_A_s = jnp.logspace(0, 3.5, 10, dtype=int)
     _n_B = 1000
     _seed = 71328122
     n_A_test = 1
@@ -414,10 +414,10 @@ def _(
     _n_Totals = _n_A_s * _n_B
     write_to_file(_run, _n_Totals, _Ts, _Vs)
 
-    _run = "Inference---B_train---12"
+    _run = "Inference---B_train---13"
     _seed = 81390227
     _n_A = 1000
-    _n_B_s = jnp.logspace(0, 3.0, 10, dtype=int)
+    _n_B_s = jnp.logspace(0, 3.5, 10, dtype=int)
 
     def generate_for_n_B_train(n, key):
         return generate_inference_input(_n_A, n, n_A_test, n_B_test, key)
@@ -439,9 +439,9 @@ def _(
 
 @app.cell
 def _(plot_from_file, save):
-    _plot = plot_from_file("Inference---A_train---12", label=r"Varying $P_{cond}$")
+    _plot = plot_from_file("Inference---A_train---13", label=r"Varying $P_{cond}$")
     plot_from_file(
-        "Inference---B_train---12",
+        "Inference---B_train---13",
         label=r"Varying $X_{cond}$",
         title="Inference runtime dependence on conditioning data size",
         ax=_plot,
