@@ -970,15 +970,26 @@ The functional uncertainty $tau$ is a free hyperparameter in this setup. For $ta
 
 == Runtime analysis
 
+To support the claim of scalability and test its limits, a runtime analysis is performed.
+
+For this, random normal-distributed data is generated and the model uses a two-dimensional Matérn-$3\/2$ kernel in $PP$ and $XX$.
+The used hardware is a NVIDIA 2080Ti with eleven gigabytes of dedicated memory.
+
+@fig:Runtime:Training shows the runtime of the data conditioning step on generated datasets of different total size $n_P_"cond" n_X_"cond"$. For comparison, th runtime of just the Cholesky decomposition of the dense Kroencker product of the Gram matrices is shown. The latter runs out of memory beyond $10^4$ total conditioning points, while the efficient implementation can perform the computation for $10^7$ points. Runtimes only start to increase noticeably around $10^6$ conditioning points.
 
 #figure(
   image("Figures/Runtime/Training.pdf", width: 100%),
-  caption: [Runtime of the #text(fill: TUred)[data conditioning] in dependence of the total conditioning dataset size $n_P_"cond" n_X_"cond"$ with $n_P_"cond"=10^3$ fixed and $n_X_"cond"$ varied to match the total dataset size. The runtime is sysmmetric in $n_P_"cond"$ and $n_X_"cond"$. Runtime of a #text(fill: TUdark)[dense Cholesky decomposition] on the data Gram matrix for comparison. Errorbars show standard deviation across $30$ independent runs.  #hash-link("e1277f9d")],
+  caption: [Runtime of the #text(fill: TUred)[data conditioning] in dependence of the total conditioning dataset size $n_P_"cond" n_X_"cond"$ with $n_P_"cond"=10^3$ fixed and $n_X_"cond"$ varied to match the total dataset size. The runtime is sysmmetric in $n_P_"cond"$ and $n_X_"cond"$. Runtime of a #text(fill: TUdark)[dense Cholesky decomposition] on the data Gram matrix for comparison. Errorbars show standard deviation across $30$ independent runs. Double-logarithmic plot.  #hash-link("e1277f9d")],
 ) <fig:Runtime:Training>
+
+
+Conditioning on datasets of this size is only useful if inference is also tractable. @fig:Runtime:Inference shows the inference computation's runtime dependence on the conditioning set size. The generated test set has $n_P_"test"=1$ and $n_X_"test"=10^3$. For these values, inference is still tractable for $10^7$ conditioning points on the used GPU.
+
+The inference scales linearly in $n_P_"test"$ and $n_X_"test"$ can be batched across the test set if necessary.
 
 #figure(
   image("Figures/Runtime/Inference.pdf", width: 100%),
-  caption: [Runtime of the inference in dependence of the conditioning dataset. #text(fill: TUred)[Red] varies $n_P_"cond"$ while keeping $n_X_"cond"=10^3$ fixed, while #text(fill: TUdark)[gray] varies $n_X_"cond"$ while keeping $n_P_"cond"=10^3$ fixed. Results differ because $n_P_"test"=1, n_X_"test"=10^3$ is asymmetric. #hash-link("e1277f9d")],
+  caption: [Runtime of the inference in dependence of the conditioning dataset. #text(fill: TUred)[Red] varies $n_P_"cond"$ while keeping $n_X_"cond"=10^3$ fixed, while #text(fill: TUdark)[gray] varies $n_X_"cond"$ while keeping $n_P_"cond"=10^3$ fixed. Results differ because $n_P_"test"=1, n_X_"test"=10^3$ is asymmetric. Errorbars show standard deviation across $30$ independent runs. Double-logarithmic plot. #hash-link("e1277f9d")],
 ) <fig:Runtime:Inference>
 #pagebreak()
 = Discussion
