@@ -1015,6 +1015,8 @@ In the practically highly relevant example of gravitational wave surrogate model
 
 The example concerning the Navier-Stokes equation establishes that the method is scalable to problems with three-dimensional solution domain, and that conditioning on the linearized #acr("PDE") can also improve accuracy and calibration. The performance improvement is insensitive to the chosen linearization function and across a large range of functional uncertainty values.
 
+The runtime analysis shows that inference is tractable with conditioning datasets of total size up to $10^7$ on consumer hardware, and superlinear scaling becomes noticeable only around $10^6$.
+
 == Strengths
 
 The proposed physics-informed Gaussian operator algorithm is...
@@ -1028,7 +1030,6 @@ As demonstrated, this improves the model's accuracy and calibration. It can also
 *Flexible:* The parameterization over which the Gaussian operator amortizes can be chosen freely, as long as it can be input into a (deep) kernel. This gives flexibility to amortize over initial conditions, #acr("PDE") parameters. This makes the proposed algorithm applicable to a wide set of problems. @sec:Wave highlights this by amortizing over initial values and initial velocities simultaneously.
 
 *Probabilistic:* The Gaussian operator provides structured uncertainty estimates that depend on the functional's uncertainty and can be calibrated. This is useful for example for downstream tasks with risk assessment or active learning.
-
 
 *Data-efficient:* The model is particularly suited to settings where data is scarce, since the relative impact of physics-conditioning is larger in this setting and the inference is quicker in comparison to model's with larger conditioning sets.
 
