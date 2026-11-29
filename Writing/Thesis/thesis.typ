@@ -968,6 +968,18 @@ The functional uncertainty $tau$ is a free hyperparameter in this setup. For $ta
   caption: [Comparison of calibration for different #acr("PDE") condition uncertainties $tau$. Lower condition uncertainties translate to slightly more confident predictions. #hash-link("04ee7807")],
 ) <fig:Navier:Calibration-tau>
 
+== Runtime analysis
+
+
+#figure(
+  image("Figures/Runtime/Training.pdf", width: 100%),
+  caption: [Runtime of the #text(fill: TUred)[data conditioning] in dependence of the total conditioning dataset size $n_P_"cond" n_X_"cond"$ with $n_P_"cond"=10^3$ fixed and $n_X_"cond"$ varied to match the total dataset size. The runtime is sysmmetric in $n_P_"cond"$ and $n_X_"cond"$. Runtime of a #text(fill: TUdark)[dense Cholesky decomposition] on the data Gram matrix for comparison. Errorbars show standard deviation across $30$ independent runs.  #hash-link("e1277f9d")],
+) <fig:Runtime:Training>
+
+#figure(
+  image("Figures/Runtime/Inference.pdf", width: 100%),
+  caption: [Runtime of the inference in dependence of the conditioning dataset. #text(fill: TUred)[Red] varies $n_P_"cond"$ while keeping $n_X_"cond"=10^3$ fixed, while #text(fill: TUdark)[gray] varies $n_X_"cond"$ while keeping $n_P_"cond"=10^3$ fixed. Results differ because $n_P_"test"=1, n_X_"test"=10^3$ is asymmetric. #hash-link("e1277f9d")],
+) <fig:Runtime:Inference>
 #pagebreak()
 = Discussion
 
