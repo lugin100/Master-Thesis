@@ -51,7 +51,7 @@ def _():
 @app.cell
 def _(io, jax, np, redirect_stdout, time, tqdm):
     reps = 30
-    compute_device = "A100"
+    compute_device = "2080Ti"
 
     def measure_runtime(variables, data_gen, code, asserts, seed, num_runs=2):
         key = jax.random.key(seed)
@@ -153,9 +153,9 @@ def _(
         # assert not jnp.any(jnp.isnan(output.operator1.as_matrix()))
         # assert not jnp.any(jnp.isnan(output.operator2.as_matrix()))
 
-    _n_A_s = jnp.logspace(1.0, 4.0, 10, dtype=int)
-    _n_B = 100
-    _run = "Condition_on_data---A_train---11"
+    _n_A_s = jnp.logspace(0.0, 3.0, 10, dtype=int)
+    _n_B = 1000
+    _run = "Condition_on_data---A_train---12"
     _seed = 12376867
     _Ts, _Vs = measure_runtime(
         _n_A_s,
@@ -167,7 +167,7 @@ def _(
     )
     save_metadata(
         _run,
-        "Dependence of Condition_on_data runtime on A_train with B_train=100. Final implementation",
+        "Dependence of Condition_on_data runtime on A_train with B_train=1000. Final implementation",
         _seed,
         reps,
         compute_device,
@@ -175,7 +175,7 @@ def _(
     _n_Totals = _n_A_s * _n_B
     write_to_file(_run, _n_Totals, _Ts, _Vs)
 
-    _run = "Condition_on_data---B_train---11"
+    _run = "Condition_on_data---B_train---12"
     _n_A = _n_B
     _n_B_s = _n_A_s
     _seed = 81390224
@@ -188,7 +188,7 @@ def _(
     )
     save_metadata(
         _run,
-        "Dependence of Condition_on_data runtime on B_train with A_train=100. Final implementation",
+        "Dependence of Condition_on_data runtime on B_train with A_train=1000. Final implementation",
         _seed,
         reps,
         compute_device,
@@ -221,8 +221,8 @@ def _(
         )
         return jnp.linalg.cholesky(G)
 
-    _n_A_s = jnp.logspace(1.0, 4.0, 10, dtype=int)
-    _n_B = 100
+    _n_A_s = jnp.logspace(0.0, 3.0, 10, dtype=int)
+    _n_B = 1000
     _run = "Dense-Cholesky"
     _seed = 9573947
     _Ts, _Vs = measure_runtime(
@@ -234,7 +234,7 @@ def _(
     )
     save_metadata(
         _run,
-        "Dependence of dense Cholesky runtime on B_train with A_train=100.",
+        "Dependence of dense Cholesky runtime on B_train with A_train=1000.",
         _seed,
         reps,
         compute_device,
@@ -248,10 +248,10 @@ def _(
 def _(plot_from_file, save):
     _plot = plot_from_file("Dense-Cholesky", label="Dense Cholesky")
     _plot = plot_from_file(
-        "Condition_on_data---A_train---11", label="Varying $n_{P_{train}}$"
+        "Condition_on_data---A_train---12", label="Varying $n_{P_{train}}$"
     )
     _plot = plot_from_file(
-        "Condition_on_data---A_train---11",
+        "Condition_on_data---A_train---12",
         label="Varying $n_{X_{train}}$",
         title="Conditioning runtime dependence on data size",
         ax=_plot,
@@ -391,9 +391,9 @@ def _(
         A_test, B_test = generate_test_dataset(n_A_test, n_B_test, 2, test_key)
         return (posterior, A_test, B_test)
 
-    _run = "Inference---A_train---11"
-    _n_A_s = jnp.logspace(0, 4.0, 10, dtype=int)
-    _n_B = 100
+    _run = "Inference---A_train---12"
+    _n_A_s = jnp.logspace(0, 3.0, 10, dtype=int)
+    _n_B = 1000
     _seed = 71328122
     n_A_test = 1
     n_B_test = 1000
@@ -406,7 +406,7 @@ def _(
     )
     save_metadata(
         _run,
-        "Dependence of inference runtime on A_train with B_train=100, A_test=1, B_test=1000. Final implementation.",
+        "Dependence of inference runtime on A_train with B_train=1000, A_test=1, B_test=1000. Final implementation.",
         _seed,
         reps,
         compute_device,
@@ -414,10 +414,10 @@ def _(
     _n_Totals = _n_A_s * _n_B
     write_to_file(_run, _n_Totals, _Ts, _Vs)
 
-    _run = "Inference---B_train---11"
+    _run = "Inference---B_train---12"
     _seed = 81390227
-    _n_A = 100
-    _n_B_s = jnp.logspace(0, 4.0, 10, dtype=int)
+    _n_A = 1000
+    _n_B_s = jnp.logspace(0, 3.0, 10, dtype=int)
 
     def generate_for_n_B_train(n, key):
         return generate_inference_input(_n_A, n, n_A_test, n_B_test, key)
@@ -427,7 +427,7 @@ def _(
     )
     save_metadata(
         _run,
-        "Dependence of inference runtime on B_train with A_train=100, A_test=1, B_test=1000. Final implementation.",
+        "Dependence of inference runtime on B_train with A_train=1000, A_test=1, B_test=1000. Final implementation.",
         _seed,
         reps,
         compute_device,
@@ -439,9 +439,9 @@ def _(
 
 @app.cell
 def _(plot_from_file, save):
-    _plot = plot_from_file("Inference---A_train---11", label=r"Varying $P_{cond}$")
+    _plot = plot_from_file("Inference---A_train---12", label=r"Varying $P_{cond}$")
     plot_from_file(
-        "Inference---B_train---11",
+        "Inference---B_train---12",
         label=r"Varying $X_{cond}$",
         title="Inference runtime dependence on conditioning data size",
         ax=_plot,
