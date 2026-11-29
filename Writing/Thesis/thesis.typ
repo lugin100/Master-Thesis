@@ -1062,14 +1062,23 @@ However, standard #acrpl("GP") also have no guarantee of calibration and the pro
 
 == Outlook
 
-Approach is promising
+The presented method is already very promising in its currently implemented form. Some described weaknesses are not inherent to the method, but can maybe be overcome with smarter implementation.
+The previous section already describes how to incorporate data conditioning uncertainty into the model. This would make the model fully probabilistic and it would be interesting to measure how much this slows down inference in practice.
 
-Most weaknesses are not inherent but can be overcome with smarter implementation:
-Split $k_XX$ further in the same way into e.g. $k_T dot k_S$. Kernel matrices would then be products of three, not two Kronecker factors. All the algebraic tricks that make inference quick still work, because they generalize to more than two Kronecker factors. Inference would become even more scalable: Cost in terms of conditioning data would be $cal(O)(n_P^2 + n_T^2 + n_S^2)$ instead of $cal(O)(n_P^2 + (n_T n_S)^2)$. Also, could condition e.g. functional that concerns only $S$ and holds for all $p, t$ directly on $k_S$ instead of on $k_XX$. This would mean one condition that is applied $forall t$, instead of many conditions that hold only at selected points. => Gives more information and is at the same time less computationally intensive.
+To make the method scale even better especially in high-dimensional cases, it would be possible to split the kernel on $XX$ even further, for example into $k_TT$ and $k_SS$ on time and space. This would be possible because all the algebraic tricks for the Kronecker product generalize to more than two ronecker factors.
+Inference would then cost $cal(O)(n_P_"cond"^2 + n_T_"cond"^2 + n_S_"cond"^2)$ instead of $cal(O)(n_P_"cond"^2 + (n_T_"cond" n_S_"cond")^2)$.
 
-Could also do extension to multi-output GPs, for example with the intrinsic coregionalization model. This fits perfectly into the existing structure, because it uses the same Kronecker exploitation in order to map a single latent GP to multiple outputs. This would enable modelling of multi-channel PDEs or all modes simultaneously in the GW example, with only little added computational cost.
+Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output componenets $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, this would make for a very natural multioutput extension of the existing model which could be used for modelling systems of #acrpl("PDE").
 
-In line with idea of enforcing constraints not just at discrete points: Condition on FVM information, as proposed by #cite(<FVM>, form: "prose").
+
+
+
+//Also, could condition e.g. functional that concerns only $S$ and holds for all $p, t$ directly on $k_S$ instead of on $k_XX$. This would mean one condition that is applied $forall t$, instead of many conditions that hold only at selected points. => Gives more information and is at the same time less computationally intensive.
+
+
+//In line with idea of enforcing constraints not just at discrete points: Condition on FVM information, as proposed by #cite(<FVM>, form: "prose").
+
+//Directly learn inverse problems
 
 #pagebreak()
 
