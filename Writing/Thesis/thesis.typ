@@ -104,7 +104,8 @@
 #text([Code Repository], weight: "bold", fill: TUdark, 14pt)
 
 The full implementation and accompanying code for this thesis is available under\
-#link("https://github.com/lugin100/Master-Thesis").
+#link("https://github.com/lugin100/Master-Thesis"). \
+Datasets, model checkpoints and inference results are available on request.
 #v(1fr)
 
 #pagebreak()
@@ -991,7 +992,7 @@ The inference scales linearly in $n_P_"test"$ and $n_X_"test"$ can be batched ac
 #pagebreak()
 = Discussion
 
-In this thesis, the idea for Gaussian operators from #cite(<Gaussian-Operator>, form: "prose") is combined with deep kernel learning and physics conditioning developed by #cite(<linpde>, form: "prose"). It is tested on four different examples to examine its properties and evaluate its performance in different settings.
+In this thesis, the idea for Gaussian operators from #cite(<Gaussian-Operator>, form: "prose") is combined with deep kernel learning and physics conditioning from #cite(<linpde>, form: "prose"). It is tested on four different examples to examine its properties and evaluate its performance in different settings.
 
 == Summary of Results
 
@@ -1018,13 +1019,13 @@ The runtime analysis shows that inference is tractable with conditioning dataset
 
 The proposed physics-informed Gaussian operator algorithm is...
 
-*Amortized:* Gaussian processes with physics-conditioning on #acrpl("PDE") generalize linear #acr("PDE") solvers. With the Gaussian operator addition, they can utilize known trajectories as training data to make quick and accurate predictions on unseen initial value problem instances. Through pre-computations with the training and conditioning data, the amortized inference takes only $cal(O)(n_P_"cond"^2 + n_X_"cond"^2)$ time.
+*Amortized:* Gaussian processes with physics-conditioning on #acrpl("PDE") generalize linear #acr("PDE") solvers. With the Gaussian operator addition, they can utilize known trajectories as training data to make quick and accurate predictions on unseen initial value problem instances. Through pre-computations with the training and conditioning data, the amortized inference takes only $cal(O)(n^2_P_"cond" + n^2_X_"cond")$ time.
 
 *Incorporating physical information:*
 It is possible to incorporate a large class of information about the modelled solutions, optionally with attributed uncertainty. \
 As demonstrated, this improves the model's accuracy and calibration. It can also provide physical grounding and improve predictions on #acr("OOD") data.
 
-*Flexible:* The parameterization over which the Gaussian operator amortizes can be chosen freely, as long as it can be input into a (deep) kernel. This gives flexibility to amortize over initial conditions, #acr("PDE") parameters. This makes the proposed algorithm applicable to a wide set of problems. @sec:Wave highlights this by amortizing over initial values and initial velocities simultaneously.
+*Flexible:* The parameterization over which the Gaussian operator amortizes can be chosen freely, as long as it can be input into a (deep) kernel. This gives flexibility to amortize over initial conditions or #acr("PDE") parameters. It makes the proposed algorithm applicable to a wide set of problems. @sec:Wave highlights this by amortizing over initial values and initial velocities simultaneously.
 
 *Probabilistic:* The Gaussian operator provides structured uncertainty estimates that depend on the functional's uncertainty and can be calibrated. This is useful for example for downstream tasks with risk assessment or active learning.
 
@@ -1032,11 +1033,11 @@ As demonstrated, this improves the model's accuracy and calibration. It can also
 
 *Differentiable:* The #acr("PIGO")'s predictions are calculated as compositions of the mean and kernel functions, including neural networks in #acr("DKL"), so it is differentiable. \
 Since the implementation uses ``` jax```, autodiff can be used to compute derivatives of predictions. The #acr("PIGO") is thus a differentiable surrogate for (possibly indifferentiable) simulators. This is useful for example for differentiable neural posterior estimation @NPE-differentiable. \
-It could potentially also be used to obtain space and time derivatives of the #acr("GO") predictions required for linearization of nonlinear #acrpl("PDE") around #acr("GO") predictions.
+It could potentially also be used to obtain space and time derivatives of the #acr("GO") predictions required for linearization of nonlinear #acrpl("PDE") around these predictions.
 
 == Limitations
 
-The algorithm as implemented in this work has a number of limitations.
+The algorithm as implemented in this work has a number of limitations:
 
 *Kronecker assumption:* In order for the data Gram matrix to factor into Kronecker structure, the assumption of multiplicative kernels in $PP$ and $XX$ must be made (see @eq:multiplicativity. It is unclear how this affects the theoretical properties of the model, such as its expressiveness. However, this assumption has been used successfully in existing research @Gaussian-Operator and does not seem to inhibit
 good models in the experiments conducted in this thesis. \
@@ -1052,25 +1053,25 @@ This becomes expensive for functionals that enforce conditions at many collocati
 *Discretized physical information:* Functionals always act on the solution $u$ as a function of its whole domain. Some conditions only depend on one coordinate while being independent of another. For example, a #acr("BC") is a condition on space that holds independent of time. \
 The conditioning acting on the whole domain enforces it only at finite points in time. The number of conditioning points trades how densely the condition is enforced with how large (and thus expensive) the functional becomes.
 
-*No resolution invariance:* The proposed algorithm learns an operator in the sense that it predicts a function that can be evaluated at any point. However, in typical operator learning, the model input is also a (arbitrarily discretized) function, whereas in the Gaussian operator, it is a fixed parameter set. Neural operators exhibit resolution invariance when inferring from different discretizations, while the Gaussian operator can only accept one discretization fixed in the modelling stage.
+*No resolution invariance:* The proposed algorithm learns an operator in the sense that it predicts a function that can be evaluated at any point. However, in typical operator learning, the model input is also a function that is arbitrarily discretized, whereas in the Gaussian operator, it is a fixed parameter set. Neural operators exhibit resolution invariance when inferring from different discretizations, while the Gaussian operator can only accept one discretization fixed in the modelling stage.
 
 *No calibration guarantee:* On #acr("OOD") data, no guarantees about the prediction of the #acr("DKL") network can be made. Subsequently, the posterior variance could possibly be small on uncorrelated data points, when they are mapped to similar kernel features. This would lead to confident predictions on data that the model should be uncertain about. \
 However, standard #acrpl("GP") also have no guarantee of calibration and the problem has not been observed experimentally in the #acr("OOD") data analysis.
 
 == Outlook
 
-The presented method is already very promising in its currently implemented form. Some described limitations are not inherent to the method, but can maybe be overcome with smarter implementation.
+The presented method is already very promising in its currently implemented form. Some described limitations are not inherent to the method, but can be overcome with smarter implementation.
 The previous section already describes how to incorporate data conditioning uncertainty into the model. This would make the model fully probabilistic and it would be interesting to measure how much this slows down inference in practice.
 
 To make the method scale even better especially in high-dimensional cases, it would be possible to split the kernel on $XX$ even further, for example into $k_TT$ and $k_SS$ on time and space. This would be possible because all the algebraic tricks for the Kronecker product generalize to more than two Kronecker factors.
-Inference would then cost $cal(O)(n_P_"cond"^2 + n_T_"cond"^2 + n_S_"cond"^2)$ instead of $cal(O)(n_P_"cond"^2 + (n_T_"cond" n_S_"cond")^2)$.
+Inference would then cost $cal(O)(n^2_P_"cond" + n^2_T_"cond" + n^2_S_"cond")$ instead of $cal(O)(n^2_P_"cond" + (n_T_"cond" n_S_"cond")^2)$.
 
 Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output components $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. \
 This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, it would make for a very natural multi-output extension of the existing model which could be used for modelling systems of #acrpl("PDE").
 
-Another idea is to condition the functionals just on the subspace $XX$ such that they hold for all parameters, either by conditioning on the functionals first and then conditioning on the data using the posterior kernel on $XX$, or by conditioning on the data as usual and updating $k_XX (X_"cond", X_"cond")$ with a low-rank Cholesky downdate. The advantage of this would be that the functional informs the prediction of every parameter without making $k(cal(L),cal(L)) = k_PP (P_"test", P_"test") times.o k_XX (cal(L),cal(L))$ explicit. This would become very advantageous when also pursuing the split $k_XX = k_TT k_SS$. Here, it would be possible to apply conditions that only depend on one variable, such as for example boundary conditions, which are independent from $t$, directly on $k_SS$. Thereby they would hold for all $t$, not just a finite grid of conditioning points, and would require only one real-valued functional. The condition could be applied with a rank-one Cholesky downdate. In summary, this would allow more incorporated information with a small $k(cal(L),cal(L))$ in specific cases.
+Another idea is to condition the functionals just on the subspace $XX$ such that they hold for all parameters, either by conditioning on the functionals first and then conditioning on the data using the posterior kernel on $XX$, or by conditioning on the data as implemented and then updating $k_XX (X_"cond", X_"cond")$ with a low-rank Cholesky downdate. The advantage of this would be that the functional informs the prediction of every parameter without making $k(cal(L),cal(L)) = k_PP (P_"test", P_"test") times.o k_XX (cal(L),cal(L))$ explicit. This would become very advantageous when also pursuing the split $k_XX = k_TT k_SS$. Here, it would be possible to apply conditions that only depend on one variable, such as for example boundary conditions, which are independent from $t$, directly on $k_SS$. Thereby they would hold for all $t$, not just on a finite grid of conditioning points, and would require only one real-valued functional. The condition could be applied with a Cholesky downdate of rank one. In summary, this would allow more incorporated information with a small $k(cal(L),cal(L))$ in specific cases.
 
-In line with the idea of enforcing constraints not just at finite collocation points is also a possible extension to condition on finite volumes of #acr("PDE") information, as demonstrated by #cite(<FVM>, form: "prose"). This has been demonstrated to improve on collocation-based #acr("PDE") conditioning as used in this work.
+In line with the idea of enforcing constraints not just at finite collocation points is also a possible extension to condition on finite volumes of #acr("PDE") information, as analyzed by #cite(<FVM>, form: "prose"). This has been demonstrated to improve on collocation-based #acr("PDE") conditioning as used in this work.
 
 These are interesting ideas to pursue to make the implementation of the proposed #acr("PIGO") model more complete and and flexible. Nevertheless also in its current form, it would be interesting to see more applications where the proposed model is useful for learning efficient and accurate surrogate models.
 
