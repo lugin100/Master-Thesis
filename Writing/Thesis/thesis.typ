@@ -68,7 +68,7 @@
   _abstractgerman: [Die Simulation dynamischer Systeme ist bereits seit mehreren Jahrzehnten ein wichtiges Werkzeug in Wissenschaft und Ingeneurswesen @simulation-ubiquity @pde-applications. In den letzten Jahren ist die Bedeutung von Simulationen durch das Aufkommen von Methoden des maschinellen Lernens für inverse Probleme, die große Mengen simulierter Daten benötigen, weiter gestiegen @inverse-problems @SBI-General. \
   Da klassische numerische Methoden häufig zu rechenintensiv für dessen Bereitstellung sind, haben auf maschinellem Lernen basierende Surrogatmodelle an Bedeutung gewonnen @NR-Cost @GW-Surrogates-General. Diese versprechen schnelle Inferenz durch Amortisierung über Trainingsdaten, sie entbehren aber häufig physikalischer Fundierung und Fehlergarantien oder -schätzungen. Der zentrale Beitrag dieser Arbeit is ein neuer Algorithmus für amortisierte Gauß'sche Inferenz von Trajektorien partieller Differentialgleichungen, der zusätzlich physikalische Informationen einbeziehen kann. Die Amortisierung wird durch eine effiziente Implementierung, die Kronecker-Strukturen ausnutzt, ermöglicht. Das Model kann Domänenwissen einbinden, ist differenzierbar und liefert eine strukturierte Unsicherheitsschätzung. Einfließende physikalische Informationen verbessern die Genauigkeit (RMSE) des Modells um bis zu $35%$ in drei getesteten Problemstellungen. Außerdem liefern sie physikalische Fundierung, verbesserte Kalibrierung und Generalisierung zu Daten außerhalb der Trainingsverteilung. Der Algorithmus kann als Modell zum Lernen von Operatoren interpretiert werden und bietet eine vergleichbare Leistung zu den poulären _Fourier Neural Operators_ in zwei verschiedenen Skalen von Trainingsdaten, wenn er zusätzlich physikalische Informationen verwendet. Daher bietet er eine vielversprechende Methode für die Modellierung von Differentialgleichungsoperatoren. Eine solche Anwendung ist sind Surrogatmodelle für Gravitationswellen, wo er einen neuartigen Modellierungsansatz ermöglicht.],
   _acknowledgments: [
-  My first and foremost _thank you_ goes out to Tim, who has proven much patience and support while supervising me. Additionaly, I am very grateful to you for coming up with this research idea that is so well-aligned with my interests. \
+  My first and foremost _thank you_ goes out to Tim, who has proven much patience and support while supervising me. Additionally, I am very grateful to you for coming up with this research idea that is so well-aligned with my interests. \
   I also want to say _thank you_ to Philipp Hennig for providing the opportunity and infrastructure for this thesis. Without the two of you, I would not have gotten the chance to work on this thesis, which has given me the possibility to learn about a number of amazing topics, including Bayesian inference, efficient linear algebra, jax, physics-informed machine learning, partial differential equations, and gravitational wave simulation. \
   _Thank you_ to Maximilan Dax and Sebastian Wahl for helpful discussions, helping me to learn about the aforementioned topics. \
   A deeply personal _thank you_ to Hannah and Bileam for very fun and engaging, but at the same time thought-provoking and helpful discussions and emotional support. \
@@ -113,7 +113,7 @@ In many scientific fields, especially physics and engineering, researchers are i
 Important examples include the study of fluid dynamics @Fluid-dynamics, which informs the development of water- and aircraft, thermodynamics, which is foundational to energy management, and electrodynamics, which governs the design of electronics @DE-book.
 Many more examples, such as the modelling of seismic waves, diffusion, chemical reactions, quantum mechanics and robotics can be brought up to underline the importance of the study of dynamical systems @pde-applications.
 
-The prediction of the dynamics of a system from a known initial state is termed the forward problem, and often, mathematical theory can describe the dynamics via differential equations. However, while theory can describe the problem rigorously, and can make statements about the solution (such as existence and uniqueness), it can produce a direct solution to these problems only in very limited, simple cases @uniqueness-theorems-odes @uniqueness-theorem-poisson. Hence, researchers in all of the aformenentioned fields resort to numerical simulation in order to solve differential equations.
+The prediction of the dynamics of a system from a known initial state is termed the forward problem, and often, mathematical theory can describe the dynamics via differential equations. However, while theory can describe the problem rigorously, and can make statements about the solution (such as existence and uniqueness), it can produce a direct solution to these problems only in very limited, simple cases @uniqueness-theorems-odes @uniqueness-theorem-poisson. Hence, researchers in all of the aforementioned fields resort to numerical simulation in order to solve differential equations.
 While this has been widely successful, it does not transfer directly to inverse problems: These are problems where one seeks the initial conditions or physical parameters that lead to a specific dynamic.
 This is arguably even more important (and generally harder) than forward problems @inverse-problems, because researchers are interested in how to build systems such that they behave in a certain way. As an example, an aerodynamicist might simulate the airflow over a particular wing design, but this does not directly answer the question on how to design a wing such that it has certain aerodynamic properties. For this purpose, simulation-based inference has become a popular tool. Here, the inverse problem is seen as a Bayesian inference task, and the inference is learned through a neural network trained on many forward problem solutions @SBI-General @SBI-Application.
 This enables researchers to tackle inverse problems directly, but it has the requirement of large amounts of forward problem solutions as training data.
@@ -123,27 +123,24 @@ The gravitational wave community has therefore moved to building surrogate model
 These surrogate models can be cast into the framework of operator learning @Operator-Learning-Overview: Here, a machine learning model is trained not to learn a function (that is, a mapping from real numbers to real numbers) but instead learn an operator that maps from functions to functions. A trained neural operator can predict the full trajectory of a dynamical system given its initial value function. \
 The idea to directly model and learn the mapping from initial conditions to the trajectory is incredibly powerful and has been successfully used for example in weather forecasting using a Fourier neural operator @FourCastNet.
 
-A second field of machine learning has proven useful for the solution of differential equations, namely physics-informed machine learning @PiML-Overview. The goal here is to encode known physical information into the model to improve its performance. This can range from boundary conditions, energy conservation and similar known constraints to the differential equation itself. Incorporating these information can constrain the space of possible solutions, simplifying the probem. At the same time, it leads to more physical results in the sense that they fulfill the constraints they are expected to. \
+A second field of machine learning has proven useful for the solution of differential equations, namely physics-informed machine learning @PiML-Overview. The goal here is to encode known physical information into the model to improve its performance. This can range from boundary conditions, energy conservation and similar known constraints to the differential equation itself. Incorporating these information can constrain the space of possible solutions, simplifying the problem. At the same time, it leads to more physical results in the sense that they fulfill the constraints they are expected to. \
 One machine learning model that is particularly suited to this is the Gaussian process. Here, #cite(<linpde>, form: "prose") have shown that if the physical information can be expressed through a linear functional of the solution, a Gaussian process learning this solution can be conditioned exactly on this information. Through this, Gaussian processes can generalize numerical solvers for linear #acrpl("PDE"). The conditioning can also be used to improve the error and uncertainty of Gaussian process models of the solution of #acrpl("PDE").
 
 The goal of this thesis is to combine the two described frameworks: Operator learning enables amortization over data, while incorporating physics information provides physical grounding similar to numerical methods. \
 The natural way to do this is through Gaussian inference, because Gaussian processes can be turned into operators and be conditioned on physical information.
 
 The idea behind turning a Gaussian process into an operator is surprisingly simple, as shown by #cite(<Gaussian-Operator>, form: "prose"):
-+ The first idea is to parameterize the input space in some way. This can be for example a discretization of the initial condition, or a parameterization of the differential equation. This means that the operator that needs to be learned does not map from a function space to a function space, but instead from a real vectorspace to a function space.
++ The first idea is to parameterize the input space in some way. This can be for example a discretization of the initial condition, or a parameterization of the differential equation. This means that the operator that needs to be learned does not map from a function space to a function space, but instead from a real vector space to a function space.
 + The second idea is to build the Gaussian process on the joint space of the parameters and the domain of the solution function. It then represents a distribution at test parameters and evaluation points.
 
-The Gaussian process can be evaluated in a curried fashion: Given a parameter, it produces a Gaussian process on the solution domain. This is analogous to the probabilistic currying presented by #cite(<prob-currying>, form:"prose"). In this paper, the authors make a connection betwen neural operators and function-valued Gausian processes. The probabilistically curried Gaussian process is an operator that maps a parameter to a Gaussian process on the domain solution. This object is termed #acr("GO").
+The Gaussian process can be evaluated in a curried fashion: Given a parameter, it produces a Gaussian process on the solution domain. This is analogous to the probabilistic currying presented by #cite(<prob-currying>, form:"prose"). In this paper, the authors make a connection between neural operators and function-valued Gaussian processes. The probabilistically curried Gaussian process is an operator that maps a parameter to a Gaussian process on the domain solution. This object is termed #acr("GO").
 
-//This produces an object that can be evaluated for a parameter to produce an object, which in turn can be evaluated at any point of the solution domain, to produce a posterior distribution over the solution corresponding to the input parameter and point.
-//This is analogous to the function-valued Gaussian processes presented by #cite(<prob-currying>, form:"prose"). The authors make a connection between these function-valued operators and neural operators.
-//This can be seen as a function-valued Gaussian process: A Gaussian process that when evaluated, produces a Gaussian process. has an interpretation of a learned operator, essentially the inverse of what #cite(<prob-currying>, form:"prose") show. \
-The problem with this approach is the demand for lots of conditioning data to adequatly cover the data space, which is the cartesian product between the parameter space and the solution domain. Because Gaussian proccesses famously scale cubically in the number of conditioning points #footnote[Assuming matrix multiplication in $cal(O)(n^3)$, which is standard and assumed throughout this work.]
+The problem with this approach is the demand for lots of conditioning data to adequately cover the data space, which is the Cartesian product between the parameter space and the solution domain. Because Gaussian processes famously scale cubically in the number of conditioning points #footnote[Assuming matrix multiplication in $cal(O)(n^3)$, which is standard and assumed throughout this work.]
 , this quickly becomes prohibitively expensive @GPs-book.
 This work leverages one crucial assumption to make inference tractable:
 The mean function and kernel of the joint space are assumed to be the product of two mean functions and kernels over the respective smaller spaces of parameters and solution domain. When the conditioning data lies on a grid such that the same input points from the solution domain are included for each parameter in the conditioning set, this means that the Gram matrices needed for the inference computation have a Kronecker structure, which enables efficient inference.
 
-This work implements an inference algorithm that is quadratic in the number of points from each of the input spaces through precomputed Cholesky decompositions of the Kronecker factors, providing amortized inference over the parameter space. It additionally implements functional conditioning to condition on physical information. The combination of efficient Gaussian operators with physics conditioning is termed #acr("PIGO").
+This work implements an inference algorithm that is quadratic in the number of points from each of the input spaces through pre-computed Cholesky decompositions of the Kronecker factors, providing amortized inference over the parameter space. It additionally implements functional conditioning to condition on physical information. The combination of efficient Gaussian operators with physics conditioning is termed #acr("PIGO").
 In @sec:experiments, the (PI)-GO methodology is applied to multiple example problems, ranging from relatively simple partial differential equations up to the gravitational wave simulation discussed in the motivation.
 
 Results show that the algorithm works on three different partial differential equations, with physics conditioning providing grounding and performance improvements that make the learned operator competitive to Fourier neural operators. On the practically highly relevant gravitational wave surrogate problem, the Gaussian operator enables a promising novel modelling approach.
@@ -185,7 +182,7 @@ For Gaussian inference, also a #acr("GP") prior $cal(G P)(m,k)$ is necessary, wh
 $ m|_cal(D) (dot) &= m(dot)&& +k(dot,Z)(k(Z,Z) + Sigma)^(-1) (y - m(Z)) \
 k|_cal(D) (dot,dot') &= k(dot,dot')&& -k(dot,Z)(k(Z,Z) + Sigma)^(-1) k(Z,dot') $<eq:posterior-update>
 These equations produce the posterior mean and covariance of $u|cal(D)$ evaluated at arbitrary points. The notation $k(Z,dot)$ designates the vector of prior kernel evaluations $k(z_i,dot) quad forall i$, and $k(Z,Z)$ the matrix of evaluations $k(z_i, z_j) quad forall i,j$. \
-The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when precomputed, allows computation of the posterior mean and covariance in time quadratic in the number of conditioning points.
+The matrix $k(Z,Z) + Sigma$ is symmetric positive-definite and therefore has a Cholesky decomposition, which when pr-computed, allows computation of the posterior mean and covariance in time quadratic in the number of conditioning points.
 In practical use for Bayesian regression tasks, it is important to design a prior process that is able to capture the dynamics of the modelled function. For this, a range of kernel functions exist that can be combined by multiplication and addition to form the covariance function of the prior. Common kernels #acr("RBF") and Matérn-Family of kernels
 $ k_"RBF" (x,x') &= exp(-(||x-x'||^2)/(2 sigma^2)) \
   k_("Matérn",nu=1/2) (x,x') &= sigma^2 exp(-(||x-x'||)/rho) \
@@ -207,8 +204,6 @@ k(X, dot) &"becomes" cal(L)[x mapsto k(x, dot)] &&=: k(cal(L),dot)\
 k(X,X) &"becomes" cal(L)[x mapsto cal(L)[y mapsto k(x,y)]] &&=: k(cal(L),cal(L)) $<eq:functional-matrix-definitions>
 The shorthand notation on the right is mathematically very imprecise. For example, $m(cal(L))$ reads as $m$ evaluated at $cal(L)$, whereas it actually means $cal(L)$ evaluated at $m$. It is nevertheless used because it highlights the analogy between conditioning on data and functionals. \
 The notation allows to condition just like in @eq:posterior-update, by setting $Z=cal(L)$. The definitions in @eq:functional-matrix-definitions explain how the objects $m(cal(L))$, $k(dot, cal(L))$ etc. are to be interpreted: $m(cal(L))$ means $cal(L)[m]$, which in turn evaluates to $m(X)$ in the case of the functional that just evaluates the function.
-//This already gives the flexibility to condition on for example a periodic boundary condition $u(x_"left") = u(x_"right")$: Using $cal(L)[u] = u(x_"left") - u(x_"right")$ and $y=0$, the GP can be conditioned exactly on the information that the solution function shall have equal value at the left and right domain boundaries, without constraining the actual value.
-//It turns out that this mechanism works for a much broader class of functionals than those that merely evaluate the function.
 
 The motivation behind this is that the mechanism turns out to work not just for functionals that evaluate the function.
 #cite(<linpde>, form: "prose") proof that the conditioning theorem holds exactly for any functional that is bounded and linear. The conditioning is then performed as in @eq:posterior-update, just with the replacements from @eq:functional-matrix-definitions. This enables conditioning on for example integral constraints (which express preserved quantities such as energy) or differential operators (which express constraints on the derivatives of the solution, such as the differential equation itself).
@@ -231,7 +226,7 @@ In the intermediate space, $l$ layers of operators are applied to the intermedia
 $ cal(K)_l = cal(F)^(-1) compose R_l compose cal(F) $
 $cal(F)$ denotes the Fourier transform.
 The nonlinearities $sigma$ are standard neural network nonlinear functions that are applied point-wise to the input function. \
-In practice, it is impossible to represent arbitary functions and the actions of the component operators on them on a computer. Therefore, the input function is discretized, and the #acr("FNO") components act on the discretized functions. The lifting, projection and local operator layers are parameterized as feed-forward neural networks that act on every discrete input point of the input function. Likewise, the nonlinearities are also applied point-wise. \
+In practice, it is impossible to represent arbitrary functions and the actions of the component operators on them on a computer. Therefore, the input function is discretized, and the #acr("FNO") components act on the discretized functions. The lifting, projection and local operator layers are parameterized as feed-forward neural networks that act on every discrete input point of the input function. Likewise, the nonlinearities are also applied point-wise. \
 The Fourier operators $cal(K)_l$ compute the discrete Fourier transform on the input discretization, apply a tensor multiplication $R_l$ and then compute the inverse discrete Fourier transform.
 This enables the #acr("FNO") to learn non-local interactions on the function's domain. \
 Through the discretization, the input and output of the #acr("FNO") are again vectors, which makes the computations tractable, but the #acr("FNO") interprets the input as samples of the input function. The difference to a standard neural network is that it accepts arbitrary discretizations of the input function and can predict arbitrary discretizations of the output function. The learned mapping is resolution-invariant, meaning that the operator that is applied is invariant under the resolution of the used discretization.
@@ -257,25 +252,21 @@ k((p,x),(p',x')) &:= k_PP (p,p') dot k_XX (x,x') $<eq:multiplicativity>
 The data is given in the form of a set of points from both spaces, $P_"cond" in PP^(n_P_"cond")$ and $X_"cond" in XX^(n_X_"cond")$, and their corresponding function values $y_D in RR^(n_P_"cond" times n_X_"cond")$, where $n_P_"cond"$ and $n_X_"cond"$ are integers. In this setup, $y_D$ contains the true value of the latent function at every combination of inputs from $P_"cond"$ and $X_"cond"$. Allowing for uncertainty, the data condition is
 $ "vec"(y_D) = "vec"(u_(P_("cond",i))(X_("cond",j))) + epsilon,quad epsilon ~ cal(N)(0,Sigma) $<eq:data-condition> with a symmetric positive definite covariance matrix $Sigma in RR^(n_P_"cond" n_X_"cond" times n_P_"cond", n_X_"cond")$.
 
-Similarly, there is physical information encoded in a linear functonal $cal(L)$ of the solution $u_p$. Again accounting for possible uncertainty, the condition is
+Similarly, there is physical information encoded in a linear functional $cal(L)$ of the solution $u_p$. Again accounting for possible uncertainty, the condition is
 $ y_L = cal(L)[u_p] + epsilon, quad epsilon ~ cal(N)(0, Tau) $<eq:functional-condition>
 Here, $y_L in RR^l$ is the (uncertain) true value of the functional evaluated on the solution function, and $Tau in RR^(l times l)$ is a symmetric positive definite covariance matrix.
-
-//This is the central assumption of the model that together with the regular grid of the conditioning data allows the Kronecker structure of the kernel matrices:
-//$ K((P_"cond",X_"cond"),(P_"cond",X_"cond")) = K_P (P_"cond",P_"cond") times.o K_X (X_"cond",X_"cond") $
-//which allows the efficient inference described in section #inline-note[Which section?]
 
 == Deep Kernel Learning
 <sec:dkl>
 
 As is usual in #acr("GP") regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
 For the purpose of learning a #acr("DE") solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic #acr("DE") from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
-In practice, this means that simple, off-the-shelf kernels are unable to capture the complexity of the true function even with optimized hyperparameters. Another problem is that the parameter space can be rather high-dimensional, for example when encoding the intitial function at disretized points in space.
+In practice, this means that simple, off-the-shelf kernels are unable to capture the complexity of the true function even with optimized hyperparameters. Another problem is that the parameter space can be rather high-dimensional, for example when encoding the initial function at discretized points in space.
 
 For these reasons, this work uses #acr("DKL"), a technique first described by #cite(<DKL>, form: "prose"). Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
 $ k_PP (p,p') = k_"base" (f(p), f(p')) $
 The parameters $theta$ of the neural network are optimized jointly with the kernel hyperparameters $phi$.
-While the implementation does not constrain the choice of network architecture, small feed-forward networks are chosen throughout this work for their simplicity and expressivity.
+While the implementation does not constrain the choice of network architecture, small feed-forward networks are chosen throughout this work for their simplicity and expressiveness.
 
 
 == Posterior Inference
@@ -283,7 +274,7 @@ While the implementation does not constrain the choice of network architecture, 
 
 Let $P_"test" in PP^(n_P_"test")$ be the parameters of interest at inference time, and $X_"test" in XX^(n_X_"test")$ be the points at which the function is to be evaluated, with $n_P_"test"$ and $n_X_"test"$ arbitrary integers. \
 Define $Z_"test" := (P_"test", X_"test")$ and similarly $Z_"cond" := (P_"cond", X_"cond")$.
-The goal is to compute the posterior distribution attained by evaluating the prior Gaussian process (@eq:prior) after conditioning it on the data (@eq:data-condition) and functional information (@eq:functional-condition). As explained in @sec:background-functionals, the functional conditoning can be handled just like standard #acr("GP") regression as long as the involved quantities are calculated accordingly.
+The goal is to compute the posterior distribution attained by evaluating the prior Gaussian process (@eq:prior) after conditioning it on the data (@eq:data-condition) and functional information (@eq:functional-condition). As explained in @sec:background-functionals, the functional conditioning can be handled just like standard #acr("GP") regression as long as the involved quantities are calculated accordingly.
 
 The posterior distribution of $u_(P_"test") (X_"test")$ is Gaussian with mean and covariance given by the conditioned prior mean and covariance evaluated at $Z_"test"$:
 $ &m|_(cal(D),cal(L)) (Z_"test") \
@@ -317,7 +308,7 @@ $
 Note that $C_(22)$ is the Cholesky factor of the Schur complement $G\/(k(Z_"cond",Z_"cond") + Sigma)$. \
 This derivation gives a direct recipe on how to compute the posterior: Given all the necessary Gram matrices, first, compute the Cholesky factors, and then, compute $vec(k(Z_"test", Z_"cond"), k(Z_"test", cal(L))) C^(-1)$ and $C^(-T) vec(y_D - m(Z_"cond"), y_L - m(Z_"cond"))$ via the blocks. These are the constituents of the posterior mean and covariance update (@eq:posterior-block-cholesky-update).
 
-It is possible to precompute $C_(11)$ in the data conditioning step, because it does not depend on $Z_"test"$ and $cal(L)$. This makes it possible to amortize the conditioning over many inference calls even with different functional conditionings.
+It is possible to pre-compute $C_(11)$ in the data conditioning step, because it does not depend on $Z_"test"$ and $cal(L)$. This makes it possible to amortize the conditioning over many inference calls even with different functional conditioning.
 
 The Cholesky decomposition for $C_(11)$ naively costs $cal(O)(n_(P_"cond")^3 n_(X_"cond")^3)$, which is very expensive when the conditioning dataset is large.
 Here, the central assumption of @eq:multiplicativity comes in. \
@@ -336,9 +327,9 @@ For $C_(22) = "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)$, the Kronecke
 
 This section describes the implementation of the #acr("PIGO") algorithm. It is structured as follows:
 First, the implementation of a ``` KroneckerLinearOperator``` based on ``` lineax``` (@lineax) is presented. This enables the efficient computations described in the previous section. \
-The following subsections describe the implementation via its interface in the sequence a practioner would use it to model an operator. \
+The following subsections describe the implementation via its interface in the sequence a practitioner would use it to model an operator. \
 The implementation is built upon the ``` GPJax``` package by #cite(<gpjax>, form: "prose") for Gaussian processes.
-It reuses and extends the functionality for model definition and training, and  adds the functionality for conditioning on functionals #footnote[This functionality is already implemented in ``` linpde-gp``` (@linpde), but the decision was made to reimplement it for didactic puposes.] while keeping the usage workflow very close to the original application programming interface of ``` GPJax```.
+It reuses and extends the functionality for model definition and training, and  adds the functionality for conditioning on functionals #footnote[This functionality is already implemented in ``` linpde-gp``` (@linpde), but the decision was made to re-implement it for didactic purposes.] while keeping the usage workflow very close to the original application programming interface of ``` GPJax```.
 
 === Kronecker Linear Operators
 
@@ -413,7 +404,7 @@ prior = separable_gps.SeparablePrior(prior_P, prior_X)
 
 For the Gaussian likelihood, the dense mean vector and Gram matrix of the training data are required, meaning that the Kronecker structure cannot be exploited here.
 Together with the fact that training a deep neural network with a possibly high-dimensional input space requires a large dataset, this means that optimization must use mini-batches.
-Most of the implementation for training reuses the machinery for optimizers, autodifferentation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping. Continuing the usage example, this is what the training could look like:
+Most of the implementation for training reuses the machinery for optimizers, autodifferentiation and parameter wrapping provided by ``` equinox```, ``` gpjax```, ``` paramax``` and ``` optax``` @equinox @gpjax @paramax @optax. It is extended with a custom training loop that includes intermittent validation loops, logging through CoreWeave (formerly: Weights & Biases) @wandb and early stopping. Continuing the usage example, this is what the training could look like:
 
 ```Python
 P_train = ... # some array of shape (n_P_train, d_P)
@@ -493,7 +484,7 @@ cond_posterior.condition_on_functional(spatial_integral, y_integral)
 
 For inference, the user passes $P_"test"$ and $X_"test"$ at which the posterior is sought. \
 The implementation first computes all the required kernel evaluation matrices and combines them to ``` KroneckerLinearOperators```. $k_XX (cal(L),cal(L))$, $k_XX (cal(L), X_"cond")$ and $X_"test" mapsto k_XX (cal(L), X_"test")$ are cached to be optionally reused in future inference invocations with the same functionals. \
-In practice this means that the expensive $k_XX (cal(L),cal(L))$-matrix, while not being precomputed during the functional conditioning, it is still computed just once at the first batch during batched inference. The rest of the implementation follows precisely the maths described in @sec:posterior-inference, implemented with the ``` KroneckerLinearOperators``` and block matrix computations.
+In practice this means that the expensive $k_XX (cal(L),cal(L))$-matrix, while not being pre-computed during the functional conditioning, it is still computed just once at the first batch during batched inference. The rest of the implementation follows precisely the math described in @sec:posterior-inference, implemented with the ``` KroneckerLinearOperators``` and block matrix computations.
 The method can optionally produce the full covariance or just the diagonal variance, in which case the efficient ``` KroneckerLinearOperator.squared_sum()``` method is used.
 
 ```Python
@@ -544,7 +535,7 @@ The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency
 ) <fig:burgers-ground-truth>
 
 @fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```. The dynamics are stronger in the first half of the observed timeframe and slower in the second half. \
-In particular, at the beginning, the solution forms a shockwave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shockwave and its location in space varies across samples.
+In particular, at the beginning, the solution forms a shock wave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shock wave and its location in space varies across samples.
 For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. This yields $n_X_"train" = 280$. The #acr("IC") is discretized on $n_P_"train" = 80$ points.
 
 === Model
@@ -555,7 +546,7 @@ The hidden dimensionality and learning rate schedule underwent some manual optim
 
 The trained model is subsequently conditioned on data with $n_P_"cond"=512$ samples. \
 This trained and conditioned model produces the trajectory shown in @fig:burgers-prediction on the same sample from @fig:burgers-ground-truth, which the model has not seen during training, validation or conditioning.
-The posterior mean is visually close to the ground truth. The largest deviations occur close to $t=0$ and around the shockwave, which makes sense, because these are the points in time and space where the trajectory is most dynamic. The posterior standard deviation is quite large given the mean's accuracy, meaning that the prediction is underconfident.
+The posterior mean is visually close to the ground truth. The largest deviations occur close to $t=0$ and around the shock wave, which makes sense, because these are the points in time and space where the trajectory is most dynamic. The posterior standard deviation is quite large given the mean's accuracy, meaning that the prediction is underconfident.
 #figure(
   image("Figures/Burgers/No-Functional/Exemplary-Trajectory.pdf", width: 100%),
   caption: [#text(fill: TUdark)[The trajectory from @fig:burgers-ground-truth] and the #text(fill: TUred)[posterior mean and standard deviation]. Prediction has good visual agreement with notable differences in areas of large change. #hash-link("0b3ed35a")],
@@ -596,7 +587,7 @@ For inference on the test set, the functionals are only computed once and cached
 
 #figure(
   image("Figures/Burgers/Sequential/RMSE.pdf", width: 100%),
-  caption: [RMSE between predictions and ground truth for different functional conditionings. #text(fill: TUred)[BC] improves results slightly and #text(fill: TUgold)[INT] significantly compared to #text(fill: TUdark)[baseline]. #text(fill: TUblue)[Model with both conditions] performs best. #hash-link("5e086406")],
+  caption: [RMSE between predictions and ground truth for different functional conditioning. #text(fill: TUred)[BC] improves results slightly and #text(fill: TUgold)[INT] significantly compared to #text(fill: TUdark)[baseline]. #text(fill: TUblue)[Model with both conditions] performs best. #hash-link("5e086406")],
 ) <fig:RMSE-Sequential>
 
 #figure(
@@ -643,13 +634,13 @@ For the linearization around zero, the calibration is even better, but this can 
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-Linearization.pdf", width: 100%),
-  caption: [Comparison of RMSE between models with PDE conditionings using different linearizations. \
+  caption: [Comparison of RMSE between models with PDE conditioning using different linearizations. \
   #hash-link("3a4aef0c")],
 ) <fig:RMSE-linearization>
 
 #figure(
   image("Figures/Burgers/PDE/Calibration-Linearization.pdf", width: 100%),
-  caption: [Comparison of calibration between models with PDE conditionings using different linearizations. \
+  caption: [Comparison of calibration between models with PDE conditioning using different linearizations. \
   #hash-link("3a4aef0c")],
 ) <fig:Calibration-linearization>
 
@@ -661,7 +652,7 @@ Total #acr("CRPS") is reduced from $0.025$ to $0.02$ through #acr("PDE") conditi
 
 #figure(
   image("Figures/Burgers/PDE/RMSE-uncertainty.pdf", width: 100%),
-  caption: [Comparison of RMSE between models with PDE conditioning around previous prediction at dfferent conditioning uncertainties.
+  caption: [Comparison of RMSE between models with PDE conditioning around previous prediction at different conditioning uncertainties.
   #hash-link("fdd91cb2")],
 ) <fig:RMSE-uncertainty>
 
@@ -715,7 +706,7 @@ Lastly, the model is asked to predict on the interval $t in [5,6]$, which it has
 To evaluate the performance of #acr("PIGO"), its predictions on Burgers Equation are compared to those from a trained #acr("FNO").
 To make the comparison fair, the #acr("FNO") receives exactly the same data as the #acr("PIGO").
 The training and conditioning data set discretization is much sparser than the prediction grid, and also different from the discretization of the initial condition. \
-This complicates learning the #acr("FNO"), because its architecture predicts the same number of points as it receives. For the spatial discretization, this is resolved by letting the #acr("FNO") work on the dense prediction grid, and masking the loss function to the predicted values that correspond to the points in the dataset. For the time dependence, it is standard  to learn the time stepping operator $u(t,s) mapsto u(t+ delta t, s)$ and applying it autoregressively to obtain the full trajectory. However, learning the time stepper between the training time steps $delta t$ would make it impossible to infer predictions on the test grid with finer resolution. An alternative is to learn the operator directly on bivariate functions $u(t=0,s) mapsto u(t,s)$. This is possible in the #acr("FNO") architecture by generalizing the spectral convolution operator to act on bivariate functions via the two-dimensional Fourier transformation. This approach has the problem that it assumes periodic boundaries not just in the spatial domain, but also in the time domain. For Burgers equation, this is violated. Generally, the amplitudes of the solution of Burgers equation decrease over time, which means that the function values at the beginning of time are very different from the end of time. A priori, it is unclear whether padding of the time domain is able to adequatly remedy this. \
+This complicates learning the #acr("FNO"), because its architecture predicts the same number of points as it receives. For the spatial discretization, this is resolved by letting the #acr("FNO") work on the dense prediction grid, and masking the loss function to the predicted values that correspond to the points in the dataset. For the time dependence, it is standard  to learn the time stepping operator $u(t,s) mapsto u(t+ delta t, s)$ and applying it autoregressively to obtain the full trajectory. However, learning the time stepper between the training time steps $delta t$ would make it impossible to infer predictions on the test grid with finer resolution. An alternative is to learn the operator directly on bivariate functions $u(t=0,s) mapsto u(t,s)$. This is possible in the #acr("FNO") architecture by generalizing the spectral convolution operator to act on bivariate functions via the two-dimensional Fourier transformation. This approach has the problem that it assumes periodic boundaries not just in the spatial domain, but also in the time domain. For Burgers equation, this is violated. Generally, the amplitudes of the solution of Burgers equation decrease over time, which means that the function values at the beginning of time are very different from the end of time. A priori, it is unclear whether padding of the time domain is able to adequately remedy this. \
 Therefore, another approach is chosen here:
 Time is seen as a second input feature to the model, with time values passed on a second input channel. The #acr("FNO") is trained to predict the operator $(u(t=0,s), t) mapsto u(t,s)$. \
 The model then uses the one-dimensional Fourier transforms on the spatial domain, for which the assumption of periodicity is true. The additional explicit time input is lifted and combined with the other channels in the model to predict the trajectory at that point in time.
@@ -754,7 +745,7 @@ $ (partial^2 u)/(partial t^2) = c^2 (partial^2 u)/(partial x^2), quad c=1 $
 Like in the Burger's equation example, the problem is to learn the dynamics from the initial condition. However, here, the problem is more difficult:
 The initial condition is formed via multiplication of a random-variance Gaussian curve with a random Gaussian field. Additionally, another random Gaussian field determines the initial velocity $(partial u)/(partial t)$. Samples of the initial displacement are shown in @fig:Wave-IC-Samples. The resulting trajectory shown in @fig:Wave-Exemplary-Trajectory is oscillatory and its peaks move from the middle of the domain to the outsides. \
 Hence, the solution varies strongly across time.
-These dynamics could be interpreted as an initial disturbance in water levels for example through a seaquake, and resulting waves propagating from its origin. However it must be said that the setup makes no claim to be a realistic simulation of this exact scenario.
+These dynamics could be interpreted as an initial disturbance in water levels for example through a sea quake, and resulting waves propagating from its origin. However it must be said that the setup makes no claim to be a realistic simulation of this exact scenario.
 
 #figure(
   image("Figures/Wave/IC-Samples.pdf", width: 100%),
@@ -794,7 +785,7 @@ The evaluation on $100$ test trajectories confirms these observations. @fig:Wave
   image("Figures/Wave/RMSE-PIGO.pdf", width: 100%),
   caption: [Comparison of RMSE between #text(fill: TUdark)[GO] and #text(fill: TUred)[PIGO] that is conditioned on the #acr("PDE"). Accuracy improves across time & samples and oscillations reduce across space.  #hash-link("2875340d")],
 ) <fig:Wave:RMSE-PIGO>
-The conditioning improves the predictions's accuracy across samples and time. Across space, the conditioning smoothes the RMSE curve that oscillates due to the model's single lengthscale across space.
+The conditioning improves the prediction's accuracy across samples and time. Across space, the conditioning smoothes the RMSE curve that oscillates due to the model's single lengthscale across space.
 The model calibration (see @fig:Wave:Calibration-PIGO) also improves considerably. While the #acr("GO") is very underconfident, the #acr("PIGO") shows rather good calibration. \
 Improved accuracy and calibration together yield an improvement in total #acr("CRPS") from $0.017$ to $0.009$ through physics-conditioning.
 
@@ -837,7 +828,7 @@ The recent and competitive ``` NRSur7dq4v2``` model uses $l_"max"=5$ and a varyi
 
 === Novel Modelling Approach
 
-The novel approach is to learn $A(h_S^(l m) (t,p))$ and $phi(h_S^(l m) (t,p))$ directly for each mode using the Gaussian operator. The input variables are split into the dependence on the parameters $p$ and time $t$. This enables inference for arbitrary $t$ with a single model, unlike the #acr("ROM") approach, where a tradeoff between reduced accuracy with fewer basis elements and more necessary models with more basis elements exists.
+The novel approach is to learn $A(h_S^(l m) (t,p))$ and $phi(h_S^(l m) (t,p))$ directly for each mode using the Gaussian operator. The input variables are split into the dependence on the parameters $p$ and time $t$. This enables inference for arbitrary $t$ with a single model, unlike the #acr("ROM") approach, where a trade-off between reduced accuracy with fewer basis elements and more necessary models with more basis elements exists.
 
 The Gaussian operator can predict the amplitude/phase on a dense time grid without incurring errors from a reduced basis set, and it is still tractable even for a conditioning set that is sampled densely across parameters and time, due to its efficient implementation.
 Alternatively, it would be possible to still follow the reduced order modelling approach. \
@@ -846,7 +837,7 @@ The #acr("GO") on parameters and time would enable inference at arbitrary $t_"ba
 Instead, one model for amplitude and phase of each mode with $l_"max"=2$ is trained and evaluated on a dense time grid for predictions. For competitive surrogate models, higher $l$ modes would have to be included, but the scope of this example is to test the general applicability of the novel method, not to build a state of the art model. For this, a comparison between predicted waveforms from modes with $l_"max"=2$ with ground truth waveforms from simulated data of the same modes is sufficient.
 
 Similarly, while a competitive model would use #acr("NR") data for training and conditioning, data from the surrogate ``` NRSur7dq4v2``` is used instead, because it is quicker to obtain.
-The modelled parameters $p$ include the mass ratio between the two black holes $q in [1, 4]$ and the individual spin components from both black holes $s_1, s_2 in [-0.4, 0.4]^3$, constituting seven intrinsic parameters in total. The parameter ranges are very similar to the ranges that ``` NRSur7dq4v2``` is trained on. For each model, the train set includes $1024$ samples at a time resolution of $128$ points, the conditioing set uses $2000$ samples at a time resolution of $256$ points and the validation set uses $256$ samples at a time resolution of $100$ points.
+The modelled parameters $p$ include the mass ratio between the two black holes $q in [1, 4]$ and the individual spin components from both black holes $s_1, s_2 in [-0.4, 0.4]^3$, constituting seven intrinsic parameters in total. The parameter ranges are very similar to the ranges that ``` NRSur7dq4v2``` is trained on. For each model, the train set includes $1024$ samples at a time resolution of $128$ points, the conditioning set uses $2000$ samples at a time resolution of $256$ points and the validation set uses $256$ samples at a time resolution of $100$ points.
 
 The modelling of the time dependency especially of the amplitude proved quite tricky. Typical curves have varying long-timescale behavior that depends on the parameters, a sharp peak near the end, and a flat plateau shortly thereafter. They also exhibit oscillations and additional fine-timescale behavior (see @fig:GW:21-Amplitude-Example).
 Extensive experimentation with normalization, variable transformations, choice of kernels and training were performed in order to achieve a good model.
@@ -858,7 +849,7 @@ Even though the underlying physics governing the gravitational waveform shape is
 
 === Results
 
-@fig:GW:21-Amplitude-Example shows an exemplary prediction for the amplitude of mode $l=2,m=1$ in the transformed and normalized variables. The prediction follows the general long-timescale shape, peak and following decrease to zero of the curve. However, the oscillations and fine-timescale behaviour are not matched well. The posterior standard deviation is small given the model's accuracy, meaning that the model is overconfident.
+@fig:GW:21-Amplitude-Example shows an exemplary prediction for the amplitude of mode $l=2,m=1$ in the transformed and normalized variables. The prediction follows the general long-timescale shape, peak and following decrease to zero of the curve. However, the oscillations and fine-timescale behavior are not matched well. The posterior standard deviation is small given the model's accuracy, meaning that the model is overconfident.
 @fig:GW:21-Phase-Example shows the phase prediction for the same mode and example. Here, the fit is much better. This is because the functional form of the phases is much simpler than that of the amplitudes.
 
 #figure(
@@ -871,17 +862,17 @@ Even though the underlying physics governing the gravitational waveform shape is
   caption: [Exemplary #text(fill: TUred)[prediction] of the model for the #text(fill: TUdark)[phase of mode $l=2, m=1$]. #hash-link("4beb6f70")],
 ) <fig:GW:21-Phase-Example>
 
-Collecting the mean predictions across all modes and combining them according to the decomposition @eq:sh-decomposition yields the predicted waveform. @fig:GW:Reconstructed-Waveform-Example shows one such prediction versus the ground truth, split into the two polarizations $h_+$ and $h_times$. #footnote[The posterior distribution of $h_+$ and $h_times$ is not Gaussian, because of the nonlinear dependence on the predicted phase. While it would still be possible to push forward the standard deviation through this transformation in closed form, this is omitted here; and only the prediction from the posterior means is shown.] The variables are transformed back to the original dimensionless units commonly used in #acr("GW") analysis. Visually, the prediction matches the ground truth very well during the early inspiral phase, but noticeable errors occur later in the inspiral and during the merger. The phases align well, whereas the amplitudes are wrong. This aligns with the obervations from @fig:GW:21-Amplitude-Example and @fig:GW:21-Phase-Example.
+Collecting the mean predictions across all modes and combining them according to the decomposition @eq:sh-decomposition yields the predicted waveform. @fig:GW:Reconstructed-Waveform-Example shows one such prediction versus the ground truth, split into the two polarizations $h_+$ and $h_times$. #footnote[The posterior distribution of $h_+$ and $h_times$ is not Gaussian, because of the nonlinear dependence on the predicted phase. While it would still be possible to push forward the standard deviation through this transformation in closed form, this is omitted here; and only the prediction from the posterior means is shown.] The variables are transformed back to the original dimensionless units commonly used in #acr("GW") analysis. Visually, the prediction matches the ground truth very well during the early inspiral phase, but noticeable errors occur later in the inspiral and during the merger. The phases align well, whereas the amplitudes are wrong. This aligns with the observations from @fig:GW:21-Amplitude-Example and @fig:GW:21-Phase-Example.
 #figure(
   image("Figures/GW/Reconstructed-Waveform-Example.pdf", width: 100%),
-  caption: [Exemplary #text(fill: TUred)[waveform polarizations reconstructed from the predicted modes], compared with the #text(fill: TUdark)[ground truth]. Note the stretched x-axis for $t>-500$, which focuses the merger phase. Phases match wel, while amplitudes show noticeable errors in the late inspiral and merger. #hash-link("557d80de")],
+  caption: [Exemplary #text(fill: TUred)[waveform polarizations reconstructed from the predicted modes], compared with the #text(fill: TUdark)[ground truth]. Note the stretched x-axis for $t>-500$, which focuses the merger phase. Phases match well, while amplitudes show noticeable errors in the late inspiral and merger. #hash-link("557d80de")],
 ) <fig:GW:Reconstructed-Waveform-Example>
 To make a quantitative analysis of the model's performance, it is used for prediction on a test set of $100$ examples. Evaluation uses the mismatch, a normalized metric that measures the deviation from a perfect overlap between two polarizations @GW-Surrogate-With-GP:
 $ cal(M)(h_1, h_2) = 1 - braket(h_1, h_2)/sqrt(braket(h_1, h_1)braket(h_2, h_2)),quad braket(h_i, h_j) = 4 "Re"(integral_(f_min)^(f_max) h_i (f) h_j^*(f) med d f) $
 The implementation for this metric uses a script by Maximilian Dax. The sole modification is the application of the Fourier transform to the input polarizations which is necessary because the polarizations are predicted as time series whereas the metric is computed from frequency series. Competitive surrogates achieve a mismatch on the order of $10^(-5)$.
 @fig:GW:Mismatch-Boxplot shows the distribution of mismatches across the $100$ test samples for both polarizations, along with a table of the mean and median. The majority of mismatches is below $10^(-1)$, but with mean and median above $10^(-2)$, the model is far away from competitive performance levels.
 
-However, this is not a conceptual barrier for the model. It is to expect that with more egineering work (a better fit of the amplitudes with more elaborate kernel design, more conditioning data, splitting the model between inspiral and merger phase similarly to what ``` NRSur7dq4v2``` does, etc.), the performance can be improved drastically.
+However, this is not a conceptual barrier for the model. It is to expect that with more engineering work (a better fit of the amplitudes with more elaborate kernel design, more conditioning data, splitting the model between inspiral and merger phase similarly to what ``` NRSur7dq4v2``` does, etc.), the performance can be improved drastically.
 
 #figure(
   grid(
@@ -975,11 +966,11 @@ To support the claim of scalability and test its limits, a runtime analysis is p
 For this, random normal-distributed data is generated and the model uses a two-dimensional Matérn-$3\/2$ kernel in $PP$ and $XX$.
 The used hardware is a NVIDIA 2080Ti with eleven gigabytes of dedicated memory.
 
-@fig:Runtime:Training shows the runtime of the data conditioning step on generated datasets of different total size $n_P_"cond" n_X_"cond"$. For comparison, th runtime of just the Cholesky decomposition of the dense Kroencker product of the Gram matrices is shown. The latter runs out of memory beyond $10^4$ total conditioning points, while the efficient implementation can perform the computation for $10^7$ points. Runtimes only start to increase noticeably around $10^6$ conditioning points.
+@fig:Runtime:Training shows the runtime of the data conditioning step on generated datasets of different total size $n_P_"cond" n_X_"cond"$. For comparison, the runtime of just the Cholesky decomposition of the dense Kronecker product of the Gram matrices is shown. The latter runs out of memory beyond $10^4$ total conditioning points, while the efficient implementation can perform the computation for $10^7$ points. Runtimes only start to increase noticeably around $10^6$ conditioning points.
 
 #figure(
   image("Figures/Runtime/Training.pdf", width: 100%),
-  caption: [Runtime of the #text(fill: TUred)[data conditioning] in dependence of the total conditioning dataset size $n_P_"cond" n_X_"cond"$ with $n_P_"cond"=10^3$ fixed and $n_X_"cond"$ varied to match the total dataset size. The runtime is sysmmetric in $n_P_"cond"$ and $n_X_"cond"$. Runtime of a #text(fill: TUdark)[dense Cholesky decomposition] on the data Gram matrix for comparison. Errorbars show standard deviation across $30$ independent runs. Double-logarithmic plot.  #hash-link("e1277f9d")],
+  caption: [Runtime of the #text(fill: TUred)[data conditioning] in dependence of the total conditioning dataset size $n_P_"cond" n_X_"cond"$ with $n_P_"cond"=10^3$ fixed and $n_X_"cond"$ varied to match the total dataset size. The runtime is asymmetric in $n_P_"cond"$ and $n_X_"cond"$. Runtime of a #text(fill: TUdark)[dense Cholesky decomposition] on the data Gram matrix for comparison. Error bars show standard deviation across $30$ independent runs. Double-logarithmic plot.  #hash-link("e1277f9d")],
 ) <fig:Runtime:Training>
 
 
@@ -989,7 +980,7 @@ The inference scales linearly in $n_P_"test"$ and $n_X_"test"$ can be batched ac
 
 #figure(
   image("Figures/Runtime/Inference.pdf", width: 100%),
-  caption: [Runtime of the inference in dependence of the conditioning dataset. #text(fill: TUred)[Red] varies $n_P_"cond"$ while keeping $n_X_"cond"=10^3$ fixed, while #text(fill: TUdark)[gray] varies $n_X_"cond"$ while keeping $n_P_"cond"=10^3$ fixed. Results differ because $n_P_"test"=1, n_X_"test"=10^3$ is asymmetric. Errorbars show standard deviation across $30$ independent runs. Double-logarithmic plot. #hash-link("e1277f9d")],
+  caption: [Runtime of the inference in dependence of the conditioning dataset. #text(fill: TUred)[Red] varies $n_P_"cond"$ while keeping $n_X_"cond"=10^3$ fixed, while #text(fill: TUdark)[gray] varies $n_X_"cond"$ while keeping $n_P_"cond"=10^3$ fixed. Results differ because $n_P_"test"=1, n_X_"test"=10^3$ is asymmetric. Error bars show standard deviation across $30$ independent runs. Double-logarithmic plot. #hash-link("e1277f9d")],
 ) <fig:Runtime:Inference>
 #pagebreak()
 = Discussion
@@ -1021,7 +1012,7 @@ The runtime analysis shows that inference is tractable with conditioning dataset
 
 The proposed physics-informed Gaussian operator algorithm is...
 
-*Amortized:* Gaussian processes with physics-conditioning on #acrpl("PDE") generalize linear #acr("PDE") solvers. With the Gaussian operator addition, they can utilize known trajectories as training data to make quick and accurate predictions on unseen initial value problem instances. Through precomputations with the training and conditioning data, the amortized inference takes only $cal(O)(n_P_"cond"^2 + n_X_"cond"^2)$ time.
+*Amortized:* Gaussian processes with physics-conditioning on #acrpl("PDE") generalize linear #acr("PDE") solvers. With the Gaussian operator addition, they can utilize known trajectories as training data to make quick and accurate predictions on unseen initial value problem instances. Through pre-computations with the training and conditioning data, the amortized inference takes only $cal(O)(n_P_"cond"^2 + n_X_"cond"^2)$ time.
 
 *Incorporating physical information:*
 It is possible to incorporate a large class of information about the modelled solutions, optionally with attributed uncertainty. \
@@ -1042,20 +1033,20 @@ It could potentially also be used to obtain space and time derivatives of the #a
 The algorithm as implemented in this work has a number of weaknesses.
 
 *Kronecker assumption:* In order for the data Gram matrix to factor into Kronecker structure, the assumption of multiplicative kernels in $PP$ and $XX$ must be made (see @eq:multiplicativity. It is unclear how this affects the theoretical properties of the model, such as its expressiveness. However, this assumption has been used successfully in existing research @Gaussian-Operator and does not seem to inhibit
-good models in the experiments codnucted in this thesis. \
+good models in the experiments conducted in this thesis. \
 For Gram matrix Kronecker structure, the second necessary assumption is that the data must contain every combination from $P_"cond"$ and $X_"cond"$. This matches the natural way in which data would be created from numerical methods: Producing trajectories on the same grid for every parameter setting. Also, the same assumption is used in most operator learning settings.
 
 
-*Neglected data uncertainty:* Assuming $Sigma = 0$ holds the model back from being fully probabilistic. When data comes from a highly accurate numerical simulator, this is not as important, but for other settings, the data can be an important source of uncertainty that is ignored in the curent implementation. It would be possible to extend the algorithm to accept data uncertainty. For diagonal $Sigma$, it would still be possible to efficiently compute linear systems with $k(Z_"cond",Z_"cond") + Sigma$ using the Eigenvalue decomposition. However, the results of these computations would be dense, since the addition with $Sigma$ prohibits a Kronecker factorization.
+*Neglected data uncertainty:* Assuming $Sigma = 0$ holds the model back from being fully probabilistic. When data comes from a highly accurate numerical simulator, this is not as important, but for other settings, the data can be an important source of uncertainty that is ignored in the current implementation. It would be possible to extend the algorithm to accept data uncertainty. For diagonal $Sigma$, it would still be possible to efficiently compute linear systems with $k(Z_"cond",Z_"cond") + Sigma$ using the Eigenvalue decomposition. However, the results of these computations would be dense, since the addition with $Sigma$ prohibits a Kronecker factorization.
 Hence, subsequent computations in the inference algorithm become slower in this case.
 
 *Scaling of functional conditioning:* The matrix $k(cal(L),cal(L)) in RR^(l times l)$ is dense, and thus, inference with functional conditions costs $cal(O)(l^3)$.
 This becomes expensive for functionals that enforce conditions at many collocation points. It is especially problematic when $k(cal(L),cal(L))$ (and its decomposition) must be recomputed for every test trajectory. To counter this, approximate inference techniques can be used @Kiss-GP @IterGP.
 
 *Discretized physical information:* Functionals always act on the solution $u$ as a function of its whole domain. Some conditions only depend on one coordinate while being independent of another. For example, a #acr("BC") is a condition on space that holds independent of time. \
-The conditioning acting on the whole domain enforces it only at finite points in time. The number of conditioning points trades how densly the condition is enforced with how large (and thus expensive) the functional becomes.
+The conditioning acting on the whole domain enforces it only at finite points in time. The number of conditioning points trades how densely the condition is enforced with how large (and thus expensive) the functional becomes.
 
-*No resolution invariance:* The proposed algorithm learns an operator in the sense that it predicts a function that can be evaluated at any point. However, in typical operator learning, the model input is also a (arbitrarily discretized) function, whereas in the Gaussian operator, it is a fixed parameter set. Neural operators exibit resolution invariance when inferring from different discretizations, while the Gaussian operator can only accept one discretization fixed in the modelling stage.
+*No resolution invariance:* The proposed algorithm learns an operator in the sense that it predicts a function that can be evaluated at any point. However, in typical operator learning, the model input is also a (arbitrarily discretized) function, whereas in the Gaussian operator, it is a fixed parameter set. Neural operators exhibit resolution invariance when inferring from different discretizations, while the Gaussian operator can only accept one discretization fixed in the modelling stage.
 
 *No calibration guarantee:* On #acr("OOD") data, no guarantees about the prediction of the #acr("DKL") network can be made. Subsequently, the posterior variance could possibly be small on uncorrelated data points, when they are mapped to similar kernel features. This would lead to confident predictions on data that the model should be uncertain about. \
 However, standard #acrpl("GP") also have no guarantee of calibration and the problem has not been observed experimentally in the #acr("OOD") data analysis.
@@ -1068,7 +1059,7 @@ The previous section already describes how to incorporate data conditioning unce
 To make the method scale even better especially in high-dimensional cases, it would be possible to split the kernel on $XX$ even further, for example into $k_TT$ and $k_SS$ on time and space. This would be possible because all the algebraic tricks for the Kronecker product generalize to more than two Kronecker factors.
 Inference would then cost $cal(O)(n_P_"cond"^2 + n_T_"cond"^2 + n_S_"cond"^2)$ instead of $cal(O)(n_P_"cond"^2 + (n_T_"cond" n_S_"cond")^2)$.
 
-Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output componenets $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, it would make for a very natural multioutput extension of the existing model which could be used for modelling systems of #acrpl("PDE").
+Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output components $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, it would make for a very natural multi-output extension of the existing model which could be used for modelling systems of #acrpl("PDE").
 
 Another idea is to condition the functionals just on the subspace $XX$ such that they hold for all parameters, either by conditioning on the functionals first and then conditioning on the data using the posterior kernel on $XX$, or by conditioning on the data as usual and updating $k_XX (X_"cond", X_"cond")$ with a low-rank Cholesky downdate. The advantage of this would be that the functional informs the prediction of every parameter without making $k(cal(L),cal(L)) = k_PP (P_"test", P_"test") times.o k_XX (cal(L),cal(L))$ explicit. This would become very advantageous when also pursuing the split $k_XX = k_TT k_SS$. Here, it would be possible to apply conditions that only depend on one variable, such as for example boundary conditions, which are independent from $t$, directly on $k_SS$. Thereby they would hold for all $t$, not just a finite grid of conditioning points, and would require only one real-valued functional. The condition could be applied with a rank-one Cholesky downdate. In summary, this would allow more incorporated information with a small $k(cal(L),cal(L))$ in specific cases.
 
