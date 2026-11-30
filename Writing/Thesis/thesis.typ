@@ -57,16 +57,16 @@
   _examinertwo: "Prof. Dr. Jakob Macke",
   _startdate: datetime(day: 30, month: 05, year: 2026),
   _submissiondate: datetime(day: 30, month: 11, year: 2026),
-  _abstractenglish: [
+  _abstractenglish: [#v(-1em)
     The simulation of dynamical systems has been an important tool across many scientific and engineering fields in the past decades @simulation-ubiquity @pde-applications. Recently, simulation has gained additional relevance through the rise of machine learning methods for inverse problems that require large quantities of simulated data @inverse-problems @SBI-General. As classical numerical methods are often prohibitively expensive to satisfy this requirement,  surrogate machine learning models for simulation have gained popularity @NR-Cost @GW-Surrogates-General.
     These promise amortization over training data for quick inference, but often lack physical grounding and error estimates or guarantees.
     The central contribution of this work is a novel algorithm for amortized Gaussian inference of PDE trajectories that additionally incorporates physical information. Amortization over large training datasets is made scalable through efficient implementation that exploits Kronecker structures. The model can incorporate domain knowledge, is differentiable and provides a structured uncertainty estimate.
     Incorporated physical information improves the prediction accuracy (RMSE) by up to $35%$ in three tested settings and provides physical grounding, better calibration and generalization to out-of-distribution data.
     The model has an interpretation as an operator learning model, and performs competitively to the popular Fourier neural operator architecture across two different data scales when incorporating physical information.
-    As such, it is a promising method for PDE operator surrogate modelling. One such application is demonstrated in the field of gravitational wave surrogate modelling, where it enables a novel modelling approach. #pagebreak()
+    As such, it is a promising method for PDE operator surrogate modelling. One such application is demonstrated in the field of gravitational wave surrogate modelling, where it enables a novel modelling approach.#v(1em)
   ],
-  _abstractgerman: [Die Simulation dynamischer Systeme ist bereits seit mehreren Jahrzehnten ein wichtiges Werkzeug in Wissenschaft und Ingeneurswesen @simulation-ubiquity @pde-applications. In den letzten Jahren ist die Bedeutung von Simulationen durch das Aufkommen von Methoden des maschinellen Lernens für inverse Probleme, die große Mengen simulierter Daten benötigen, weiter gestiegen @inverse-problems @SBI-General. \
-  Da klassische numerische Methoden häufig zu rechenintensiv für dessen Bereitstellung sind, haben auf maschinellem Lernen basierende Surrogatmodelle an Bedeutung gewonnen @NR-Cost @GW-Surrogates-General. Diese versprechen schnelle Inferenz durch Amortisierung über Trainingsdaten, sie entbehren aber häufig physikalischer Fundierung und Fehlergarantien oder -schätzungen. Der zentrale Beitrag dieser Arbeit is ein neuer Algorithmus für amortisierte Gauß'sche Inferenz von Trajektorien partieller Differentialgleichungen, der zusätzlich physikalische Informationen einbeziehen kann. Die Amortisierung wird durch eine effiziente Implementierung, die Kronecker-Strukturen ausnutzt, ermöglicht. Das Model kann Domänenwissen einbinden, ist differenzierbar und liefert eine strukturierte Unsicherheitsschätzung. Einfließende physikalische Informationen verbessern die Genauigkeit (RMSE) des Modells um bis zu $35%$ in drei getesteten Problemstellungen. Außerdem liefern sie physikalische Fundierung, verbesserte Kalibrierung und Generalisierung zu Daten außerhalb der Trainingsverteilung. Der Algorithmus kann als Modell zum Lernen von Operatoren interpretiert werden und bietet eine vergleichbare Leistung zu den poulären _Fourier Neural Operators_ in zwei verschiedenen Skalen von Trainingsdaten, wenn er zusätzlich physikalische Informationen verwendet. Daher bietet er eine vielversprechende Methode für die Modellierung von Differentialgleichungsoperatoren. Eine solche Anwendung ist sind Surrogatmodelle für Gravitationswellen, wo er einen neuartigen Modellierungsansatz ermöglicht.],
+  _abstractgerman: [#v(-1em)Die Simulation dynamischer Systeme ist bereits seit mehreren Jahrzehnten ein wichtiges Werkzeug in Wissenschaft und Ingeneurswesen @simulation-ubiquity @pde-applications. In den letzten Jahren ist die Bedeutung von Simulationen durch das Aufkommen von Methoden des maschinellen Lernens für inverse Probleme, die große Mengen simulierter Daten benötigen, weiter gestiegen @inverse-problems @SBI-General. \
+  Da klassische numerische Methoden häufig zu rechenintensiv für dessen Bereitstellung sind, haben auf maschinellem Lernen basierende Surrogatmodelle an Bedeutung gewonnen @NR-Cost @GW-Surrogates-General. Diese versprechen schnelle Inferenz durch Amortisierung über Trainingsdaten, sie entbehren aber häufig physikalischer Fundierung und Fehlergarantien oder -schätzungen. Der zentrale Beitrag dieser Arbeit is ein neuer Algorithmus für amortisierte Gauß'sche Inferenz von Trajektorien partieller Differentialgleichungen, der zusätzlich physikalische Informationen einbeziehen kann. Die Amortisierung wird durch eine effiziente Implementierung, die Kronecker-Strukturen ausnutzt, ermöglicht. Das Model kann Domänenwissen einbinden, ist differenzierbar und liefert eine strukturierte Unsicherheitsschätzung. Einfließende physikalische Informationen verbessern die Genauigkeit (RMSE) des Modells um bis zu $35%$ in drei getesteten Problemstellungen. Außerdem liefern sie physikalische Fundierung, verbesserte Kalibrierung und Generalisierung zu Daten außerhalb der Trainingsverteilung. Der Algorithmus kann als Modell zum Lernen von Operatoren interpretiert werden und bietet eine vergleichbare Leistung zu den poulären _Fourier Neural Operators_ in zwei verschiedenen Skalen von Trainingsdaten, wenn er zusätzlich physikalische Informationen verwendet. Daher bietet er eine vielversprechende Methode für die Modellierung von Differentialgleichungsoperatoren. Eine solche Anwendung sind Surrogatmodelle für Gravitationswellen, wo er einen neuartigen Modellierungsansatz ermöglicht.],
   _acknowledgments: [
   My first and foremost _thank you_ goes out to Tim, who has proven much patience and support while supervising me. Additionally, I am very grateful to you for coming up with this research idea that is so well-aligned with my interests. \
   I also want to say _thank you_ to Philipp Hennig for providing the opportunity and infrastructure for this thesis. Without the two of you, I would not have gotten the chance to work on this thesis, which has given me the possibility to learn about a number of amazing topics, including Bayesian inference, efficient linear algebra, jax, physics-informed machine learning, partial differential equations, and gravitational wave simulation. \
@@ -97,7 +97,7 @@
   "ROM": ("Reduced Order Modelling"),
   "RBF": ("Radial Basis Function"),
 ))
-
+#v(-6em)
 #print-index(title: "List of Acronyms", row-gutter: 6pt)
 
 #v(1fr)
@@ -126,7 +126,7 @@ The idea to directly model and learn the mapping from initial conditions to the 
 A second field of machine learning has proven useful for the solution of differential equations, namely physics-informed machine learning @PiML-Overview. The goal here is to encode known physical information into the model to improve its performance. This can range from boundary conditions, energy conservation and similar known constraints to the differential equation itself. Incorporating these information can constrain the space of possible solutions, simplifying the problem. At the same time, it leads to more physical results in the sense that they fulfill the constraints they are expected to. \
 One machine learning model that is particularly suited to this is the Gaussian process. Here, #cite(<linpde>, form: "prose") have shown that if the physical information can be expressed through a linear functional of the solution, a Gaussian process learning this solution can be conditioned exactly on this information. Through this, Gaussian processes can generalize numerical solvers for linear #acrpl("PDE"). The conditioning can also be used to improve the error and uncertainty of Gaussian process models of the solution of #acrpl("PDE").
 
-The goal of this thesis is to combine the two described frameworks: Operator learning enables amortization over data, while incorporating physics information provides physical grounding similar to numerical methods. \
+The goal of this thesis is to combine the two described frameworks: Operator learning enables amortization over data, while incorporating physics information provides physical grounding similar to numerical methods.
 The natural way to do this is through Gaussian inference, because Gaussian processes can be turned into operators and be conditioned on physical information.
 
 The idea behind turning a Gaussian process into an operator is surprisingly simple, as shown by #cite(<Gaussian-Operator>, form: "prose"):
@@ -152,7 +152,8 @@ This chapter presents the existing theory and results which this work builds upo
 
 == Simulation <sec:simulation>
 
-Many simulation problems can be described by a #acr("DE"). In its most general form, differential equations are equations that relate a function to its derivatives @DE-book @pde-applications. Through this, they encode a physical law that holds for their solution function. The solution function describes the dynamics of a physical quantity that obeys the law.
+Many simulation problems can be described by a #acr("DE"). In its most general form, differential equations are equations that relate a function to its derivatives @DE-book @pde-applications. Through this, they encode a physical law that holds for their solution function. \
+The solution function describes the dynamics of a physical quantity that obeys the law.
 
 A simple to understand example for this is the motion of a pendulum under the influence of gravity, which is taken from #cite(<Pendulum-Example>, form: "prose"). The dynamics can be described with a single variable, namely the angle between the  direction of gravity and the string of the pendulum $theta$, as a function of time. The acceleration of the pendulum is related to the gravitational force pulling it to $theta=0$ and the force produced by air resistance. The acceleration is proportional to the second derivative of $theta(t)$, the air resistance depends on the velocity (so the first derivative of $theta$) and the gravitational force depends on $theta$ itself. This relationship is expressed by the #acr("DE") $(d^2 theta) / (d t^2) = c/(m l) (d theta)/(d t) -g/l sin theta$. All possible dynamics $theta (t)$ must satisfy this equation. However, infinitely many solutions satisfy the DE, which is why more constraints are needed to find the solution to one particular system.
 In the example, these additional constraints can be given as the initial position and speed of the pendulum: $theta|_(t=0)= theta_0, (d theta)/(d t)|_(t=0) = omega_0$.
@@ -260,7 +261,8 @@ Here, $y_L in RR^l$ is the (uncertain) true value of the functional evaluated on
 <sec:dkl>
 
 As is usual in #acr("GP") regression, the prior kernel has hyperparameters $phi$ that need to be fit to the data. This is achieved via maximizing the likelihood of the data under variation of the kernel hyperparameters.
-For the purpose of learning a #acr("DE") solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic #acr("DE") from its initial condition: Small changes in $p$ can have large impacts on the form of $u_p$.
+For the purpose of learning a #acr("DE") solution operator, the relationship between the parameter $p$ and the solution function $u_p$ can be very complex. An illustrative example for this is learning the trajectory of a chaotic #acr("DE") from its initial condition: \
+Small changes in $p$ can have large impacts on the form of $u_p$.
 In practice, this means that simple, off-the-shelf kernels are unable to capture the complexity of the true function even with optimized hyperparameters. Another problem is that the parameter space can be rather high-dimensional, for example when encoding the initial function at discretized points in space.
 
 For these reasons, this work uses #acr("DKL"), a technique first described by #cite(<DKL>, form: "prose"). Here, a neural network $f_theta (p)$ with parameters $theta$ transforms the inputs of the parameter kernel:
@@ -274,7 +276,8 @@ While the implementation does not constrain the choice of network architecture, 
 
 Let $P_"test" in PP^(n_P_"test")$ be the parameters of interest at inference time, and $X_"test" in XX^(n_X_"test")$ be the points at which the function is to be evaluated, with $n_P_"test"$ and $n_X_"test"$ arbitrary integers. \
 Define $Z_"test" := (P_"test", X_"test")$ and similarly $Z_"cond" := (P_"cond", X_"cond")$.
-The goal is to compute the posterior distribution attained by evaluating the prior Gaussian process (@eq:prior) after conditioning it on the data (@eq:data-condition) and functional information (@eq:functional-condition). As explained in @sec:background-functionals, the functional conditioning can be handled just like standard #acr("GP") regression as long as the involved quantities are calculated accordingly.
+The goal is to compute the posterior distribution attained by evaluating the prior Gaussian process (@eq:prior) after conditioning it on the data (@eq:data-condition) and functional information (@eq:functional-condition). \
+As explained in @sec:background-functionals, the functional conditioning can be handled just like standard #acr("GP") regression as long as the involved quantities are calculated accordingly.
 
 The posterior distribution of $u_(P_"test") (X_"test")$ is Gaussian with mean and covariance given by the conditioned prior mean and covariance evaluated at $Z_"test"$:
 $ &m|_(cal(D),cal(L)) (Z_"test") \
@@ -317,11 +320,13 @@ $ m(Z) &= m((P,X)) &&= m_PP (P) times.o m_XX (X) \
   k(Z,Z) &= k((P,X),(P,X)) &&= k_PP (P,P) times.o k_XX (X,X) $
 This is very helpful especially for the kernel matrices. Defining an object that represents a Kronecker product between two matrices makes it possible to have a representation of for example $k(Z_"test", Z_"cond") = k_PP (P_"test", P_"cond") times.o k_XX (X_"test", X_"cond")$ that evaluates the Kronecker product lazily. Some computations necessary for the inference can then be sped up by exploiting the Kronecker structure. For example, $C_(21) = (C_(11)^(-1)k(Z_"cond", cal(L)))^T = (C_(11)^(-1) (k_PP (P_"cond", P_"test") times.o k_XX (X_"cond", cal(L)))^T$ can be cheaply computed via inverses of the much smaller Kronecker factors if $C_(11)$ also has Kronecker structure.
 
-In general, this is not the case. Recall that $C_(11)$ is defined as $"Cholesky"(k(Z_"cond",Z_"cond") + Sigma)$. $k(Z_"cond",Z_"cond")$ has Kronecker structure, and the Cholesky decomposition of a Kronecker product is the Kronecker product of the Cholesky factors of the Kronecker factors. However, the sum $k(Z_"cond",Z_"cond") + Sigma$ destroys the Kronecker structure, even if $Sigma$ were Kronecker-structured. Therefore, from now on, $Sigma$ is assumed to be zero. \
-This means that the data observations are assumed as exactly correct, without variance.
+In general, this is not the case. Recall that $C_(11)$ is defined as $"Cholesky"(k(Z_"cond",Z_"cond") + Sigma)$. $k(Z_"cond",Z_"cond")$ has Kronecker structure, and the Cholesky decomposition of a Kronecker product is the Kronecker product of the Cholesky factors of the Kronecker factors. \
+However, the sum $k(Z_"cond",Z_"cond") + Sigma$ destroys the Kronecker structure, even if $Sigma$ were Kronecker-structured. Therefore, from now on, $Sigma$ is assumed to be zero. \
+This means that the data observations are assumed as exactly correct, without variance. \
 On the other side, it means that $C_(11)$ is the Kronecker product of the Cholesky factors of $k_PP (P_"cond", P_"cond")$ and $k_XX (X_"cond", X_"cond")$. This turns the aforementioned cost of $cal(O)(n_(P_"cond")^3 n_(X_"cond")^3)$ into $cal(O)(n_(P_"cond")^3 + n_(X_"cond")^3)$, and it allows efficient calculation of $C_(21)$. Because $C_(21)$ then also inherits the Kronecker structure, the expression $C_(21) C_(21)^T$ needed for $C_22$ is also cheaper.
 
 For $C_(22) = "Cholesky"(k(cal(L),cal(L)) + Tau - C_(21)C_(21)^T)$, the Kronecker structure breaks just like for $k(Z_"cond",Z_"cond") + Sigma$ due to the summation. In practice, this does not matter however. If it had Kronecker structure, one of its factors would be a $n_(P_"test") times n_(P_"test")$-matrix, which is often $1 times 1$ in practice. In this case, there is nothing to be gained in comparison to the Cholesky decomposition on the dense Schur complement. The reason why $n_P_"test"$ is often $1$ is discussed in @sec:inference.
+#pagebreak()
 
 == Implementation
 
@@ -340,7 +345,8 @@ This functionality is implemented in the form of a ``` KroneckerLinearOperator``
 
 The class encapsulates a linear operator that is defined as the Kronecker product of two other linear operators. It never instantiates the full matrix unless ``` as_matrix()``` is explicitly called.
 The notation $A$ and $B$ is used for the Kronecker factors in this subsection to highlight the generality of the implementation. They correspond to Gram matrices on the spaces $PP$ and $XX$ in the notation used throughout this work.
-While storing the full matrix $A times.o B$ for two matrices of shape $(n_A, m_A)$ and $(n_B,m_B)$ respectively would take $cal(O)(n_A n_B m_A m_B)$ space, the ``` KroneckerLinearOperator``` only takes the space required for storing the constituent linear operators, which is $cal(O)(n_A m_A  + n_B m_B)$ in the case of dense matrix operators. If the constituents again have special structure such as diagonality or Kronecker structure, the memory footprint is further reduced. For computations, the class implements the matrix-vector product via the vec-trick:
+While storing the full matrix $A times.o B$ for two matrices of shape $(n_A, m_A)$ and $(n_B,m_B)$ respectively would take $cal(O)(n_A n_B m_A m_B)$ space, the ``` KroneckerLinearOperator``` only takes the space required for storing the constituent linear operators, which is $cal(O)(n_A m_A  + n_B m_B)$ in the case of dense matrix operators. \
+If the constituents again have special structure such as diagonality or Kronecker structure, the memory footprint is further reduced. For computations, the class implements the matrix-vector product via the vec-trick:
 $ (A times.o B)v = "vec"(B "mat"(v) A^T) $<vec-trick>
 Here, $"mat"(v)$ denotes the $(m_A times m_B)$-matrix produced from reordering the vector $v$ of length $m_A m_B$ row-wise, and $"vec"$ denotes its inverse, flattening the matrix back to a vector. \
 Using the vec-trick, the matrix-vector product takes $cal(O)(n_A m_A + n_B m_B)$ multiplications instead of the naive $n_A m_A n_B m_B$. For matrix multiplication, the implementation `vmap`s over the matrix-vector product in the general case. In the special case that the other factor is also a ``` KroneckerLinearOperator```, the multiplication is performed using the mixed-product property:
@@ -348,19 +354,18 @@ $ (A times.o B)(C times.o D) = (A C) times.o (B D) $<mixed-product>
 which again saves computation by operating exclusively on the smaller constituent operators.
 
 In the inference mechanism, matrix multiplication with the inverse of the Kronecker-structured Gram matrix is needed.
-Because matrix inversion propagates to the Kronecker factors ($(A times.o B)^(-1) = A^(-1) times.o B^(-1)$), this is in theory easy to implement: The inverse of a ``` KroneckerLinearOperator``` is another ``` KroneckerLinearOperator``` with inverted factors, and all the previous efficient implementations  are directly available. Though, in practice, one wants to avoid explicit construction of the matrix inverses for numerical stability. Hence, following the ``` lineax``` architecture, a solver class is implemented that handles linear solves with the ``` KroneckerLinearOperator```. Using the rules from above (@vec-trick and @mixed-product), it dispatches the computation to linear solves on the factor operators. This also realizes efficiency gains from exploiting potential structure of the factors (such as triangularity). \
+Because matrix inversion propagates to the Kronecker factors ($(A times.o B)^(-1) = A^(-1) times.o B^(-1)$), this is in theory easy to implement: The inverse of a ``` KroneckerLinearOperator``` is another ``` KroneckerLinearOperator``` with inverted factors, and all the previous efficient implementations  are directly available. Though, in practice, one wants to avoid explicit construction of the matrix inverses for numerical stability. Hence, following the ``` lineax``` architecture, a solver class is implemented that handles linear solves with the ``` KroneckerLinearOperator```. Using the rules from above (@vec-trick and @mixed-product), it dispatches the computation to linear solves on the factor operators. This also realizes efficiency gains from exploiting potential structure of the factors (such as triangularity).
+
 Lastly, the inference mechanism needs to compute the square of a Kronecker-structured matrix as the covariance update. If the user requests only the posterior variance instead of the full covariance, only the diagonal of this product is required. Here, the Kronecker structure once again admits a simplification:
 $ diag((A times.o B)^T (A times.o B)) = diag(A^T A) times.o diag(B^T B) $
-This follows from @mixed-product and because the diagonal of Kronecker products is the Kronecker product of the diagonals. The expressions $diag(A^T A)$ can be efficiently computed by summing over the element-wise squares of the matrix columns. These tricks combined allow the computation in $cal(O)(n_A m_A + n_B m_B + m_A m_B)$ compared to the naive $cal(O)(n_A^2 n_B^2 m_A m_B)$. This already includes the instantiation of the dense (but still diagonal) result, which the ``` KroneckerLinearOperator``` does not perform eagerly but the inference mechanism must eventually do to obtain the final result.
-
-
+This follows from @mixed-product and because the diagonal of Kronecker products is the Kronecker product of the diagonals. The expressions $diag(A^T A)$ can be efficiently computed by summing over the element-wise squares of the matrix columns. These tricks combined allow the computation in $cal(O)(n_A m_A + n_B m_B + m_A m_B)$ compared to the naive $cal(O)(n_A^2 n_B^2 m_A m_B)$. This already includes the instantiation of the dense (but still diagonal) result, which the ``` KroneckerLinearOperator``` does not perform eagerly but the inference mechanism must eventually do to obtain the final result. \
  @tab:kronecker-operations sums up the implementation of the discussed operations.
 
 
 #figure(
 table(
   columns: (auto, auto, auto),
-  inset: 10pt,
+  inset: 9pt,
   align: horizon,
   table.header(
     [*Operation*], [*Algebraic Trick*], [*Implementation*],
@@ -479,6 +484,8 @@ def spatial_integral(u):
 y_integral = jnp.zeros_like(T)
 cond_posterior.condition_on_functional(spatial_integral, y_integral)
 ```
+#pagebreak()
+
 === Inference
 <sec:inference>
 
@@ -536,12 +543,14 @@ The #acrpl("IC") are drawn from a distribution of two sines with fixed frequency
 
 @fig:burgers-ground-truth shows one exemplary ground truth trajectory generated with ``` exponax```. The dynamics are stronger in the first half of the observed timeframe and slower in the second half. \
 In particular, at the beginning, the solution forms a shock wave with increasing steepness which is due to the nonlinear element of the PDE. Both of these phenomena are typical for all trajectories, not just this example. However, the intensity of the shock wave and its location in space varies across samples.
-For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. This yields $n_X_"train" = 280$. The #acr("IC") is discretized on $n_P_"train" = 80$ points.
+For the training, validation and conditioning datasets, the solutions are discretized to $14$ points in time and $20$ points in space. \
+This yields $n_X_"train" = 280$. The #acr("IC") is discretized on $n_P_"train" = 80$ points.
 
 === Model
 <sec:Burgers-Model>
 
-The PDE is of order $2$, so a Matérn kernel modelling it's solution must have $nu >= 5\/2$ in order to be able to condition on the PDE, as discussed in @sec:prior-definition. The natural choice is $nu = 5\/2$, because it makes no further assumptions on the solution's regularity. Hence, this kernel is chosen for $k_XX$. For $k_PP$, a deep kernel is utilized: The $80$ #acr("IC") points are mapped through a fully connected deep neural network with hidden layers $[64, 32]$ down to a dimension of $8$, which is fed into a Matérn-$3\/2$ base kernel. In total, the model has $7444$ trainable parameters. Training used a dataset of $5000$ samples with a batch size of $64$. \
+The PDE is of order $2$, so a Matérn kernel modelling it's solution must have $nu >= 5\/2$ in order to be able to condition on the PDE, as discussed in @sec:prior-definition. The natural choice is $nu = 5\/2$, because it makes no further assumptions on the solution's regularity. \
+Hence, this kernel is chosen for $k_XX$. For $k_PP$, a deep kernel is utilized: The $80$ #acr("IC") points are mapped through a fully connected deep neural network with hidden layers $[64, 32]$ down to a dimension of $8$, which is fed into a Matérn-$3\/2$ base kernel. In total, the model has $7444$ trainable parameters. Training used a dataset of $5000$ samples with a batch size of $64$. \
 The hidden dimensionality and learning rate schedule underwent some manual optimization on a validation test set of size $128$. The final learning rate schedule uses $40$ warmup steps ($approx 1\/2$ epoch) to ramp up to a maximum of $0.2$, before decaying to half of the maximum at step $400$ using cosine decay. Before reaching this, the optimization stopped after $230$ steps due to early stopping on the validation set.
 
 The trained model is subsequently conditioned on data with $n_P_"cond"=512$ samples. \
@@ -644,8 +653,8 @@ For the linearization around zero, the calibration is even better, but this can 
   #hash-link("3a4aef0c")],
 ) <fig:Calibration-linearization>
 
-This comparison uses a conditioning uncertainty of $tau=0.1$. The conditioning uncertainty is a free hyperparameter that can be tuned to capture the error from linearization. \
-@fig:RMSE-uncertainty compares different values of $tau$. $tau=infinity$ denotes the prediction without #acr("PDE") conditioning. \
+This comparison uses a conditioning uncertainty of $tau=0.1$. $tau$ is a free hyperparameter that can be tuned to capture the error from linearization.
+@fig:RMSE-uncertainty compares different values of $tau$. Here, $tau=infinity$ denotes the prediction without #acr("PDE") conditioning. \
 For $tau=1$, the prediction is better than this baseline.
 Total #acr("CRPS") is reduced from $0.025$ to $0.02$ through #acr("PDE") conditioning with $tau=1$, and further tuning of $tau$ might improve this result.
 
@@ -714,14 +723,13 @@ The model then uses the one-dimensional Fourier transforms on the spatial domain
 The implementation uses ``` norax``` by #cite(<norax>, form: "prose"). It uses eight layers, each with $64$ hidden channels and $16$ retained Fourier modes. In total, the model has just under $1.1$ million real trainable weights.#footnote[The weights of the spectral convolution are complex, so they are counted twice for this figure.]
 The model is trained twice, once on a dataset that has the size of the training data of #acr("PIGO") ($n_P_"train" = 5000$) and once on the size of the conditioning data set ($n_P_"cond" = 512$). Due to the different epoch lengths of these training runs, the exponentially decaying learning rate schedules used different parameterizations, but the same base learning rate of $0.001$. The model using less data achieved the best validation loss after five epochs, while the model using more data took twelve epochs to reach the best validation loss before early stopping.
 
-
-@fig:fno-comparison-sparse compares the #acrpl("RMSE") of the #acr("FNO") trained on the smaller dataset, the #acr("GO") ($u|D$ in the previous plots) and #acr("PIGO") ($u|D,"BC","INT"$ in the previous plots). The #acr("GO") without physics-conditioning has a worse mean #acr("RMSE") than the #acr("FNO"), and especially the maximum #acr("RMSE") across the test trajectories is worse. #acr("PIGO") improves on #acr("GO"), delivering very similar accuracy to the #acr("FNO").
-For this comparison, the number of training trajectories of the #acr("FNO") matches the number of conditioning trajectories of the #acr("GO"), but it ignores the training set of the #acr("GO").
-
 #figure(
   image("Figures/Burgers/FNO/Sparse.pdf", width: 100%),
   caption: [Comparison of RMSE between #text(fill: TUdark)[FNO] (trained on $512$ trajectories), #text(fill: TUred)[GO] and #text(fill: TUgold)[PIGO] (conditioned on $512$ trajectories). #acr("PIGO") is competitive with #acr("FNO"). #hash-link("f2370d88")],
 ) <fig:fno-comparison-sparse>
+
+@fig:fno-comparison-sparse compares the #acrpl("RMSE") of the #acr("FNO") trained on the smaller dataset, the #acr("GO") ($u|D$ in the previous plots) and #acr("PIGO") ($u|D,"BC","INT"$ in the previous plots). The #acr("GO") without physics-conditioning has a worse mean #acr("RMSE") than the #acr("FNO"), and especially the maximum #acr("RMSE") across the test trajectories is worse. #acr("PIGO") improves on #acr("GO"), delivering very similar accuracy to the #acr("FNO").
+For this comparison, the number of training trajectories of the #acr("FNO") matches the number of conditioning trajectories of the #acr("GO"), but it ignores the training set of the #acr("GO").
 
 A second comparison shown in @fig:fno-comparison-dense mitigates this by comparing the #acr("FNO") trained on $5000$ trajectories with the (PI)GO trained and conditioned on $5000$ trajectories. Here, all three models perform similarly. The GO has a large error at the right domain boundary. \
 This is because the training data grid does not include the endpoint, and hence, the point is further away in space from the training data than any other point. Its stationary kernel assigns low covariances between points close to $s=0$ and $s=5$.
@@ -735,7 +743,7 @@ All in all, #acr("PIGO") achieves a similar performance to the #acr("FNO") at bo
   image("Figures/Burgers/FNO/Dense.pdf", width: 100%),
   caption: [Comparison of RMSE between #text(fill: TUdark)[FNO] (trained on $5000$ trajectories) and #text(fill: TUred)[GO] and #text(fill: TUgold)[PIGO] (trained & conditioned on $5000$ trajectories). All three models perform similar. #hash-link("fc6bcc2b")],
 ) <fig:fno-comparison-dense>
-
+#pagebreak()
 
 == Wave Equation
 <sec:Wave>
@@ -748,12 +756,12 @@ Hence, the solution varies strongly across time.
 These dynamics could be interpreted as an initial disturbance in water levels for example through a sea quake, and resulting waves propagating from its origin. However it must be said that the setup makes no claim to be a realistic simulation of this exact scenario.
 
 #figure(
-  image("Figures/Wave/IC-Samples.pdf", width: 100%),
+  image("Figures/Wave/IC-Samples.pdf", width: 97%),
   caption: [Ten exemplary initial condition samples from the distribution. Initial velocities not shown. #hash-link("2adef811")],
 ) <fig:Wave-IC-Samples>
 
 #figure(
-  image("Figures/Wave/Exemplary-Trajectory.pdf", width: 100%),
+  image("Figures/Wave/Exemplary-Trajectory.pdf", width: 98%),
   caption: [An exemplary ground truth trajectory following the wave equation. #hash-link("b08f8658")],
 ) <fig:Wave-Exemplary-Trajectory>
 
@@ -897,8 +905,7 @@ However, this is not a conceptual barrier for the model. It is to expect that wi
     Distribution of mismatches for the predicted polarizations across samples (left), alongside mismatch summary statistics (right). Mismatches are between $10^(-2)$ and $0.5$, with significant density in the lower range. \ #hash-link("4beb6f70")
   ],
 ) <fig:GW:Mismatch-Boxplot>
-
-
+#pagebreak()
 
 == Navier Stokes
 <sec:Navier>
@@ -961,8 +968,7 @@ The functional uncertainty $tau$ is a free hyperparameter in this setup. For $ta
 
 == Runtime analysis
 
-To support the claim of scalability and test its limits, a runtime analysis is performed.
-
+To support the claim of scalability and test its limits, a runtime analysis is performed. \
 For this, random normal-distributed data is generated and the model uses a two-dimensional Matérn-$3\/2$ kernel in $PP$ and $XX$.
 The used hardware is a NVIDIA 2080Ti with eleven gigabytes of dedicated memory.
 
@@ -1028,9 +1034,9 @@ As demonstrated, this improves the model's accuracy and calibration. It can also
 Since the implementation uses ``` jax```, autodiff can be used to compute derivatives of predictions. The #acr("PIGO") is thus a differentiable surrogate for (possibly indifferentiable) simulators. This is useful for example for differentiable neural posterior estimation @NPE-differentiable. \
 It could potentially also be used to obtain space and time derivatives of the #acr("GO") predictions required for linearization of nonlinear #acrpl("PDE") around #acr("GO") predictions.
 
-== Weaknesses
+== Limitations
 
-The algorithm as implemented in this work has a number of weaknesses.
+The algorithm as implemented in this work has a number of limitations.
 
 *Kronecker assumption:* In order for the data Gram matrix to factor into Kronecker structure, the assumption of multiplicative kernels in $PP$ and $XX$ must be made (see @eq:multiplicativity. It is unclear how this affects the theoretical properties of the model, such as its expressiveness. However, this assumption has been used successfully in existing research @Gaussian-Operator and does not seem to inhibit
 good models in the experiments conducted in this thesis. \
@@ -1053,24 +1059,28 @@ However, standard #acrpl("GP") also have no guarantee of calibration and the pro
 
 == Outlook
 
-The presented method is already very promising in its currently implemented form. Some described weaknesses are not inherent to the method, but can maybe be overcome with smarter implementation.
+The presented method is already very promising in its currently implemented form. Some described limitations are not inherent to the method, but can maybe be overcome with smarter implementation.
 The previous section already describes how to incorporate data conditioning uncertainty into the model. This would make the model fully probabilistic and it would be interesting to measure how much this slows down inference in practice.
 
 To make the method scale even better especially in high-dimensional cases, it would be possible to split the kernel on $XX$ even further, for example into $k_TT$ and $k_SS$ on time and space. This would be possible because all the algebraic tricks for the Kronecker product generalize to more than two Kronecker factors.
 Inference would then cost $cal(O)(n_P_"cond"^2 + n_T_"cond"^2 + n_S_"cond"^2)$ instead of $cal(O)(n_P_"cond"^2 + (n_T_"cond" n_S_"cond")^2)$.
 
-Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output components $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, it would make for a very natural multi-output extension of the existing model which could be used for modelling systems of #acrpl("PDE").
+Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output components $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. \
+This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, it would make for a very natural multi-output extension of the existing model which could be used for modelling systems of #acrpl("PDE").
 
 Another idea is to condition the functionals just on the subspace $XX$ such that they hold for all parameters, either by conditioning on the functionals first and then conditioning on the data using the posterior kernel on $XX$, or by conditioning on the data as usual and updating $k_XX (X_"cond", X_"cond")$ with a low-rank Cholesky downdate. The advantage of this would be that the functional informs the prediction of every parameter without making $k(cal(L),cal(L)) = k_PP (P_"test", P_"test") times.o k_XX (cal(L),cal(L))$ explicit. This would become very advantageous when also pursuing the split $k_XX = k_TT k_SS$. Here, it would be possible to apply conditions that only depend on one variable, such as for example boundary conditions, which are independent from $t$, directly on $k_SS$. Thereby they would hold for all $t$, not just a finite grid of conditioning points, and would require only one real-valued functional. The condition could be applied with a rank-one Cholesky downdate. In summary, this would allow more incorporated information with a small $k(cal(L),cal(L))$ in specific cases.
 
-In line with the idea of enforcing constraints not just at finite collocation points is also a possible extension to condition on finite volumes of #acr("PDE") information, as demonstrated by #cite(<FVM>, form: "prose"). This has been shown to improve on collocation-based #acr("PDE") conditioning as implemented in this work.
+In line with the idea of enforcing constraints not just at finite collocation points is also a possible extension to condition on finite volumes of #acr("PDE") information, as demonstrated by #cite(<FVM>, form: "prose"). This has been demonstrated to improve on collocation-based #acr("PDE") conditioning as used in this work.
 
-These are interesting ideas to pursue to make the implementation of the proposed #acr("PIGO") model more complete and and flexible. Though also in its current form, it would be interesting to see more applications where the proposed model is useful for learning efficient and accurate surrogate models.
-#pagebreak()
+These are interesting ideas to pursue to make the implementation of the proposed #acr("PIGO") model more complete and and flexible. Nevertheless also in its current form, it would be interesting to see more applications where the proposed model is useful for learning efficient and accurate surrogate models.
+
+#v(1fr)
 
 #text([Used AI programs], weight: "bold", fill: TUdark, 14pt)
 
 For support in software development, the models ``` Qwen3.6-35B-A3B``` and ``` DeepSeek-V4.1-Flash-1017``` provided by LocalLLM have been used. Occasionally, ``` GPT-6 Luna``` has been used when improved mathematical reasoning was required.
 
-#v(-6em)
+#v(2fr)
+
+#pagebreak()
 #bibliography("./references.bib")
