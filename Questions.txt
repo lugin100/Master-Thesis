@@ -379,11 +379,16 @@ Meeting Tim 30.11
 First of all: Thank you!
 
 Final feedback?
+-> Not enough time
 
 Opinion on runtime analysis?
+-> Is a good addition
 
 Okay to make repo public, including your documents and this question document?
+-> Yes.
 
 How likely is it that I would get the chance to continue working on this?
+-> Speak to Hennig directly for PhD offer, maybe doing a paper from the research. Success depends on coding/math/personality interview
 
 How long is the seminar?
+25 Minutes + 5 Minutes for questions
