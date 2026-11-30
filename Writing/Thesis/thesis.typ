@@ -1065,21 +1065,16 @@ However, standard #acrpl("GP") also have no guarantee of calibration and the pro
 The presented method is already very promising in its currently implemented form. Some described weaknesses are not inherent to the method, but can maybe be overcome with smarter implementation.
 The previous section already describes how to incorporate data conditioning uncertainty into the model. This would make the model fully probabilistic and it would be interesting to measure how much this slows down inference in practice.
 
-To make the method scale even better especially in high-dimensional cases, it would be possible to split the kernel on $XX$ even further, for example into $k_TT$ and $k_SS$ on time and space. This would be possible because all the algebraic tricks for the Kronecker product generalize to more than two ronecker factors.
+To make the method scale even better especially in high-dimensional cases, it would be possible to split the kernel on $XX$ even further, for example into $k_TT$ and $k_SS$ on time and space. This would be possible because all the algebraic tricks for the Kronecker product generalize to more than two Kronecker factors.
 Inference would then cost $cal(O)(n_P_"cond"^2 + n_T_"cond"^2 + n_S_"cond"^2)$ instead of $cal(O)(n_P_"cond"^2 + (n_T_"cond" n_S_"cond")^2)$.
 
-Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output componenets $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, this would make for a very natural multioutput extension of the existing model which could be used for modelling systems of #acrpl("PDE").
+Extension to a multivariate model would also be possible. The intrinsic coregionalization model assumes that the covariance between output componenets $p,q$ is $"cov"(f_p(z), f_q(z')) = B_(p q) k(z,z')$ with some learned coregionalization matrix $B$ @ICM. This could be implemented such that $B$ is just one more Kronecker factor in the inference algorithm. Hence, it would make for a very natural multioutput extension of the existing model which could be used for modelling systems of #acrpl("PDE").
 
+Another idea is to condition the functionals just on the subspace $XX$ such that they hold for all parameters, either by conditioning on the functionals first and then conditioning on the data using the posterior kernel on $XX$, or by conditioning on the data as usual and updating $k_XX (X_"cond", X_"cond")$ with a low-rank Cholesky downdate. The advantage of this would be that the functional informs the prediction of every parameter without making $k(cal(L),cal(L)) = k_PP (P_"test", P_"test") times.o k_XX (cal(L),cal(L))$ explicit. This would become very advantageous when also pursuing the split $k_XX = k_TT k_SS$. Here, it would be possible to apply conditions that only depend on one variable, such as for example boundary conditions, which are independent from $t$, directly on $k_SS$. Thereby they would hold for all $t$, not just a finite grid of conditioning points, and would require only one real-valued functional. The condition could be applied with a rank-one Cholesky downdate. In summary, this would allow more incorporated information with a small $k(cal(L),cal(L))$ in specific cases.
 
+In line with the idea of enforcing constraints not just at finite collocation points is also a possible extension to condition on finite volumes of #acr("PDE") information, as demonstrated by #cite(<FVM>, form: "prose"). This has been shown to improve on collocation-based #acr("PDE") conditioning as implemented in this work.
 
-
-//Also, could condition e.g. functional that concerns only $S$ and holds for all $p, t$ directly on $k_S$ instead of on $k_XX$. This would mean one condition that is applied $forall t$, instead of many conditions that hold only at selected points. => Gives more information and is at the same time less computationally intensive.
-
-
-//In line with idea of enforcing constraints not just at discrete points: Condition on FVM information, as proposed by #cite(<FVM>, form: "prose").
-
-//Directly learn inverse problems
-
+These are interesting ideas to pursue to make the implementation of the proposed #acr("PIGO") model more complete and and flexible. Though also in its current form, it would be interesting to see more applications where the proposed model is useful for learning efficient and accurate surrogate models.
 #pagebreak()
 
 #text([Used AI programs], weight: "bold", fill: TUdark, 14pt)
