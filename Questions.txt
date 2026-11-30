@@ -370,3 +370,20 @@ Leave out experiments with PDE conditioning on Burgers equation?
 
 Do I need a German abstract?
 -> Yes
+
+
+Meeting Tim 30.11
+-----------------
+
+
+First of all: Thank you!
+
+Final feedback?
+
+Opinion on runtime analysis?
+
+Okay to make repo public, including your documents and this question document?
+
+How likely is it that I would get the chance to continue working on this?
+
+How long is the seminar?
