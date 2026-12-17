@@ -1,0 +1,61 @@
+{
+  "type": "slides",
+  "data": {
+    "cells": [
+      {},
+      {},
+      {},
+      {
+        "type": "fragment"
+      },
+      {
+        "type": "fragment"
+      },
+      {},
+      {},
+      {
+        "type": "fragment"
+      },
+      {},
+      {},
+      {
+        "type": "slide"
+      },
+      {},
+      {
+        "type": "fragment"
+      },
+      {
+        "showCode": true
+      },
+      {
+        "type": "slide",
+        "showCode": true
+      },
+      {},
+      {},
+      {
+        "type": "sub-slide"
+      },
+      {
+        "type": "sub-slide"
+      },
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {
+        "type": "fragment"
+      },
+      {},
+      {}
+    ],
+    "deck": {}
+  }
+}

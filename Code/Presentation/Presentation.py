@@ -1,0 +1,562 @@
+import marimo
+
+__generated_with = "0.23.16"
+app = marimo.App(
+    width="medium",
+    layout_file="layouts/Presentation.slides.json",
+)
+
+
+@app.cell
+def _():
+    import marimo as mo
+    import jax
+    import numpy as np
+    import jax.numpy as jnp
+    import exponax as ex
+    import optax
+    import gpjax as gpx
+    from pathlib import Path
+    from utils.Plotting import plot_trajectory_animation
+    from gpjax.mean_functions import Zero as zero_mean
+    from gpjax.kernels import Matern52
+    from gpjax import separable_gps
+    import equinox as eqx
+
+    jax.config.update("jax_enable_x64", True)  # Double precision
+    return (
+        Matern52,
+        Path,
+        eqx,
+        ex,
+        gpx,
+        jax,
+        jnp,
+        mo,
+        np,
+        plot_trajectory_animation,
+        separable_gps,
+        zero_mean,
+    )
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # <center><span style="color:rgb(165, 30, 55)">Physics-informed Gaussian Operators</span></center>
+    <br>
+    <center>Master's Thesis Presentation by Luis Gindorf<br>
+
+    Supervision by Tim Weiland</center>
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Motivation
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    <br>
+    - Simulation is important across science and engineering
+    - Complex dynamical systems can rarely be solved analytically
+    - Recently, ML methods need large simulated datasets
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    - Numerical methods and ML surrogate methods have different properties:
+
+    | Numerical methods | vs | ML surrogate models |
+    | ----------------- | ---|------------- |
+    | Error bounds || No error quantification |
+    | Physical grounding || Unphysical solutions |
+    | Do not amortize $\rightarrow$ slow || Amortized $\rightarrow$ fast inference |
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### PIGO: Model that combines the advantages of numerical and surrogate models
+    <br>
+    - Amortizes over training set of trajectories
+    - Provides structured uncertainty estimate
+    - Can incorporate physical information $\rightarrow$ physical grounding
+    - Is differentiable
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## <center>Physics-informed Gaussian <span style="color:rgb(165, 30, 55)">Operator</span></center>
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    <br>
+    - Setup: Operator learning
+    - Learn $p \mapsto u_p$, where $p$ and $u_p$ are functions on domain $\mathrm{X}$
+    - Here: $p \in \mathrm{P}$ is a vector
+    - Amortize over $\mathrm{P}$ by learning from examples $(p, u_p(X))$
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Example: The one-dimensional wave equation
+    <br>
+    - Very simple, introductory example
+    - Goal: Learn trajectory from wave speed parameter, with fixed initial condition
+    - Generate data with numerical solver (exponax)
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(ex, gpx, jax, jnp, mo, np):
+    # Space domain
+    S_max = 1.0
+    n_S_test = 50
+    S_test, dS = jnp.linspace(0, S_max, n_S_test, retstep=True, endpoint=False)
+
+    # Time domain
+    T_max = 1.0
+    n_T_test = 50
+    T_test, dT = jnp.linspace(0, T_max, n_T_test, retstep=True, endpoint=False)
+
+    X_test = gpx.cartesian_concatenation(T_test, S_test)
+
+    # Configuration domain
+    # (Here: 'speed_of_sound' parameter)
+    n_P_test = 50
+    P_test = jnp.linspace(0.5, 2, n_P_test, endpoint=True)[:, None]
+
+    def compute_numerical_ground_truth():
+        # Initial condition: Sine displacement, zero velocity
+        h_0 = jnp.sin(2 * jnp.pi * S_test[None, :] / S_max)
+        v_0 = jnp.zeros_like(h_0)
+        u_0 = jnp.concatenate([h_0, v_0], axis=0)
+
+        def compute_single_trajectory(v):
+            stepper = ex.stepper.Wave(1, S_max, n_S_test, dT, speed_of_sound=v)
+            return ex.rollout(stepper, n_T_test - 1, include_init=True)(u_0)
+
+        # vmap over configurations
+        solutions = jax.vmap(compute_single_trajectory)(P_test)
+        return solutions[:, :, 0, :]  # Extract displacement dimension
+
+    solution_test = compute_numerical_ground_truth()
+    values = np.array(P_test.squeeze())
+    slider = mo.ui.slider(steps=values, label="Wave speed p")
+    return (
+        P_test,
+        S_test,
+        T_test,
+        X_test,
+        n_P_test,
+        n_S_test,
+        n_T_test,
+        slider,
+        solution_test,
+        values,
+    )
+
+
+@app.cell(hide_code=True)
+def _(
+    S_test,
+    T_test,
+    mo,
+    np,
+    plot_trajectory_animation,
+    slider,
+    solution_test,
+    values,
+):
+
+    p_test_index = np.where(values==slider.value)[0][0]
+    plot_trajectory_animation(T_test, S_test, solution_test[p_test_index])
+    mo.vstack([mo.hstack([slider, mo.md(f"p: {slider.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## <center>Physics-informed <span style="color:rgb(165, 30, 55)">Gaussian</span> Operator</center>
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    <br>
+    - Simple idea: Define $\mathcal{GP}$ on joint space $\mathrm{P}\times \mathrm{X}$
+    - Model $u_p(x) \sim \mathcal{GP}(m((p,x)),\; k((p,x),(p,x))$
+    - GPJax implementation follows
+    """)
+    return
+
+
+@app.cell
+def _(Matern52, P_test, S_test, T_test, X_test, gpx, solution_test, zero_mean):
+    # Training data is sparse subset of test data
+    P_train = P_test[::2]
+    T_train = T_test[::5]
+    S_train = S_test[::5]
+    solution_train = solution_test[::2, ::5, ::5]
+    X_train = gpx.cartesian_concatenation(T_train, S_train)
+    D_train = gpx.cartesian_concatenation(P_train, X_train)
+    y_train = solution_train.ravel()[:,None]
+    dataset = gpx.Dataset(D_train, y_train)
+
+    D_test = gpx.cartesian_concatenation(P_test[0], X_test)
+
+
+    # Model definition
+    kernel = Matern52()
+    meanf = zero_mean()
+    prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=dataset.n, obs_stddev=0.001)
+    posterior = prior * likelihood
+
+    def predict():
+        latent_dist = posterior.predict(D_test, dataset, return_covariance_type="diagonal")
+
+    dataset
+    #predict()
+    return P_train, S_train, T_train, X_train, solution_train, y_train
+
+
+@app.cell
+def _(Path, mo):
+    mo.image(Path("OOM.png"))
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Efficient implementation
+
+    - Crucial assumption: Mean and kernel split into functions on $\mathrm{P}$ and $\mathrm{X}$
+
+        $m((p,x)) = m_\mathrm{P}(p)\; m_\mathrm{X}(x)$<br>
+        $k((p,x),(p',x')) = k_\mathrm{P}(p,p')\; k_\mathrm{X}(x,x')$
+
+    - If training data lies on grid $\{u_p(x)\; |\; p \in P_\text{train},\; x \in X_\text{train}\}$:
+
+        $m((P,X)) = m_\mathrm{P}(P) \otimes m_\mathrm{X}(X)$<br>
+        $k((P,X),(P',X')) = k_\mathrm{P}(P,P') \otimes k_\mathrm{X}(X,X')$
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### The Kronecker linear operator
+
+    Kronecker products speed up linear algebra with kernel matrices
+
+    | Naive calculation | Equivalent formulation | Implementation |
+    | ----------------- | ---------------------- | -------------- |
+    | $(A \otimes B) (C \otimes D)$ | $(AC) \otimes (BD)$ | Multiple dispatch on KroneckerLinearOperator.\__matmul__ |
+    | $(A \otimes B)^{-1} (C \otimes D)$ | $(A^{-1}C) \otimes (B^{-1}D)$ | LinearSolver dispatches to solvers for $A$ and $B$ |
+    | $\text{diag}((A \otimes B)^T(A \otimes B))$ |$\left(\sum_i A_{ij}^2\right)_j \otimes \left(\sum_k B_{kl}^2\right)_l$| Squared sum on factors |
+
+    $\rightarrow$ Enables inference in $\mathcal{O}\left(n_{P_\text{cond}}^2 + n_{X_\text{cond}}^2\right)$<br>
+    (with pre-computed Cholesky decompositions of $k_\mathrm{P}(P_\text{cond},P_\text{cond})$ and $k_\mathrm{X}(X_\text{cond},X_\text{cond})$)
+    """)
+    return
+
+
+@app.cell
+def _(Path, mo):
+    mo.image(Path("Experiments/Performance-Analysis/Plots/Training.jpg"))
+    return
+
+
+@app.cell
+def _(Path, mo):
+    mo.image(Path("Experiments/Performance-Analysis/Plots/Inference.jpg"))
+    return
+
+
+@app.cell
+def _(mo, values):
+    slider2 = mo.ui.slider(steps=values, label="Wave speed p")
+    return (slider2,)
+
+
+@app.cell
+def _(
+    Matern52,
+    P_test,
+    P_train,
+    S_test,
+    S_train,
+    T_test,
+    X_test,
+    X_train,
+    eqx,
+    gpx,
+    jnp,
+    mo,
+    n_P_test,
+    n_S_test,
+    n_T_test,
+    np,
+    plot_trajectory_animation,
+    separable_gps,
+    slider2,
+    solution_test,
+    solution_train,
+    values,
+    y_train,
+    zero_mean,
+):
+    kernel_X = Matern52(active_dims=[0, 1], lengthscale=0.1)
+
+    meanf_X = zero_mean()
+    prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
+    kernel_P = Matern52(active_dims=[0])
+    meanf_P = zero_mean()
+    prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
+    _prior = separable_gps.SeparablePrior(prior_P, prior_X)
+    D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
+    _likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
+
+    _posterior = _prior * _likelihood
+
+    nll = -gpx.objectives.separable_conjugate_mll(_posterior, D)
+
+    #print("Marginal NLL before optimization: ", nll)
+
+    opt_posterior = eqx.tree_deserialise_leaves("./model.eqx", _posterior)
+
+    nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
+    #print("Marginal NLL after optimization: ", nll)
+    cond_posterior = opt_posterior.condition_on_data(D, jitter=1e-9)
+
+    _predictive_dist = cond_posterior.predict(
+        P_test, X_test, return_covariance_type="diagonal", jitter=1e-9
+    )
+
+    _predictive_mean = _predictive_dist.mean.reshape((n_P_test, n_T_test, n_S_test))
+    _predictive_std = jnp.sqrt(_predictive_dist.variance).reshape(
+        (n_P_test, n_T_test, n_S_test)
+    )
+
+    _p_test_index = np.where(values==slider2.value)[0][0]
+
+    _y_train = solution_train[P_train.squeeze() == P_test[_p_test_index]].ravel()
+    if len(_y_train) == 0:
+        _y_train = None
+
+    plot_trajectory_animation(
+        T_test,
+        S_test,
+        solution_test[_p_test_index],
+        S_train,
+        _y_train,
+        _predictive_mean[_p_test_index],
+        _predictive_std[_p_test_index],
+    )
+    mo.vstack([mo.hstack([slider2, mo.md(f"p: {slider2.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
+    return (cond_posterior,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Solution is accurate, but unphysical
+
+    - Does not obey boundary conditions
+    - Does not know that the value at $s=0.5$ is always zero
+    - Does not fulfill the PDE
+
+    $\rightarrow$ Does not satisfactorily generalize over $t$ and $s$
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## <center> <span style="color:rgb(165, 30, 55)">Physics-informed</span> Gaussian Operator</center>
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## How to incorporate physical information?
+
+    - Pförtner _et al._ have shown: Can condition GPs exactly on any bounded & linear functional:
+    - $y = u(X) + \epsilon \rightarrow y = \mathcal{L}[u] + \epsilon$, $\;\;\;\epsilon \sim \mathcal{N}(0,\Sigma)$
+    - $m(X) \rightarrow \mathcal{L}(m)$
+    - $k(\circ,X) \rightarrow \mathcal{L}[y \mapsto k(\circ,y)]$, _etc._
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Implementation
+
+    - Condition on functionals defined on function space $\mathbb{X} \rightarrow \mathbb{R}$
+    - Functionals are enforced at test parameters: $K(\mathcal{L},\mathcal{L}) = K_\mathbb{P} (P_\text{test},P_\text{test}) \otimes K_\mathbb{X} (\mathcal{L},\mathcal{L})$
+    - Condition after data conditioning via the Schur complement
+    - Pitfall: Kernel must be sufficiently differentiable for functionals that entail differential operators
+    """)
+    return
+
+
+@app.cell
+def _(T_train, cond_posterior, gpx, jax, jnp):
+    # u(s=0.5) = 0 
+    middle = jnp.atleast_2d(jnp.array((0.5)))
+    X_middle = gpx.cartesian_concatenation(T_train, middle)
+    y_middle = jnp.zeros((len(X_middle), 1))
+    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)#
+
+    # u(s=0)=u(s=1)
+    X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
+    X_right = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((1.0))))
+    def L_boundary(u):
+        def diff(x_left, x_right):
+            return u(x_left) - u(x_right)
+        return jax.vmap(diff)(X_left, X_right)
+    y_BC = jnp.zeros((len(X_left), 1))
+    cond_posterior.condition_on_functional(L_boundary, y_BC)
+
+    # du/ds(s=0) = du/ds(s=1)
+    def L_smooth(u):
+        grad = jax.grad(u)
+        def diff(x_left, x_right):
+            return grad(x_left)[1] - grad(x_right)[1]
+
+        return jax.vmap(diff)(X_left, X_right)
+
+    cond_posterior.condition_on_functional(L_smooth, y_BC)
+    return
+
+
+@app.cell
+def _(mo, values):
+    slider3 = mo.ui.slider(steps=values, label="Wave speed p")
+    return (slider3,)
+
+
+@app.cell
+def _(
+    P_test,
+    P_train,
+    S_test,
+    S_train,
+    T_test,
+    X_test,
+    cond_posterior,
+    jnp,
+    mo,
+    n_P_test,
+    n_S_test,
+    n_T_test,
+    np,
+    plot_trajectory_animation,
+    slider3,
+    solution_test,
+    solution_train,
+    values,
+):
+    _pred_dist = cond_posterior.predict(
+        P_test, X_test, return_covariance_type="diagonal", jitter=1e-9
+    )
+
+    _predictive_mean = _pred_dist.mean.reshape((n_P_test, n_T_test, n_S_test))
+    _predictive_std = jnp.sqrt(_pred_dist.variance).reshape(
+        (n_P_test, n_T_test, n_S_test)
+    )
+
+    _p_test_index = np.where(values==slider3.value)[0][0]
+
+    _y_train = solution_train[P_train.squeeze() == P_test[_p_test_index]].ravel()
+    if len(_y_train) == 0:
+        _y_train = None
+
+    plot_trajectory_animation(
+        T_test,
+        S_test,
+        solution_test[_p_test_index],
+        S_train,
+        _y_train,
+        _predictive_mean[_p_test_index],
+        _predictive_std[_p_test_index],
+    )
+    mo.vstack([mo.hstack([slider3, mo.md(f"p: {slider3.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Experiments
+
+    ## Burger's Equation
+
+    - Goal: Learn mapping from sampled IC to full trajectory
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.image("Experiments/Burgers-Equation/Plots/IC-Samples.jpg", width=500)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### The model
+
+    - Uses Matérn-$5/2$ kernel on $\mathbb{X}$ for correct differentiability
+    - Uses deep kernel learning for the kernel on $\mathbb{P}$
+        - Initial condition is discretized at $80$ points
+        - Mapped through MLP to $8$ dimensions
+        - Features input into Matérn-$3/2$ base kernel
+        - Weights and kernel parameters trained jointly with NLL
+        - Learning rate schedule, early stopping on validation set
+    """)
+    return
+
+
+@app.cell
+def _():
+    return
+
+
+if __name__ == "__main__":
+    app.run()
