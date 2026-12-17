@@ -641,5 +641,78 @@ def _(mo, prefix):
     return
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Wave equation
+
+    - 1-dimensional wave equation, just like in the introductory example
+    - But: Amortize over initial condition & initial velocity, with fixed wave speed
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    - Model trained similarly like for Burgers equation
+    - Initial value & velocity are concatenated and input into deep kernel
+    - Also uses Matérn-$5/2$ kernel on $\mathbb{X}\;\;$ (probably suboptimal!)
+    """)
+    return
+
+
+@app.cell
+def _():
+    ### Trajectory animation (without functionals)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    - PDE is linear $\rightarrow$ Can encode it as a linear functional
+    """)
+    return
+
+
+@app.cell
+def _():
+    return
+
+
+@app.cell
+def _():
+    ### Trajectory animation (with PDE)
+    return
+
+
+@app.cell
+def _(mo, prefix):
+    mo.image(prefix + "Wave-Calibration.jpg", width=500)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Navier Stokes
+    - Predict trajectories following Navier-Stokes equation
+    - Fixed initial condition, varying diffusivity and drag
+    - In 2-dimensional space <br>
+      $\rightarrow$ Still tractable
+    - Conditioning on PDE by linearization around GO prediction <br>
+      $\rightarrow$ Improves accuracy
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    """)
+    return
+
+
 if __name__ == "__main__":
     app.run()
