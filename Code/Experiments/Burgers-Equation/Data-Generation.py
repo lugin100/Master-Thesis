@@ -235,9 +235,9 @@ def _(S_max, jnp, n_S_train, plot_initial_conditions, trajectories_train):
 @app.cell
 def _(S, T, mo, plot_trajectory_animation, trajectories_test):
     plot_trajectory_animation(
-        T, S, trajectories_test[2], title="Ground truth trajectory"
+        T, S, trajectories_test[2], title="Ground truth trajectory", filename="Burgers-Data-Example"
     )
-    mo.video("Experiments/Animation-Buffer/animation.mp4")
+    mo.video("Experiments/Animation-Buffer/Burgers-Data-Example.mp4")
     return
 
 

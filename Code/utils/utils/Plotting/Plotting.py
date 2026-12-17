@@ -51,8 +51,8 @@ figsize = (22 / 2.54, 10 / 2.54)
 
 
 def plot_trajectory_animation(
-    T, S, truth, S_train=None, y_train=None, pred=None, std=None, title=None
-):
+    T, S, truth, S_train=None, y_train=None, pred=None, std=None, title=None,
+filename=None):
     fig, ax = plt.subplots(figsize=figsize)
     (line1,) = ax.plot(S, truth[0, :], label="True Solution", color=c0)
     if S_train is not None and y_train is not None:
@@ -105,9 +105,10 @@ def plot_trajectory_animation(
         return output
 
     frames = truth.shape[0]
-    animation = FuncAnimation(fig, update, frames=frames, interval=200, blit=True)
+    animation = FuncAnimation(fig, update, frames=frames, interval=100, blit=True)
+    filename = filename if filename is not None else "animation"
     animation.save(
-        filename="Experiments/Animation-Buffer/animation.mp4", writer="ffmpeg"
+        filename=f"Experiments/Animation-Buffer/{filename}.mp4", writer="ffmpeg"
     )
 
 
