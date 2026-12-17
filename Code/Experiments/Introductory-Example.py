@@ -200,6 +200,14 @@ def _(D, gpx, posterior):
     return (opt_posterior,)
 
 
+@app.cell
+def _(opt_posterior):
+    import equinox as eqx
+
+    eqx.tree_serialise_leaves("./Presentation/Files/model.eqx", opt_posterior)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
