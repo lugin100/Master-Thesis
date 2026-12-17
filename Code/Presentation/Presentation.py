@@ -24,6 +24,7 @@ def _():
     import equinox as eqx
 
     jax.config.update("jax_enable_x64", True)  # Double precision
+    prefix = "Presentation/Files/"
     return (
         Matern52,
         Path,
@@ -35,6 +36,7 @@ def _():
         mo,
         np,
         plot_trajectory_animation,
+        prefix,
         separable_gps,
         zero_mean,
     )
@@ -248,8 +250,8 @@ def _(Matern52, P_test, S_test, T_test, X_test, gpx, solution_test, zero_mean):
 
 
 @app.cell
-def _(Path, mo):
-    mo.image(Path("OOM.png"))
+def _(Path, mo, prefix):
+    mo.image(Path(prefix + "OOM.png"))
     return
 
 
@@ -291,14 +293,14 @@ def _(mo):
 
 
 @app.cell
-def _(Path, mo):
-    mo.image(Path("Experiments/Performance-Analysis/Plots/Training.jpg"))
+def _(Path, mo, prefix):
+    mo.image(Path(prefix + "Training.jpg"))
     return
 
 
 @app.cell
-def _(Path, mo):
-    mo.image(Path("Experiments/Performance-Analysis/Plots/Inference.jpg"))
+def _(Path, mo, prefix):
+    mo.image(Path(prefix + "Inference.jpg"))
     return
 
 
@@ -327,6 +329,7 @@ def _(
     n_T_test,
     np,
     plot_trajectory_animation,
+    prefix,
     separable_gps,
     slider2,
     solution_test,
@@ -352,7 +355,7 @@ def _(
 
     #print("Marginal NLL before optimization: ", nll)
 
-    opt_posterior = eqx.tree_deserialise_leaves("./model.eqx", _posterior)
+    opt_posterior = eqx.tree_deserialise_leaves(prefix + "model.eqx", _posterior)
 
     nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
     #print("Marginal NLL after optimization: ", nll)
@@ -532,8 +535,8 @@ def _(mo):
 
 
 @app.cell
-def _(mo):
-    mo.image("Experiments/Burgers-Equation/Plots/IC-Samples.jpg", width=500)
+def _(mo, prefix):
+    mo.image(prefix + "IC-Samples.jpg", width=500)
     return
 
 
@@ -555,6 +558,86 @@ def _(mo):
 
 @app.cell
 def _():
+    ## Burgers Trajectory animation
+    return
+
+
+@app.cell
+def _(mo, prefix):
+    mo.image(prefix + "Burgers_Functionals_RMSE.jpg", width=500)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Improved physical grounding
+
+    <table style="border-collapse: collapse; text-align: center; width: 100%;">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Total RMSE</th>
+          <th>CRPS</th>
+          <th>Spatial integral<br> RMSE</th>
+          <th>BC discontinuity<br> RMSE</th>
+          <th>BC indifferentiability<br> RMSE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color: rgb(50, 65, 75);">u|D</td>
+          <td>0.046</td>
+          <td>0.025</td>
+          <td>0.162</td>
+          <td>0.034</td>
+          <td>0.010</td>
+        </tr>
+        <tr>
+          <td style="color: rgb(165, 30, 55);">u|D,BC</td>
+          <td>0.042</td>
+          <td>0.024</td>
+          <td>0.135</td>
+          <td>0.034</td>
+          <td>0.011</td>
+        </tr>
+        <tr>
+          <td style="color: rgb(180, 160, 105);">u|D,INT</td>
+          <td>0.029</td>
+          <td>0.017</td>
+          <td>0.020</td>
+          <td>0.068</td>
+          <td>0.032</td>
+        </tr>
+        <tr>
+          <td style="color: rgb(0, 105, 170);">u|D,BC,INT</td>
+          <td>0.030</td>
+          <td>0.015</td>
+          <td>0.018</td>
+          <td>0.034</td>
+          <td>0.011</td>
+        </tr>
+      </tbody>
+    </table>
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Comparison against the FNO
+
+    - FNO trained on the PIGO conditioning data for comparison
+    - 8 layers, 64 hidden channels, 16 Fourier modes<br>
+    $\rightarrow$ 1.1 million real trainable weights
+    """)
+    return
+
+
+@app.cell
+def _(mo, prefix):
+    mo.image(prefix + "FNO-Comparison.jpg", width=500)
     return
 
 
