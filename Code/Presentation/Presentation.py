@@ -113,9 +113,9 @@ def _(mo):
     mo.md(r"""
     <br>
     - Setup: Operator learning
-    - Learn $p \mapsto u_p$, where $p$ and $u_p$ are functions on domain $\mathrm{X}$
-    - Here: $p \in \mathrm{P}$ is a vector
-    - Amortize over $\mathrm{P}$ by learning from examples $(p, u_p(X))$
+    - Learn $p \mapsto u_p$, where $p$ and $u_p$ are functions on domain $\mathbb{X}$
+    - Here: $p \in \mathbb{P}$ is a vector
+    - Amortize over $\mathbb{P}$ by learning from examples $(p, u_p(X))$
     """)
     return
 
@@ -212,7 +212,7 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     <br>
-    - Simple idea: Define $\mathcal{GP}$ on joint space $\mathrm{P}\times \mathrm{X}$
+    - Simple idea: Define $\mathcal{GP}$ on joint space $\mathbb{P}\times \mathbb{X}$
     - Model $u_p(x) \sim \mathcal{GP}(m((p,x)),\; k((p,x),(p,x))$
     - GPJax implementation follows
     """)
@@ -260,15 +260,15 @@ def _(mo):
     mo.md(r"""
     ### Efficient implementation
 
-    - Crucial assumption: Mean and kernel split into functions on $\mathrm{P}$ and $\mathrm{X}$
+    - Crucial assumption: Mean and kernel split into functions on $\mathbb{P}$ and $\mathbb{X}$
 
-        $m((p,x)) = m_\mathrm{P}(p)\; m_\mathrm{X}(x)$<br>
-        $k((p,x),(p',x')) = k_\mathrm{P}(p,p')\; k_\mathrm{X}(x,x')$
+        $m((p,x)) = m_\mathbb{P}(p)\; m_\mathbb{X}(x)$<br>
+        $k((p,x),(p',x')) = k_\mathbb{P}(p,p')\; k_\mathbb{X}(x,x')$
 
     - If training data lies on grid $\{u_p(x)\; |\; p \in P_\text{train},\; x \in X_\text{train}\}$:
 
-        $m((P,X)) = m_\mathrm{P}(P) \otimes m_\mathrm{X}(X)$<br>
-        $k((P,X),(P',X')) = k_\mathrm{P}(P,P') \otimes k_\mathrm{X}(X,X')$
+        $m((P,X)) = m_\mathbb{P}(P) \otimes m_\mathbb{X}(X)$<br>
+        $k((P,X),(P',X')) = k_\mathbb{P}(P,P') \otimes k_\mathbb{X}(X,X')$
     """)
     return
 
@@ -287,7 +287,7 @@ def _(mo):
     | $\text{diag}((A \otimes B)^T(A \otimes B))$ |$\left(\sum_i A_{ij}^2\right)_j \otimes \left(\sum_k B_{kl}^2\right)_l$| Squared sum on factors |
 
     $\rightarrow$ Enables inference in $\mathcal{O}\left(n_{P_\text{cond}}^2 + n_{X_\text{cond}}^2\right)$<br>
-    (with pre-computed Cholesky decompositions of $k_\mathrm{P}(P_\text{cond},P_\text{cond})$ and $k_\mathrm{X}(X_\text{cond},X_\text{cond})$)
+    (with pre-computed Cholesky decompositions of $k_\mathbb{P}(P_\text{cond},P_\text{cond})$ and $k_\mathbb{X}(X_\text{cond},X_\text{cond})$)
     """)
     return
 
@@ -710,6 +710,92 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ## Gravitational Wave Surrogate
+
+    - Black holes emit gravitational waves when merging
+    - Scientific interest: Infer masses, spins, sky position, distance etc. from received signal
+    - Methods like DINGO do this well, but require large-scale training data
+    - Need to compute simulated signal from parameters
+    - Numerical relativity simulations are accurate but expensive: $\;\;\mathcal{O}(10^6)$ CPU hours per sample
+    - Solution: Gravitational wave surrogate models
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    - Gravitational wave signal is modelled as complex time series $h_S(t,\theta,\varphi,p)$
+    - Split into measurable polarizations $h_S = h_+ - ih_\times$
+    - Can be decomposed into spherical harmonic modes:
+      \[h_S(t,\theta,\varphi,p) = \sum_{l=2}^\infty \sum_{m=-l}^l {h}_S^{lm}(t,p)\; \phantom{}^{-2}Y_{lm}(\theta,\varphi)\]
+    - This splits parameterization into intrinsic parameters ($p$) and extrinsic parameters ($\theta,\varphi$)
+    - Individual modes are split into amplitude and phase
+    - Each amplitude & phase is modelled using reduced order modelling
+    - Construct each amplitude/phase from linear combination of fixed basis and value predicted at fixed times <br>
+    $\rightarrow$ $\mathcal{O}(10^3$) individual models (interpolation/regression/GP) constitute one surrogate model
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Novel modelling approach
+
+    - Idea: Use the Gaussian operator to learn amplitudes/phases directly
+    - Define the GP on $\mathbb{P} \times \mathbb{T}$
+    - Potential advantages: Requires fewer models, does not introduce error from finite basis
+    """)
+    return
+
+
+@app.cell
+def _(mo, prefix):
+    mo.vstack(
+        [mo.image(prefix + "GW-Amplitude.jpg", width=500),
+         mo.image(prefix + "GW-Phase.jpg", width=500)]
+    )
+    return
+
+
+@app.cell
+def _(mo, prefix):
+    mo.image(prefix + "GW-Waveform.jpg", width=500)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    - Mismatch metric measures deviation from perfect overlap between two polarizations
+    - $0$ is best, $1$ is worst, competitive models reach $10^{-5}$
+    - The Gaussian Operator achieves:
+
+    Mismatch | $h_+$ | $h_{\times}$
+    ---------|-----|-----------
+    Mean | 0.059 | 0.084
+    Median | 0.027 | 0.050
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Summary
+
+    The PIGO model:
+    - Scales like standard GP regression in $\mathbb{P}$ and $\mathbb{X}$ *individually*
+    - Amortizes over the parameter space
+    - Can incorporate physical information
+        - Improves accuracy
+        - Improves calibration
+        - Improves physical grounding
+        - Improves OOD predictions
+        - Conditioning on linearized PDEs also yields improvements
+    - Outputs a structured uncertainty estimate
+    - Is differentiable
     """)
     return
 
