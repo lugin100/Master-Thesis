@@ -108,7 +108,7 @@ filename=None):
     animation = FuncAnimation(fig, update, frames=frames, interval=100, blit=True)
     filename = filename if filename is not None else "animation"
     animation.save(
-        filename=f"Experiments/Animation-Buffer/{filename}.mp4", writer="ffmpeg"
+        filename=f"Experiments/Animation-Buffer/{filename}.mp4", writer="ffmpeg", dpi=300
     )
 
 
