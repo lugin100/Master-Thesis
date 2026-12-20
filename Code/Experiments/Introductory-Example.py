@@ -70,26 +70,16 @@ def _(gpx, jnp):
 
     # Time domain
     T_max = 1.0
-    n_T_test = 30
+    n_T_test = 100
     T_test, dT = jnp.linspace(0, T_max, n_T_test, retstep=True, endpoint=False)
 
     X_test = gpx.cartesian_concatenation(T_test, S_test)
 
     # Configuration domain
     # (Here: 'speed_of_sound' parameter)
-    n_P_test = 10
+    n_P_test = 50
     P_test = jnp.linspace(0.5, 2, n_P_test, endpoint=True)[:, None]
-    return (
-        P_test,
-        S_max,
-        S_test,
-        T_test,
-        X_test,
-        dT,
-        n_P_test,
-        n_S_test,
-        n_T_test,
-    )
+    return P_test, S_max, S_test, T_test, X_test, dT, n_S_test, n_T_test
 
 
 @app.cell(hide_code=True)
@@ -138,14 +128,24 @@ def _(
 @app.cell
 def _(P_test, S_test, T_test, gpx, solution_test):
     # Training data is sparse subset of test data
-    P_train = P_test[::2]
-    T_train = T_test[::5]
-    S_train = S_test[::10]
-    solution_train = solution_test[::2, ::5, ::10]
+    P_train = P_test[::10]
+    T_train = T_test[::20]
+    S_train = S_test[::20]
+    solution_train = solution_test[::10, ::20, ::20]
     X_train = gpx.cartesian_concatenation(T_train, S_train)
     y_train = solution_train.ravel()
-    D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
-    return D, P_train, S_train, T_train, solution_train
+    D_train = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
+    print(D_train)
+
+    P_cond = P_test[::2]
+    T_cond = T_test[::5]
+    S_cond = S_test[::5]
+    solution_cond = solution_test[::2, ::5, ::5]
+    X_cond = gpx.cartesian_concatenation(T_cond, S_cond)
+    y_cond = solution_cond.ravel()
+    D_cond = gpx.SeparableDataset(A=P_cond, B=X_cond, y=y_cond)
+    print(D_cond)
+    return D_cond, D_train, P_train, S_train, T_train, solution_train
 
 
 @app.cell(hide_code=True)
@@ -161,7 +161,7 @@ def _(mo):
 
 
 @app.cell
-def _(D, Matern52, gpx, separable_gps, zero_mean):
+def _(D_train, Matern52, gpx, separable_gps, zero_mean):
     kernel_X = Matern52(active_dims=[0, 1], lengthscale=0.1)
 
     meanf_X = zero_mean()
@@ -170,7 +170,7 @@ def _(D, Matern52, gpx, separable_gps, zero_mean):
     meanf_P = zero_mean()
     prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
     prior = separable_gps.SeparablePrior(prior_P, prior_X)
-    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D_train.n, obs_stddev=0.001)
 
     posterior = prior * likelihood
     return (posterior,)
@@ -185,17 +185,17 @@ def _(mo):
 
 
 @app.cell
-def _(D, gpx, posterior):
-    nll = -gpx.objectives.separable_conjugate_mll(posterior, D)
+def _(D_train, gpx, posterior):
+    nll = -gpx.objectives.separable_conjugate_mll(posterior, D_train)
 
     print("Marginal NLL before optimization: ", nll)
 
     opt_posterior, history = gpx.fit_scipy(
         model=posterior,
         objective=lambda p, d: -gpx.objectives.separable_conjugate_mll(p, d),
-        train_data=D,
+        train_data=D_train,
     )
-    nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
+    nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D_train)
     print("Marginal NLL after optimization: ", nll)
     return (opt_posterior,)
 
@@ -217,8 +217,8 @@ def _(mo):
 
 
 @app.cell
-def _(D, opt_posterior):
-    cond_posterior = opt_posterior.condition_on_data(D, jitter=1e-9)
+def _(D_cond, opt_posterior):
+    cond_posterior = opt_posterior.condition_on_data(D_cond, jitter=1e-9)
     return (cond_posterior,)
 
 
@@ -309,20 +309,21 @@ def _(mo):
 
 
 @app.cell
-def _(P_test, X_test, cond_posterior, jnp, n_P_test, n_S_test, n_T_test):
+def _(P_test, X_test, cond_posterior, jnp, n_S_test, n_T_test):
+    index_P_test = 0
     latent_dist = cond_posterior.predict(
-        P_test, X_test, return_covariance_type="diagonal", jitter=1e-9
+        P_test[index_P_test][None], X_test, return_covariance_type="diagonal", jitter=1e-9
     )
     predictive_dist = latent_dist
 
-    predictive_mean = predictive_dist.mean.reshape((n_P_test, n_T_test, n_S_test))
+    predictive_mean = predictive_dist.mean.reshape((1, n_T_test, n_S_test))
     predictive_std = jnp.sqrt(predictive_dist.variance).reshape(
-        (n_P_test, n_T_test, n_S_test)
+        (1, n_T_test, n_S_test)
     )
 
     print("Mean has Nan: ", jnp.any(jnp.isnan(predictive_mean)))
     print("Min covariance value: ", predictive_dist.variance.min())
-    return predictive_mean, predictive_std
+    return index_P_test, predictive_mean, predictive_std
 
 
 @app.cell
@@ -332,6 +333,7 @@ def _(
     S_test,
     S_train,
     T_test,
+    index_P_test,
     mo,
     plot_trajectory_animation,
     predictive_mean,
@@ -339,7 +341,7 @@ def _(
     solution_test,
     solution_train,
 ):
-    index_P_test = 0
+
     _y_train = solution_train[P_train.squeeze() == P_test[index_P_test]].ravel()
     if len(_y_train) == 0:
         _y_train = None
@@ -349,8 +351,8 @@ def _(
         solution_test[index_P_test],
         S_train,
         _y_train,
-        predictive_mean[index_P_test],
-        predictive_std[index_P_test],
+        predictive_mean[0],
+        predictive_std[0],
     )
     mo.video("Experiments/Animation-Buffer/animation.mp4")
     return
