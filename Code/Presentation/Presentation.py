@@ -4,6 +4,7 @@ __generated_with = "0.23.16"
 app = marimo.App(
     width="medium",
     layout_file="layouts/Presentation.slides.json",
+    css_file="colors.css",
 )
 
 
@@ -42,21 +43,27 @@ def _():
     )
 
 
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    # <center><span style="color:rgb(165, 30, 55)">Physics-informed Gaussian Operators</span></center>
+@app.cell
+def _(Path, mo, prefix):
+    mo.vstack([
+
+        mo.md(f"""#<br> <center><span style="color:rgb(165, 30, 55)">Physics-informed Gaussian Operators</span></center>
     <br>
     <center>Master's Thesis Presentation by Luis Gindorf<br>
 
-    Supervision by Tim Weiland</center>
-    """)
+    Supervision by Tim Weiland</center><br>"""),
+
+        mo.center(mo.image(Path(prefix + "QR.png"), width=200)),
+        mo.md(f"""<center>https://github.com/lugin100/Master-Thesis/blob/main/Writing/Thesis/thesis.pdf""")
+    ])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
+    <br>
     # Motivation
     """)
     return
@@ -78,11 +85,32 @@ def _(mo):
     mo.md(r"""
     - Numerical methods and ML surrogate methods have different properties:
 
-    | Numerical methods | vs | ML surrogate models |
-    | ----------------- | ---|------------- |
-    | Error bounds || No error quantification |
-    | Physical grounding || Unphysical solutions |
-    | Do not amortize $\rightarrow$ slow || Amortized $\rightarrow$ fast inference |
+    <table style="border-collapse: collapse;">
+      <thead>
+        <tr style="border-bottom: 2px solid rgb(165, 30, 55);">
+          <th>Numerical methods</th>
+          <th>vs</th>
+          <th>ML surrogate models</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Error bounds</td>
+          <td></td>
+          <td>No error quantification</td>
+        </tr>
+        <tr>
+          <td>Physical grounding</td>
+          <td></td>
+          <td>Unphysical solutions</td>
+        </tr>
+        <tr>
+          <td>Do not amortize → slow</td>
+          <td></td>
+          <td>Amortized → fast inference</td>
+        </tr>
+      </tbody>
+    </table>
     """)
     return
 
@@ -90,7 +118,9 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### PIGO: Model that combines the advantages of numerical and surrogate models
+    <br>
+    ### The Physics-informed Gaussian Operator (PIGO):
+    ####A model that combines the advantages of numerical and surrogate models
     <br>
     - Amortizes over training set of trajectories
     - Provides structured uncertainty estimate
@@ -103,6 +133,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## <center>Physics-informed Gaussian <span style="color:rgb(165, 30, 55)">Operator</span></center>
     """)
     return
@@ -113,9 +144,12 @@ def _(mo):
     mo.md(r"""
     <br>
     - Setup: Operator learning
-    - Learn $p \mapsto u_p$, where $p$ and $u_p$ are functions on domain $\mathbb{X}$
-    - Here: $p \in \mathbb{P}$ is a vector
-    - Amortize over $\mathbb{P}$ by learning from examples $(p, u_p(X))$
+    - An operator maps functions to functions
+    - Here:
+        - The input is a vector $p \in \mathbb{P}$ (that could encode a function)
+        - The output is a function $u_p$ on domain $\mathbb{X}$
+        - Learn mapping $p \mapsto u_p$
+        - Amortize over $\mathbb{P}$ by learning from examples $(p, u_p(X))$
     """)
     return
 
@@ -123,10 +157,12 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### Example: The one-dimensional wave equation
     <br>
     - Very simple, introductory example
     - Goal: Learn trajectory from wave speed parameter, with fixed initial condition
+    - Solution domain has one spatial + time dimension
     - Generate data with numerical solver (exponax)
     """)
     return
@@ -136,19 +172,19 @@ def _(mo):
 def _(ex, gpx, jax, jnp, mo, np):
     # Space domain
     S_max = 1.0
-    n_S_test = 50
+    n_S_test = 100
     S_test, dS = jnp.linspace(0, S_max, n_S_test, retstep=True, endpoint=False)
 
     # Time domain
     T_max = 1.0
-    n_T_test = 50
-    T_test, dT = jnp.linspace(0, T_max, n_T_test, retstep=True, endpoint=False)
+    n_T_test = 100
+    T_test, dT = jnp.linspace(0, T_max, n_T_test, retstep=True, endpoint=True)
 
     X_test = gpx.cartesian_concatenation(T_test, S_test)
 
     # Configuration domain
     # (Here: 'speed_of_sound' parameter)
-    n_P_test = 50
+    n_P_test = 60
     P_test = jnp.linspace(0.5, 2, n_P_test, endpoint=True)[:, None]
 
     def compute_numerical_ground_truth():
@@ -196,13 +232,14 @@ def _(
 
     p_test_index = np.where(values==slider.value)[0][0]
     plot_trajectory_animation(T_test, S_test, solution_test[p_test_index])
-    mo.vstack([mo.hstack([slider, mo.md(f"p: {slider.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
+    mo.vstack([mo.md("<br><br>"), mo.hstack([slider, mo.md(f"p: {slider.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## <center>Physics-informed <span style="color:rgb(165, 30, 55)">Gaussian</span> Operator</center>
     """)
     return
@@ -212,8 +249,9 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     <br>
-    - Simple idea: Define $\mathcal{GP}$ on joint space $\mathbb{P}\times \mathbb{X}$
-    - Model $u_p(x) \sim \mathcal{GP}(m((p,x)),\; k((p,x),(p,x))$
+    - Simple idea: Define $\mathrm{GP}$ on joint space $\mathbb{P}\times \mathbb{X}$
+    - $\mathbb{X} = \mathbb{T}\times \mathbb{S}$
+    - Model $u_p(x) \sim \mathrm{GP}(m((p,x)),\; k((p,x),(p,x))$
     - GPJax implementation follows
     """)
     return
@@ -222,10 +260,10 @@ def _(mo):
 @app.cell
 def _(Matern52, P_test, S_test, T_test, X_test, gpx, solution_test, zero_mean):
     # Training data is sparse subset of test data
-    P_train = P_test[::2]
+    P_train = P_test[::3]
     T_train = T_test[::5]
-    S_train = S_test[::5]
-    solution_train = solution_test[::2, ::5, ::5]
+    S_train = S_test[::10]
+    solution_train = solution_test[::3, ::5, ::10]
     X_train = gpx.cartesian_concatenation(T_train, S_train)
     D_train = gpx.cartesian_concatenation(P_train, X_train)
     y_train = solution_train.ravel()[:,None]
@@ -246,7 +284,7 @@ def _(Matern52, P_test, S_test, T_test, X_test, gpx, solution_test, zero_mean):
 
     dataset
     #predict()
-    return P_train, S_train, T_train, X_train, solution_train, y_train
+    return P_train, S_train, X_train, solution_train, y_train
 
 
 @app.cell
@@ -338,8 +376,7 @@ def _(
     y_train,
     zero_mean,
 ):
-    kernel_X = Matern52(active_dims=[0, 1], lengthscale=0.1)
-
+    kernel_X = Matern52(active_dims=[0, 1])
     meanf_X = zero_mean()
     prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
     kernel_P = Matern52(active_dims=[0])
@@ -438,16 +475,16 @@ def _(mo):
 
 
 @app.cell
-def _(T_train, cond_posterior, gpx, jax, jnp):
+def _(T_test, cond_posterior, gpx, jax, jnp):
     # u(s=0.5) = 0 
     middle = jnp.atleast_2d(jnp.array((0.5)))
-    X_middle = gpx.cartesian_concatenation(T_train, middle)
+    X_middle = gpx.cartesian_concatenation(T_test[::2], middle)
     y_middle = jnp.zeros((len(X_middle), 1))
     cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)#
 
     # u(s=0)=u(s=1)
-    X_left = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((0.0))))
-    X_right = gpx.cartesian_concatenation(T_train, jnp.atleast_2d(jnp.array((1.0))))
+    X_left = gpx.cartesian_concatenation(T_test[::2], jnp.atleast_2d(jnp.array((0.0))))
+    X_right = gpx.cartesian_concatenation(T_test[::2], jnp.atleast_2d(jnp.array((1.0))))
     def L_boundary(u):
         def diff(x_left, x_right):
             return u(x_left) - u(x_right)
@@ -484,7 +521,6 @@ def _(
     cond_posterior,
     jnp,
     mo,
-    n_P_test,
     n_S_test,
     n_T_test,
     np,
@@ -494,29 +530,27 @@ def _(
     solution_train,
     values,
 ):
-    _pred_dist = cond_posterior.predict(
-        P_test, X_test, return_covariance_type="diagonal", jitter=1e-9
-    )
-
-    _predictive_mean = _pred_dist.mean.reshape((n_P_test, n_T_test, n_S_test))
-    _predictive_std = jnp.sqrt(_pred_dist.variance).reshape(
-        (n_P_test, n_T_test, n_S_test)
-    )
-
     _p_test_index = np.where(values==slider3.value)[0][0]
+    _pred_dist = cond_posterior.predict(
+        P_test[_p_test_index,None], X_test, return_covariance_type="diagonal", jitter=1e-9
+    )
+
+    _predictive_mean = _pred_dist.mean.reshape((1, n_T_test, n_S_test))
+    _predictive_std = jnp.sqrt(_pred_dist.variance).reshape(
+        (1, n_T_test, n_S_test)
+    )
 
     _y_train = solution_train[P_train.squeeze() == P_test[_p_test_index]].ravel()
     if len(_y_train) == 0:
         _y_train = None
-
     plot_trajectory_animation(
         T_test,
         S_test,
         solution_test[_p_test_index],
         S_train,
         _y_train,
-        _predictive_mean[_p_test_index],
-        _predictive_std[_p_test_index],
+        _predictive_mean[0],
+        _predictive_std[0],
     )
     mo.vstack([mo.hstack([slider3, mo.md(f"p: {slider3.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
     return

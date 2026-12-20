@@ -3,7 +3,9 @@
   "data": {
     "cells": [
       {},
-      {},
+      {
+        "type": "fragment"
+      },
       {},
       {
         "type": "fragment"
@@ -75,6 +77,8 @@
       {},
       {}
     ],
-    "deck": {}
+    "deck": {
+      "verticalAlign": "top"
+    }
   }
 }
