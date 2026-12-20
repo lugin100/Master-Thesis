@@ -1,0 +1,23 @@
+.reveal .progress span {
+    background-color: #e63946 !important;
+}
+
+
+/* =================================
+   SLIDE NAVIGATION ARROWS
+   ================================= */
+
+/* Arrow color */
+.reveal .controls {
+    color: #a51e37 !important;
+}
+
+/* Arrow hover color */
+.reveal .controls button:hover {
+    color: #a51e37 !important;
+}
+
+/* Arrow opacity */
+.reveal .controls .enabled {
+    opacity: 1;
+}
