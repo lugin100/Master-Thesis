@@ -32,16 +32,17 @@
       },
       {
         "type": "slide",
-        "showCode": true
+        "showCode": false
       },
       {},
       {},
       {
-        "type": "sub-slide"
+        "type": "slide"
       },
       {
-        "type": "sub-slide"
+        "type": "slide"
       },
+      {},
       {},
       {},
       {},
@@ -62,6 +63,9 @@
       {},
       {},
       {},
+      {
+        "type": "fragment"
+      },
       {},
       {},
       {},
@@ -69,8 +73,9 @@
       {},
       {},
       {},
-      {},
-      {},
+      {
+        "type": "fragment"
+      },
       {},
       {},
       {},

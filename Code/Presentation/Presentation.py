@@ -258,7 +258,17 @@ def _(mo):
 
 
 @app.cell
-def _(Matern52, P_test, S_test, T_test, X_test, gpx, solution_test, zero_mean):
+def _(
+    Matern52,
+    P_test,
+    S_test,
+    T_test,
+    X_test,
+    gpx,
+    mo,
+    solution_test,
+    zero_mean,
+):
     # Training data is sparse subset of test data
     P_train = P_test[::3]
     T_train = T_test[::5]
@@ -268,41 +278,47 @@ def _(Matern52, P_test, S_test, T_test, X_test, gpx, solution_test, zero_mean):
     D_train = gpx.cartesian_concatenation(P_train, X_train)
     y_train = solution_train.ravel()[:,None]
     dataset = gpx.Dataset(D_train, y_train)
-
-    D_test = gpx.cartesian_concatenation(P_test[0], X_test)
-
+    # 4000 observations in total
 
     # Model definition
     kernel = Matern52()
     meanf = zero_mean()
-    prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
-    likelihood = gpx.likelihoods.Gaussian(num_datapoints=dataset.n, obs_stddev=0.001)
-    posterior = prior * likelihood
+    _prior = gpx.gps.Prior(mean_function=meanf, kernel=kernel)
+    _likelihood = gpx.likelihoods.Gaussian(num_datapoints=dataset.n, obs_stddev=0.001)
+    _posterior = _prior * _likelihood
 
-    def predict():
-        latent_dist = posterior.predict(D_test, dataset, return_covariance_type="diagonal")
+    D_test = gpx.cartesian_concatenation(P_test[0], X_test)
+    #latent_dist = _posterior.predict(D_test, dataset, return_covariance_type="diagonal")
 
-    dataset
-    #predict()
+    mo.show_code()
     return P_train, S_train, X_train, solution_train, y_train
 
 
-@app.cell
-def _(Path, mo, prefix):
-    mo.image(Path(prefix + "OOM.png"))
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    <br>
+    - This would produce a reasonable result
+    - However: It scales badly
+    - This simple example has $4000$ observations
+    - $\mathrm{GP}$ inference scales cubically
+    $\rightarrow$ Prohibitive for realistic settings where finer grids are needed
+    """)
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### Efficient implementation
-
+    <br>
     - Crucial assumption: Mean and kernel split into functions on $\mathbb{P}$ and $\mathbb{X}$
 
         $m((p,x)) = m_\mathbb{P}(p)\; m_\mathbb{X}(x)$<br>
         $k((p,x),(p',x')) = k_\mathbb{P}(p,p')\; k_\mathbb{X}(x,x')$
 
+    <br>
     - If training data lies on grid $\{u_p(x)\; |\; p \in P_\text{train},\; x \in X_\text{train}\}$:
 
         $m((P,X)) = m_\mathbb{P}(P) \otimes m_\mathbb{X}(X)$<br>
@@ -314,6 +330,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### The Kronecker linear operator
 
     Kronecker products speed up linear algebra with kernel matrices
@@ -332,14 +349,33 @@ def _(mo):
 
 @app.cell
 def _(Path, mo, prefix):
-    mo.image(Path(prefix + "Training.jpg"))
+    mo.vstack([mo.md("<br>"), mo.image(Path(prefix + "Training.jpg"))])
     return
 
 
 @app.cell
 def _(Path, mo, prefix):
-    mo.image(Path(prefix + "Inference.jpg"))
+    mo.vstack([mo.md("<br>"), mo.image(Path(prefix + "Inference.jpg"))])
     return
+
+
+@app.cell
+def _(Matern52, P_train, X_train, gpx, mo, separable_gps, y_train, zero_mean):
+    kernel_X = Matern52(active_dims=[0, 1])
+    meanf_X = zero_mean()
+    prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
+    kernel_P = Matern52(active_dims=[0])
+    meanf_P = zero_mean()
+    prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
+
+    prior = separable_gps.SeparablePrior(prior_P, prior_X)
+    D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
+    likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
+
+    posterior = prior * likelihood
+
+    mo.show_code()
+    return D, posterior
 
 
 @app.cell
@@ -350,14 +386,13 @@ def _(mo, values):
 
 @app.cell
 def _(
-    Matern52,
+    D,
     P_test,
     P_train,
     S_test,
     S_train,
     T_test,
     X_test,
-    X_train,
     eqx,
     gpx,
     jnp,
@@ -367,32 +402,18 @@ def _(
     n_T_test,
     np,
     plot_trajectory_animation,
+    posterior,
     prefix,
-    separable_gps,
     slider2,
     solution_test,
     solution_train,
     values,
-    y_train,
-    zero_mean,
 ):
-    kernel_X = Matern52(active_dims=[0, 1])
-    meanf_X = zero_mean()
-    prior_X = gpx.gps.Prior(mean_function=meanf_X, kernel=kernel_X)
-    kernel_P = Matern52(active_dims=[0])
-    meanf_P = zero_mean()
-    prior_P = gpx.gps.Prior(mean_function=meanf_P, kernel=kernel_P)
-    _prior = separable_gps.SeparablePrior(prior_P, prior_X)
-    D = gpx.SeparableDataset(A=P_train, B=X_train, y=y_train)
-    _likelihood = gpx.likelihoods.Gaussian(num_datapoints=D.n, obs_stddev=0.001)
-
-    _posterior = _prior * _likelihood
-
-    nll = -gpx.objectives.separable_conjugate_mll(_posterior, D)
+    nll = -gpx.objectives.separable_conjugate_mll(posterior, D)
 
     #print("Marginal NLL before optimization: ", nll)
 
-    opt_posterior = eqx.tree_deserialise_leaves(prefix + "model.eqx", _posterior)
+    opt_posterior = eqx.tree_deserialise_leaves(prefix + "model.eqx", posterior)
 
     nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
     #print("Marginal NLL after optimization: ", nll)
@@ -422,15 +443,16 @@ def _(
         _predictive_mean[_p_test_index],
         _predictive_std[_p_test_index],
     )
-    mo.vstack([mo.hstack([slider2, mo.md(f"p: {slider2.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
+    mo.vstack([mo.md("""###<br><br> Result"""), mo.vstack([mo.hstack([slider2, mo.md(f"p: {slider2.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])])
     return (cond_posterior,)
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### Solution is accurate, but unphysical
-
+    <br>
     - Does not obey boundary conditions
     - Does not know that the value at $s=0.5$ is always zero
     - Does not fulfill the PDE
@@ -443,6 +465,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## <center> <span style="color:rgb(165, 30, 55)">Physics-informed</span> Gaussian Operator</center>
     """)
     return
@@ -451,12 +474,15 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## How to incorporate physical information?
-
-    - Pförtner _et al._ have shown: Can condition GPs exactly on any bounded & linear functional:
-    - $y = u(X) + \epsilon \rightarrow y = \mathcal{L}[u] + \epsilon$, $\;\;\;\epsilon \sim \mathcal{N}(0,\Sigma)$
-    - $m(X) \rightarrow \mathcal{L}(m)$
-    - $k(\circ,X) \rightarrow \mathcal{L}[y \mapsto k(\circ,y)]$, _etc._
+    <br>
+    - Pförtner _et al._ have shown: Can condition $\mathrm{GP}$s exactly on any bounded & linear functional:
+    $$y = u(X) + \epsilon \;\rightarrow\; y = \mathcal{L}[u] + \epsilon, \;\;\;\epsilon \sim \mathcal{N}(0,\Sigma)$$
+    - Replace
+    <br>$m(X) \rightarrow \mathcal{L}(m)$
+    <br>$k(\circ,X) \rightarrow \mathcal{L}[y \mapsto k(\circ,y)]$
+    <br>_etc._
     """)
     return
 
@@ -464,8 +490,9 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## Implementation
-
+    <br>
     - Condition on functionals defined on function space $\mathbb{X} \rightarrow \mathbb{R}$
     - Functionals are enforced at test parameters: $K(\mathcal{L},\mathcal{L}) = K_\mathbb{P} (P_\text{test},P_\text{test}) \otimes K_\mathbb{X} (\mathcal{L},\mathcal{L})$
     - Condition after data conditioning via the Schur complement
@@ -475,10 +502,10 @@ def _(mo):
 
 
 @app.cell
-def _(T_test, cond_posterior, gpx, jax, jnp):
+def _(T_test, cond_posterior, gpx, jax, jnp, mo):
     # u(s=0.5) = 0 
-    middle = jnp.atleast_2d(jnp.array((0.5)))
-    X_middle = gpx.cartesian_concatenation(T_test[::2], middle)
+    S_middle = jnp.atleast_2d(jnp.array((0.5)))
+    X_middle = gpx.cartesian_concatenation(T_test[::2], S_middle)
     y_middle = jnp.zeros((len(X_middle), 1))
     cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)#
 
@@ -501,6 +528,7 @@ def _(T_test, cond_posterior, gpx, jax, jnp):
         return jax.vmap(diff)(X_left, X_right)
 
     cond_posterior.condition_on_functional(L_smooth, y_BC)
+    mo.show_code()
     return
 
 
@@ -552,14 +580,15 @@ def _(
         _predictive_mean[0],
         _predictive_std[0],
     )
-    mo.vstack([mo.hstack([slider3, mo.md(f"p: {slider3.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
+    mo.vstack([mo.md("<br><br>"), mo.vstack([mo.hstack([slider3, mo.md(f"p: {slider3.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # Experiments
+    <br>
+    # <span style="color:rgb(165, 30, 55)">Experiments</span>
 
     ## Burger's Equation
 
@@ -570,13 +599,14 @@ def _(mo):
 
 @app.cell
 def _(mo, prefix):
-    mo.image(prefix + "IC-Samples.jpg", width=500)
+    mo.vstack([mo.md("<br>"), mo.image(prefix + "IC-Samples.jpg", width=800)])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### The model
 
     - Uses Matérn-$5/2$ kernel on $\mathbb{X}$ for correct differentiability
@@ -591,22 +621,23 @@ def _(mo):
 
 
 @app.cell
-def _():
-    ## Burgers Trajectory animation
+def _(mo, prefix):
+    mo.vstack([mo.md("<br><br>"), mo.video(prefix + "Burgers-Animation.mp4")])
     return
 
 
 @app.cell
 def _(mo, prefix):
-    mo.image(prefix + "Burgers_Functionals_RMSE.jpg", width=500)
+    mo.vstack([mo.md("<br><br>"), mo.image(prefix + "Burgers_Functionals_RMSE.jpg", width=900)])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### Improved physical grounding
-
+    <br>
     <table style="border-collapse: collapse; text-align: center; width: 100%;">
       <thead>
         <tr>
@@ -660,8 +691,9 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## Comparison against the FNO
-
+    <br>
     - FNO trained on the PIGO conditioning data for comparison
     - 8 layers, 64 hidden channels, 16 Fourier modes<br>
     $\rightarrow$ 1.1 million real trainable weights
@@ -671,15 +703,16 @@ def _(mo):
 
 @app.cell
 def _(mo, prefix):
-    mo.image(prefix + "FNO-Comparison.jpg", width=500)
+    mo.vstack([mo.md("<br><br>"), mo.image(prefix + "FNO-Comparison.jpg", width=900)])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## Wave equation
-
+    <br>
     - 1-dimensional wave equation, just like in the introductory example
     - But: Amortize over initial condition & initial velocity, with fixed wave speed
     """)
@@ -697,40 +730,42 @@ def _(mo):
 
 
 @app.cell
-def _():
-    ### Trajectory animation (without functionals)
+def _(mo, prefix):
+    mo.vstack([mo.md("<br><br>"), mo.video(prefix + "Wave-Animation-raw.mp4")])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
+    ## Wave Equation
+    <br>
+    <br>
     - PDE is linear $\rightarrow$ Can encode it as a linear functional
+    - Enforce it at $100$ points in $\mathbb{T}$ and $200$ points in $\mathbb{S}$
     """)
     return
 
 
 @app.cell
-def _():
-    return
-
-
-@app.cell
-def _():
-    ### Trajectory animation (with PDE)
+def _(mo, prefix):
+    mo.vstack([mo.md("<br><br>"), mo.video(prefix + "Wave-Animation-PDE.mp4")])
     return
 
 
 @app.cell
 def _(mo, prefix):
-    mo.image(prefix + "Wave-Calibration.jpg", width=500)
+    mo.vstack([mo.md("<br><br>"), mo.image(prefix + "Wave-Calibration.jpg", width=900)])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### Navier Stokes
+    <br>
     - Predict trajectories following Navier-Stokes equation
     - Fixed initial condition, varying diffusivity and drag
     - In 2-dimensional space <br>
@@ -744,8 +779,9 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ## Gravitational Wave Surrogate
-
+    <br>
     - Black holes emit gravitational waves when merging
     - Scientific interest: Infer masses, spins, sky position, distance etc. from received signal
     - Methods like DINGO do this well, but require large-scale training data
@@ -759,11 +795,19 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br><br>
     - Gravitational wave signal is modelled as complex time series $h_S(t,\theta,\varphi,p)$
     - Split into measurable polarizations $h_S = h_+ - ih_\times$
     - Can be decomposed into spherical harmonic modes:
       \[h_S(t,\theta,\varphi,p) = \sum_{l=2}^\infty \sum_{m=-l}^l {h}_S^{lm}(t,p)\; \phantom{}^{-2}Y_{lm}(\theta,\varphi)\]
     - This splits parameterization into intrinsic parameters ($p$) and extrinsic parameters ($\theta,\varphi$)
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
     - Individual modes are split into amplitude and phase
     - Each amplitude & phase is modelled using reduced order modelling
     - Construct each amplitude/phase from linear combination of fixed basis and value predicted at fixed times <br>
@@ -775,8 +819,9 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     ### Novel modelling approach
-
+    <br>
     - Idea: Use the Gaussian operator to learn amplitudes/phases directly
     - Define the GP on $\mathbb{P} \times \mathbb{T}$
     - Potential advantages: Requires fewer models, does not introduce error from finite basis
@@ -787,21 +832,25 @@ def _(mo):
 @app.cell
 def _(mo, prefix):
     mo.vstack(
-        [mo.image(prefix + "GW-Amplitude.jpg", width=500),
-         mo.image(prefix + "GW-Phase.jpg", width=500)]
+        [mo.md("<br>"),
+         mo.image(prefix + "GW-Amplitude.jpg", width=700),
+         mo.image(prefix + "GW-Phase.jpg", width=700)]
     )
     return
 
 
 @app.cell
 def _(mo, prefix):
-    mo.image(prefix + "GW-Waveform.jpg", width=500)
+    mo.vstack([mo.md("<br>"), mo.image(prefix + "GW-Waveform.jpg", width=900)])
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
+    ### Evaluation
+    <br>
     - Mismatch metric measures deviation from perfect overlap between two polarizations
     - $0$ is best, $1$ is worst, competitive models reach $10^{-5}$
     - The Gaussian Operator achieves:
@@ -817,8 +866,9 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    <br>
     # Summary
-
+    <br>
     The PIGO model:
     - Scales like standard GP regression in $\mathbb{P}$ and $\mathbb{X}$ *individually*
     - Amortizes over the parameter space
