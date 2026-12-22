@@ -15,7 +15,6 @@ def _():
     import numpy as np
     import jax.numpy as jnp
     import exponax as ex
-    import optax
     import gpjax as gpx
     from pathlib import Path
     from utils.Plotting import plot_trajectory_animation
@@ -45,24 +44,25 @@ def _():
 
 @app.cell
 def _(Path, mo, prefix):
-    mo.vstack([
+    mo.vstack(
+        [
+            mo.md("""##<br> <center><span style="color:rgb(165, 30, 55)">Physics-informed Gaussian Operators</span></center>
 
-        mo.md(f"""#<br> <center><span style="color:rgb(165, 30, 55)">Physics-informed Gaussian Operators</span></center>
-    <br>
     <center>Master's Thesis Presentation by Luis Gindorf<br>
 
-    Supervision by Tim Weiland</center><br>"""),
-
-        mo.center(mo.image(Path(prefix + "QR.png"), width=200)),
-        mo.md(f"""<center>https://github.com/lugin100/Master-Thesis/blob/main/Writing/Thesis/thesis.pdf""")
-    ])
+    Supervision by Tim Weiland</center>"""),
+            mo.center(mo.image(Path(prefix + "QR.png"), width=200)),
+            mo.md(
+                """<center>https://github.com/lugin100/Master-Thesis/blob/main/Writing/Thesis/thesis.pdf"""
+            ),
+        ]
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    <br>
     <br>
     # Motivation
     """)
@@ -72,7 +72,6 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    <br>
     - Simulation is important across science and engineering
     - Complex dynamical systems can rarely be solved analytically
     - Recently, ML methods need large simulated datasets
@@ -119,8 +118,8 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     <br>
-    ### The Physics-informed Gaussian Operator (PIGO):
-    ####A model that combines the advantages of numerical and surrogate models
+    #### The Physics-informed Gaussian Operator (PIGO):
+    #####A model that combines the advantages of numerical and surrogate models
     <br>
     - Amortizes over training set of trajectories
     - Provides structured uncertainty estimate
@@ -229,10 +228,15 @@ def _(
     solution_test,
     values,
 ):
-
-    p_test_index = np.where(values==slider.value)[0][0]
+    p_test_index = np.where(values == slider.value)[0][0]
     plot_trajectory_animation(T_test, S_test, solution_test[p_test_index])
-    mo.vstack([mo.md("<br><br>"), mo.hstack([slider, mo.md(f"p: {slider.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])
+    mo.vstack(
+        [
+            mo.md("<br><br>"),
+            mo.hstack([slider, mo.md(f"p: {slider.value:.2f}")]),
+            mo.video("Experiments/Animation-Buffer/animation.mp4"),
+        ]
+    )
     return
 
 
@@ -258,17 +262,7 @@ def _(mo):
 
 
 @app.cell
-def _(
-    Matern52,
-    P_test,
-    S_test,
-    T_test,
-    X_test,
-    gpx,
-    mo,
-    solution_test,
-    zero_mean,
-):
+def _(Matern52, P_test, S_test, T_test, gpx, mo, solution_test, zero_mean):
     # Training data is sparse subset of test data
     P_train = P_test[::3]
     T_train = T_test[::5]
@@ -276,7 +270,7 @@ def _(
     solution_train = solution_test[::3, ::5, ::10]
     X_train = gpx.cartesian_concatenation(T_train, S_train)
     D_train = gpx.cartesian_concatenation(P_train, X_train)
-    y_train = solution_train.ravel()[:,None]
+    y_train = solution_train.ravel()[:, None]
     dataset = gpx.Dataset(D_train, y_train)
     # 4000 observations in total
 
@@ -287,8 +281,8 @@ def _(
     _likelihood = gpx.likelihoods.Gaussian(num_datapoints=dataset.n, obs_stddev=0.001)
     _posterior = _prior * _likelihood
 
-    D_test = gpx.cartesian_concatenation(P_test[0], X_test)
-    #latent_dist = _posterior.predict(D_test, dataset, return_covariance_type="diagonal")
+    # D_test = gpx.cartesian_concatenation(P_test[0], X_test)
+    # latent_dist = _posterior.predict(D_test, dataset, return_covariance_type="diagonal")
 
     mo.show_code()
     return P_train, S_train, X_train, solution_train, y_train
@@ -318,7 +312,6 @@ def _(mo):
         $m((p,x)) = m_\mathbb{P}(p)\; m_\mathbb{X}(x)$<br>
         $k((p,x),(p',x')) = k_\mathbb{P}(p,p')\; k_\mathbb{X}(x,x')$
 
-    <br>
     - If training data lies on grid $\{u_p(x)\; |\; p \in P_\text{train},\; x \in X_\text{train}\}$:
 
         $m((P,X)) = m_\mathbb{P}(P) \otimes m_\mathbb{X}(X)$<br>
@@ -340,9 +333,23 @@ def _(mo):
     | $(A \otimes B) (C \otimes D)$ | $(AC) \otimes (BD)$ | Multiple dispatch on KroneckerLinearOperator.\__matmul__ |
     | $(A \otimes B)^{-1} (C \otimes D)$ | $(A^{-1}C) \otimes (B^{-1}D)$ | LinearSolver dispatches to solvers for $A$ and $B$ |
     | $\text{diag}((A \otimes B)^T(A \otimes B))$ |$\left(\sum_i A_{ij}^2\right)_j \otimes \left(\sum_k B_{kl}^2\right)_l$| Squared sum on factors |
+    """)
+    return
 
-    $\rightarrow$ Enables inference in $\mathcal{O}\left(n_{P_\text{cond}}^2 + n_{X_\text{cond}}^2\right)$<br>
-    (with pre-computed Cholesky decompositions of $k_\mathbb{P}(P_\text{cond},P_\text{cond})$ and $k_\mathbb{X}(X_\text{cond},X_\text{cond})$)
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    <br>
+    - Conditioning computes Cholesky decompositions of $k_\mathbb{P}(P_\text{cond},P_\text{cond})$ and $k_\mathbb{X}(X_\text{cond},X_\text{cond})$)
+    <br>$\rightarrow$ costs $\mathcal{O}\left(n_{P_\text{cond}}^3 + n_{X_\text{cond}}^3\right)$
+    <br>
+    <br>
+    - Inference uses KroneckerLinerOperators of Cholesky factors
+    <br>$\rightarrow$ $\mathcal{O}\left(n_{P_\text{cond}}^2 + n_{X_\text{cond}}^2\right)$
+
+    <br>
+    - Caveat: This assumes zero data uncertainty
     """)
     return
 
@@ -394,7 +401,6 @@ def _(
     T_test,
     X_test,
     eqx,
-    gpx,
     jnp,
     mo,
     n_P_test,
@@ -409,14 +415,13 @@ def _(
     solution_train,
     values,
 ):
-    nll = -gpx.objectives.separable_conjugate_mll(posterior, D)
-
-    #print("Marginal NLL before optimization: ", nll)
+    # nll = -gpx.objectives.separable_conjugate_mll(posterior, D)
+    # print("Marginal NLL before optimization: ", nll)
 
     opt_posterior = eqx.tree_deserialise_leaves(prefix + "model.eqx", posterior)
 
-    nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
-    #print("Marginal NLL after optimization: ", nll)
+    # nll = -gpx.objectives.separable_conjugate_mll(opt_posterior, D)
+    # print("Marginal NLL after optimization: ", nll)
     cond_posterior = opt_posterior.condition_on_data(D, jitter=1e-9)
 
     _predictive_dist = cond_posterior.predict(
@@ -428,7 +433,7 @@ def _(
         (n_P_test, n_T_test, n_S_test)
     )
 
-    _p_test_index = np.where(values==slider2.value)[0][0]
+    _p_test_index = np.where(values == slider2.value)[0][0]
 
     _y_train = solution_train[P_train.squeeze() == P_test[_p_test_index]].ravel()
     if len(_y_train) == 0:
@@ -443,7 +448,17 @@ def _(
         _predictive_mean[_p_test_index],
         _predictive_std[_p_test_index],
     )
-    mo.vstack([mo.md("""###<br><br> Result"""), mo.vstack([mo.hstack([slider2, mo.md(f"p: {slider2.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])])
+    mo.vstack(
+        [
+            mo.md("""####Result"""),
+            mo.vstack(
+                [
+                    mo.hstack([slider2, mo.md(f"p: {slider2.value:.2f}")]),
+                    mo.video("Experiments/Animation-Buffer/animation.mp4"),
+                ]
+            ),
+        ]
+    )
     return (cond_posterior,)
 
 
@@ -455,7 +470,7 @@ def _(mo):
     <br>
     - Does not obey boundary conditions
     - Does not know that the value at $s=0.5$ is always zero
-    - Does not fulfill the PDE
+    - Does not know about the PDE
 
     $\rightarrow$ Does not satisfactorily generalize over $t$ and $s$
     """)
@@ -475,11 +490,10 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     <br>
-    ## How to incorporate physical information?
-    <br>
+    ### How to incorporate physical information?
     - Pförtner _et al._ have shown: Can condition $\mathrm{GP}$s exactly on any bounded & linear functional:
     $$y = u(X) + \epsilon \;\rightarrow\; y = \mathcal{L}[u] + \epsilon, \;\;\;\epsilon \sim \mathcal{N}(0,\Sigma)$$
-    - Replace
+    - In the standard Gaussian regression update, replace
     <br>$m(X) \rightarrow \mathcal{L}(m)$
     <br>$k(\circ,X) \rightarrow \mathcal{L}[y \mapsto k(\circ,y)]$
     <br>_etc._
@@ -491,10 +505,11 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     <br>
-    ## Implementation
+    ### Implementation
     <br>
     - Condition on functionals defined on function space $\mathbb{X} \rightarrow \mathbb{R}$
-    - Functionals are enforced at test parameters: $K(\mathcal{L},\mathcal{L}) = K_\mathbb{P} (P_\text{test},P_\text{test}) \otimes K_\mathbb{X} (\mathcal{L},\mathcal{L})$
+    - Functionals are enforced at test parameters:
+    $$K(\mathcal{L},\mathcal{L}) = K_\mathbb{P} (P_\text{test},P_\text{test}) \otimes K_\mathbb{X} (\mathcal{L},\mathcal{L})$$
     - Condition after data conditioning via the Schur complement
     - Pitfall: Kernel must be sufficiently differentiable for functionals that entail differential operators
     """)
@@ -503,25 +518,29 @@ def _(mo):
 
 @app.cell
 def _(T_test, cond_posterior, gpx, jax, jnp, mo):
-    # u(s=0.5) = 0 
+    # u(s=0.5) = 0
     S_middle = jnp.atleast_2d(jnp.array((0.5)))
     X_middle = gpx.cartesian_concatenation(T_test[::2], S_middle)
     y_middle = jnp.zeros((len(X_middle), 1))
-    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)#
+    cond_posterior.condition_on_functional(lambda u: jax.vmap(u)(X_middle), y_middle)
 
-    # u(s=0)=u(s=1)
+    # u(s=0) = u(s=1)
     X_left = gpx.cartesian_concatenation(T_test[::2], jnp.atleast_2d(jnp.array((0.0))))
     X_right = gpx.cartesian_concatenation(T_test[::2], jnp.atleast_2d(jnp.array((1.0))))
+
     def L_boundary(u):
         def diff(x_left, x_right):
             return u(x_left) - u(x_right)
+
         return jax.vmap(diff)(X_left, X_right)
+
     y_BC = jnp.zeros((len(X_left), 1))
     cond_posterior.condition_on_functional(L_boundary, y_BC)
 
     # du/ds(s=0) = du/ds(s=1)
     def L_smooth(u):
         grad = jax.grad(u)
+
         def diff(x_left, x_right):
             return grad(x_left)[1] - grad(x_right)[1]
 
@@ -558,15 +577,16 @@ def _(
     solution_train,
     values,
 ):
-    _p_test_index = np.where(values==slider3.value)[0][0]
+    _p_test_index = np.where(values == slider3.value)[0][0]
     _pred_dist = cond_posterior.predict(
-        P_test[_p_test_index,None], X_test, return_covariance_type="diagonal", jitter=1e-9
+        P_test[_p_test_index, None],
+        X_test,
+        return_covariance_type="diagonal",
+        jitter=1e-9,
     )
 
     _predictive_mean = _pred_dist.mean.reshape((1, n_T_test, n_S_test))
-    _predictive_std = jnp.sqrt(_pred_dist.variance).reshape(
-        (1, n_T_test, n_S_test)
-    )
+    _predictive_std = jnp.sqrt(_pred_dist.variance).reshape((1, n_T_test, n_S_test))
 
     _y_train = solution_train[P_train.squeeze() == P_test[_p_test_index]].ravel()
     if len(_y_train) == 0:
@@ -580,17 +600,26 @@ def _(
         _predictive_mean[0],
         _predictive_std[0],
     )
-    mo.vstack([mo.md("<br><br>"), mo.vstack([mo.hstack([slider3, mo.md(f"p: {slider3.value:.2f}")]), mo.video("Experiments/Animation-Buffer/animation.mp4")])])
+    mo.vstack(
+        [
+            mo.md("<br><br>"),
+            mo.vstack(
+                [
+                    mo.hstack([slider3, mo.md(f"p: {slider3.value:.2f}")]),
+                    mo.video("Experiments/Animation-Buffer/animation.mp4"),
+                ]
+            ),
+        ]
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    <br>
-    # <span style="color:rgb(165, 30, 55)">Experiments</span>
+    ### <span style="color:rgb(165, 30, 55)">Experiments</span>
 
-    ## Burger's Equation
+    #### Burger's Equation
 
     - Goal: Learn mapping from sampled IC to full trajectory
     """)
@@ -599,7 +628,7 @@ def _(mo):
 
 @app.cell
 def _(mo, prefix):
-    mo.vstack([mo.md("<br>"), mo.image(prefix + "IC-Samples.jpg", width=800)])
+    mo.vstack([mo.md("<br>"), mo.image(prefix + "IC-Samples.jpg", width=700)])
     return
 
 
@@ -628,7 +657,9 @@ def _(mo, prefix):
 
 @app.cell
 def _(mo, prefix):
-    mo.vstack([mo.md("<br><br>"), mo.image(prefix + "Burgers_Functionals_RMSE.jpg", width=900)])
+    mo.vstack(
+        [mo.md("<br>"), mo.image(prefix + "Burgers_Functionals_RMSE.jpg", width=800)]
+    )
     return
 
 
@@ -786,7 +817,7 @@ def _(mo):
     - Scientific interest: Infer masses, spins, sky position, distance etc. from received signal
     - Methods like DINGO do this well, but require large-scale training data
     - Need to compute simulated signal from parameters
-    - Numerical relativity simulations are accurate but expensive: $\;\;\mathcal{O}(10^6)$ CPU hours per sample
+    - Numerical relativity simulations are accurate but expensive: <br>$\mathcal{O}(10^6)$ CPU hours per sample
     - Solution: Gravitational wave surrogate models
     """)
     return
@@ -808,6 +839,7 @@ def _(mo):
 @app.cell
 def _(mo):
     mo.md(r"""
+    <br><br>
     - Individual modes are split into amplitude and phase
     - Each amplitude & phase is modelled using reduced order modelling
     - Construct each amplitude/phase from linear combination of fixed basis and value predicted at fixed times <br>
@@ -832,9 +864,11 @@ def _(mo):
 @app.cell
 def _(mo, prefix):
     mo.vstack(
-        [mo.md("<br>"),
-         mo.image(prefix + "GW-Amplitude.jpg", width=700),
-         mo.image(prefix + "GW-Phase.jpg", width=700)]
+        [
+            mo.md("<br>"),
+            mo.image(prefix + "GW-Amplitude.jpg", width=500),
+            mo.image(prefix + "GW-Phase.jpg", width=500),
+        ]
     )
     return
 
@@ -850,7 +884,6 @@ def _(mo):
     mo.md(r"""
     <br>
     ### Evaluation
-    <br>
     - Mismatch metric measures deviation from perfect overlap between two polarizations
     - $0$ is best, $1$ is worst, competitive models reach $10^{-5}$
     - The Gaussian Operator achieves:
@@ -866,9 +899,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    <br>
-    # Summary
-    <br>
+    ### Summary
     The PIGO model:
     - Scales like standard GP regression in $\mathbb{P}$ and $\mathbb{X}$ *individually*
     - Amortizes over the parameter space

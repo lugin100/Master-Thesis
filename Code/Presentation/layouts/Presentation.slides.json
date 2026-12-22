@@ -4,7 +4,7 @@
     "cells": [
       {},
       {
-        "type": "fragment"
+        "type": "slide"
       },
       {},
       {
@@ -28,14 +28,15 @@
         "type": "fragment"
       },
       {
-        "showCode": true
+        "showCode": false
       },
       {
-        "type": "slide",
+        "type": "skip",
         "showCode": false
       },
       {},
       {},
+      {},
       {
         "type": "slide"
       },
@@ -74,7 +75,7 @@
       {},
       {},
       {
-        "type": "fragment"
+        "type": "slide"
       },
       {},
       {},
